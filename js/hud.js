@@ -1,8 +1,8 @@
-import { CONF } from './config.js?v=34';
-import { GEAR } from './gear.js?v=34';
-import { WEAPONS, WIDS } from './weapons.js?v=34';
-import { TRACKS } from './track.js?v=34';
-import { SPECIAL_KNAPP } from './vtypes.js?v=34';
+import { CONF } from './config.js?v=35';
+import { GEAR } from './gear.js?v=35';
+import { WEAPONS, WIDS } from './weapons.js?v=35';
+import { TRACKS } from './track.js?v=35';
+import { SPECIAL_KNAPP } from './vtypes.js?v=35';
 // HUD: placering, varv/tid, meddelanden, resultat, minikarta.
 const $ = (id) => document.getElementById(id);
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(2).padStart(5, '0'); };

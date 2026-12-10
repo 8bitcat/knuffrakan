@@ -5,7 +5,7 @@
 // notifyAppReady måste komma inom 15 s efter start (appReadyTimeout), annars rullar Capgo tillbaka till förra paketet –
 // anropa därför startaAppuppdatering() tidigt när spelet startar. På webben gör modulen ingenting.
 // Släpp en ny version: node tools/slapp.mjs 0.27.0 "Vad som är nytt".
-import { VERSION } from './config.js?v=34';
+import { VERSION } from './config.js?v=35';
 
 const UPD = (() => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.CapacitorUpdater || null : null; } catch { return null; } })();
 const WEBB = 'https://8bitcat.github.io/knuffrakan/';

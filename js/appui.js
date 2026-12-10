@@ -2,11 +2,11 @@
 // notiser och multiplayer»): KR och streak i menyn, BUTIK, VÄNNER (vänkod, lägg till, bjud in, gå med, present),
 // dagens bonus, pengar efter racet, låsta fordon i garaget, brevlådan och notiserna.
 // main.js anropar initAppUI() en gång och använder kindKnapp/kindValt/agdKind/efterRace i garaget och vid resultatet.
-import { VTYPES } from './vtypes.js?v=34';
-import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER } from './prog.js?v=34';
-import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=34';
-import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=34';
-import * as VN from './vanner.js?v=34';
+import { VTYPES } from './vtypes.js?v=35';
+import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER } from './prog.js?v=35';
+import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=35';
+import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=35';
+import * as VN from './vanner.js?v=35';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

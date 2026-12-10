@@ -2,7 +2,7 @@
 // Produkterna skapas i App Store Connect med app/tools/asc-iap.mjs (USD, USA som basland). Engångsköpen går att
 // återställa («ÅTERSTÄLL KÖP»); pengapåsarna är förbrukningsköp och bokförs per transaktions-id så att samma köp
 // aldrig ger pengar två gånger. Webben har inga köp: där står «FINNS I APPEN». ?testkop=1 låtsas köpa (testerna).
-import { P, spara, grantProduct, PRODUKTER } from './prog.js?v=34';
+import { P, spara, grantProduct, PRODUKTER } from './prog.js?v=35';
 
 const PFX = 'io.eightbitcat.knuffrakan.';
 export { PRODUKTER };

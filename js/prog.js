@@ -9,7 +9,7 @@
 // - Dagens bonus 1–7 (500 … 3 000 KR), streak = dagar i rad med minst ett race. Missar man en dag börjar den om
 //   (en «frysning» per vecka räddar streaken – den ges gratis varje måndag).
 // - Bottarna kör alla fordon, så man ser vad som finns att låsa upp.
-import { KINDS } from './vtypes.js?v=34';
+import { KINDS } from './vtypes.js?v=35';
 
 export const FREE = ['stock', 'bus', 'bigfoot', 'gokart'];
 export const PRIS = {

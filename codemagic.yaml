@@ -1,0 +1,55 @@
+# Knuffrakan som iOS-app: Codemagic bygger app/ (Capacitor) på en Mac i molnet och skickar bygget till App Store
+# Connect/TestFlight – samma upplägg som 2011 Jupiter Incident. Se D:\GamesProjects\APPSTORE-AUTOMATION.md.
+#   Starta: node D:/GamesProjects/snabbfilen/app/tools/codemagic.mjs start 6b1adaa859ce0e395cf827a3 ios-testflight main
+#   Codemagic-appen och signeringsnyckeln skapades av app/tools/ny-app.mjs.
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight (Knuffrakan)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      groups:
+        - apple_signing                   # CERTIFICATE_PRIVATE_KEY (hemlig)
+      vars:
+        BUNDLE_ID: io.eightbitcat.knuffrakan
+        APP_STORE_APPLE_ID: 6845650949     # Knuffrakan i App Store Connect
+        XCODE_PROJECT: App.xcodeproj
+        XCODE_SCHEME: App
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Installera
+        script: cd app && npm ci
+      - name: Spelet in i appen
+        script: cd app && node build.mjs && npx cap sync ios
+      - name: Signering (profil med push och certifikat hämtas eller skapas via API)
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Version och byggnummer
+        script: |
+          VERSION=$(node -p "require('./app/package.json').appVersion")
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          BUILD=$((LATEST + 1))
+          echo "Knuffrakan $VERSION (bygge $BUILD)"
+          sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VERSION;/; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/" app/ios/App/App.xcodeproj/project.pbxproj
+      - name: Bygg ipa
+        script: |
+          cd app/ios/App
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME" || {
+            echo "--- felen från xcodebuild ---"
+            grep -h -E "error:|Provisioning profile|doesn't (include|support|match)" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            exit 1
+          }
+    artifacts:
+      - app/ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

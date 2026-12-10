@@ -135,7 +135,7 @@ export class HUD {
     this.wKey = key;
     el.classList.toggle('hidden', code === 0); el.classList.toggle('roll', code === -1);
     el.querySelector('.wi').textContent = ic; el.querySelector('.wn').textContent = nm;
-    if (tw) tw.classList.toggle('hidden', code <= 0);
+    if (tw) { tw.classList.toggle('hidden', code <= 0); if (code > 0) tw.textContent = ic; }   // pekknappen visar vapnet
   }
 
   // Lobbypanelen: rumskod, vilka som är med, redo, start

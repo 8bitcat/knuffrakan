@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONF } from './config.js?v=34';
 import { F_GAP, F_BRIDGE, F_TUNNEL, F_RAMP, F_LAND, F_LAVA, F_RAIL, F_KLAFF, JUMP } from './track.js?v=34';
 import { themeOf } from './themes.js?v=34';
+import { Q } from './mobile.js?v=34';
 
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -615,6 +616,31 @@ function buildTerrain(ctx) {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     Object.assign(tmat, { emissive: new THREE.Color(0xffffff), emissiveMap: (ctx.gridTex ||= gridTex()) });
   }
+  // Mobilen: grövre terräng långt från vägen, i bitar som kan gömmas — samma yta för bild, fysik och heightAt
+  if (Q.terrainLod) {
+    const L = terrainLod({ nx, nz, H, Dist, VM, hole, col, CELL, x0, z0, HWb, grid: !!TH.grid });
+    g.dispose();
+    for (const geo of L.geos) {
+      const m = new THREE.Mesh(geo, tmat);
+      m.receiveShadow = true; m.name = 'terräng';
+      scene.add(m);
+    }
+    if (ctx.world) {
+      const cd = ctx.RAPIER.ColliderDesc.trimesh(L.ppos, L.pidx).setFriction(0.5).setRestitution(0.05).setCollisionGroups(GROUP_WORLD);
+      ctx.world.createCollider(cd, ctx.fixedBody);
+    }
+    ctx.terrainTris = L.tris;
+    const distAt = (x, z) => {
+      const ix = Math.max(0, Math.min(nx - 1, Math.round((x - x0) / CELL))), iz = Math.max(0, Math.min(nz - 1, Math.round((z - z0) / CELL)));
+      return Dist[iz * nx + ix];
+    };
+    const valleyAt = (x, z) => {
+      const ix = Math.max(0, Math.min(nx - 1, Math.round((x - x0) / CELL))), iz = Math.max(0, Math.min(nz - 1, Math.round((z - z0) / CELL)));
+      return VM[iz * nx + ix];
+    };
+    return { heightAt: L.heightAt, distAt, valleyAt, x0, z0, x1: x0 + (nx - 1) * CELL, z1: z0 + (nz - 1) * CELL };
+  }
+
   const mesh = new THREE.Mesh(g, tmat);
   mesh.receiveShadow = true;
   scene.add(mesh);
@@ -642,6 +668,190 @@ function buildTerrain(ctx) {
     return VM[iz * nx + ix];
   };
   return { heightAt, distAt, valleyAt, x0, z0, x1: x0 + (nx - 1) * CELL, z1: z0 + (nz - 1) * CELL };
+}
+
+// ---------- Mobilen: slå ihop stillastående delar med samma material i 900 m-rutor ----------
+// Vägremsor, kantlinjer, murar, staket, rekvisita … blir några få draw calls per ruta, och långa remsor
+// (vägen och murarna går runt hela banan i en bit) delas upp per ruta så att det som är bakom kameran
+// eller långt bort inte ritas. Fysiken är redan byggd av de ursprungliga bitarna. Material med vertexfärger
+// utan textur (lamMesh m.fl. — ett nytt material per föremål) räknas som samma om de ser likadana ut; allt
+// annat slås bara ihop med exakt samma material. Det som rör sig (himlakroppar som följer kameran) och
+// instansade/dolda delar lämnas orörda.
+const CELL_M = 900;
+function splitByCell(g) {
+  // g: indexerad geometri i världskoordinater → Map(ruta → geometri) efter trianglarnas mittpunkt
+  const P = g.attributes.position.array, I = g.index.array, names = Object.keys(g.attributes), per = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const cx = Math.floor((P[a] + P[b] + P[c]) / 3 / CELL_M), cz = Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / CELL_M);
+    const k = cx + ',' + cz;
+    (per.get(k) || per.set(k, []).get(k)).push(I[t], I[t + 1], I[t + 2]);
+  }
+  const out = new Map();
+  for (const [k, tris] of per) {
+    const remap = new Map(), idx = new Uint32Array(tris.length);
+    for (let n = 0; n < tris.length; n++) { let v = remap.get(tris[n]); if (v === undefined) { v = remap.size; remap.set(tris[n], v); } idx[n] = v; }
+    const ng = new THREE.BufferGeometry();
+    for (const nm of names) {
+      const A = g.attributes[nm], sz = A.itemSize, arr = new A.array.constructor(remap.size * sz);
+      for (const [src, dst] of remap) for (let q = 0; q < sz; q++) arr[dst * sz + q] = A.array[src * sz + q];
+      ng.setAttribute(nm, new THREE.BufferAttribute(arr, sz, A.normalized));
+    }
+    ng.setIndex(new THREE.BufferAttribute(remap.size > 65535 ? idx : new Uint16Array(idx), 1));
+    out.set(k, ng);
+  }
+  return out;
+}
+function mergeStatic(root, skip = []) {
+  const skipSet = new Set(skip.filter(Boolean));
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m4 = new THREE.Matrix4();
+  const buckets = new Map(), sph = new THREE.Sphere(), sig = new Map(), split = new Set();
+  const matKey = (m) => {
+    if (!(m.vertexColors && !m.map && !m.alphaMap && !m.emissiveMap)) return m.uuid;
+    const k = [m.type, m.color?.getHex(), m.emissive?.getHex(), m.flatShading, m.side, m.transparent, m.opacity, m.toneMapped, m.fog, m.depthWrite, m.depthTest, m.blending, m.alphaTest].join(',');
+    if (!sig.has(k)) sig.set(k, m);
+    return 'v:' + k;
+  };
+  const put = (key, e) => (buckets.get(key) || buckets.set(key, []).get(key)).push(e);
+  const walk = (o) => {
+    if (skipSet.has(o) || !o.visible) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.frustumCulled && !o.children.length
+        && o.geometry?.attributes?.position && !o.geometry.morphAttributes?.position && o.name !== 'terräng') {
+      const g = o.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      const pre = matKey(o.material) + '|' + Object.keys(g.attributes).sort().join(',') + '|' + o.renderOrder + '|';
+      if (sph.radius < 700) {
+        put(pre + !!g.index + '|' + Math.floor(sph.center.x / CELL_M) + ',' + Math.floor(sph.center.z / CELL_M), { o });
+        return;
+      }
+      if (g.index) {             // lång remsa: dela per ruta
+        const wg = g.clone().applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
+        for (const [cell, pg] of splitByCell(wg)) put(pre + 'true|' + cell, { o, geo: pg });
+        wg.dispose();
+        split.add(o);
+        return;
+      }
+    }
+    for (const c of o.children.slice()) walk(c);
+  };
+  walk(root);
+  let before = split.size, after = 0;
+  for (const [key, list] of buckets) {
+    if (list.length < 2 && !list[0].geo) continue;
+    const geos = list.map((e) => e.geo || e.o.geometry.clone().applyMatrix4(m4.multiplyMatrices(inv, e.o.matrixWorld)));
+    let m = null;
+    try { m = geos.length === 1 ? geos[0] : mergeGeometries(geos, false); } catch { m = null; }
+    if (geos.length > 1) for (const g of geos) g.dispose();
+    if (!m) { console.warn('mobil: kunde inte slå ihop', key); continue; }
+    m.computeBoundingSphere();
+    const src = list[0].o;
+    const mat = key.startsWith('v:') ? sig.get(key.slice(2).split('|')[0]) : src.material;
+    const mesh = new THREE.Mesh(m, mat);
+    mesh.castShadow = src.castShadow; mesh.receiveShadow = src.receiveShadow; mesh.renderOrder = src.renderOrder;
+    for (const e of list) if (e.o.parent && !e.geo) { e.o.parent.remove(e.o); e.o.geometry.dispose(); before++; }
+    root.add(mesh);
+    after++;
+  }
+  for (const o of split) if (o.parent) { o.parent.remove(o); o.geometry.dispose(); }
+  console.log(`mobil: ${before} stillastående delar → ${after}`);
+}
+
+// ---------- Mobilterrängen: detaljnivå efter avståndet till vägen ----------
+// Rutnätet delas i rutor om 16×16 celler (160 m). Varje ruta får ett steg efter hur nära vägen den ligger:
+// 1 (10 m-celler, som datorn) nära vägen, tunnlar och järnvägsskärningar, 2 (20 m) en bit ut, 4 och 8 långt bort.
+// Där en fin ruta möter en grövre läggs de mellanliggande kanthörnen på den grova kantens linje — då blir
+// ytan tät (inga springor att se igenom eller ramla genom). Rutorna slås ihop 4×4 till bitar (640 m) som
+// three.js kan gömma utanför bild. Fysiken och heightAt använder exakt samma yta.
+function terrainLod({ nx, nz, H, Dist, VM, hole, col, CELL, x0, z0, HWb, grid }) {
+  const TS = 16, CT = 4;
+  const tnx = Math.ceil((nx - 1) / TS), tnz = Math.ceil((nz - 1) / TS);
+  const S = new Uint8Array(tnx * tnz);
+  const span = (t, n) => [t * TS, Math.min(n - 1, (t + 1) * TS)];
+  for (let tz = 0; tz < tnz; tz++) for (let tx = 0; tx < tnx; tx++) {
+    const [ia, ib] = span(tx, nx), [ja, jb] = span(tz, nz);
+    let dmin = Infinity, keep = false;
+    for (let iz = ja; iz <= jb; iz++) for (let ix = ia; ix <= ib; ix++) {
+      const o = iz * nx + ix;
+      if (Dist[o] < dmin) dmin = Dist[o];
+      if (hole[o] || VM[o] > 0.02) keep = true;
+    }
+    let s = keep || dmin < HWb + 70 ? 1 : dmin < HWb + 330 ? 2 : dmin < HWb + 800 ? 4 : 8;
+    // steget måste gå jämnt upp i rutans bredd och höjd (kantrutorna är mindre)
+    while (s > 1 && (((ib - ia) % s) || ((jb - ja) % s))) s >>= 1;
+    S[tz * tnx + tx] = s;
+  }
+  const st = (tx, tz) => (tx < 0 || tz < 0 || tx >= tnx || tz >= tnz) ? 0 : S[tz * tnx + tx];
+  // kanthöjder: mellanliggande hörn på en kant mot en grövre granne ligger på den grova kantens linje
+  const Hm = Float32Array.from(H);
+  for (let tz = 0; tz < tnz; tz++) for (let tx = 0; tx < tnx; tx++) {
+    const s = S[tz * tnx + tx], [ia, ib] = span(tx, nx), [ja, jb] = span(tz, nz);
+    const edge = (sn, fixedIdx, a, b, alongX) => {
+      if (sn <= s) return;
+      for (let t = a; t <= b; t += s) {
+        const r = (t - a) % sn;
+        if (!r) continue;
+        const t0 = t - r, t1 = t0 + sn, w = r / sn;
+        const at = (u) => alongX ? fixedIdx * nx + u : u * nx + fixedIdx;
+        Hm[at(t)] = H[at(t0)] * (1 - w) + H[at(t1)] * w;
+      }
+    };
+    edge(st(tx - 1, tz), ia, ja, jb, false);
+    edge(st(tx + 1, tz), ib, ja, jb, false);
+    edge(st(tx, tz - 1), ja, ia, ib, true);
+    edge(st(tx, tz + 1), jb, ia, ib, true);
+  }
+  // trianglar per bit + en gemensam (hopslagen) lista för fysiken
+  const gmap = new Int32Array(nx * nz).fill(-1), lmap = new Int32Array(nx * nz).fill(-1);
+  const pposL = [], pidxL = [], geos = [];
+  let tris = 0;
+  for (let cz = 0; cz < tnz; cz += CT) for (let cx = 0; cx < tnx; cx += CT) {
+    const tri = [];
+    for (let tz = cz; tz < Math.min(tnz, cz + CT); tz++) for (let tx = cx; tx < Math.min(tnx, cx + CT); tx++) {
+      const s = S[tz * tnx + tx], [ia, ib] = span(tx, nx), [ja, jb] = span(tz, nz);
+      for (let iz = ja; iz < jb; iz += s) for (let ix = ia; ix < ib; ix += s) {
+        const a = iz * nx + ix, b = a + s, c = a + s * nx, d = c + s;
+        if (s === 1 && (hole[a] || hole[b] || hole[c] || hole[d])) continue;     // tunnelns hål
+        tri.push(a, c, b, b, c, d);
+      }
+    }
+    if (!tri.length) continue;
+    const used = [];
+    for (const o of tri) if (lmap[o] < 0) { lmap[o] = used.length; used.push(o); }
+    const P = new Float32Array(used.length * 3), Cc = new Float32Array(used.length * 3), U = grid ? new Float32Array(used.length * 2) : null;
+    used.forEach((o, k) => {
+      const ix = o % nx, iz = (o - ix) / nx, x = x0 + ix * CELL, z = z0 + iz * CELL;
+      P[k * 3] = x; P[k * 3 + 1] = Hm[o]; P[k * 3 + 2] = z;
+      Cc[k * 3] = col[o * 3]; Cc[k * 3 + 1] = col[o * 3 + 1]; Cc[k * 3 + 2] = col[o * 3 + 2];
+      if (U) { U[k * 2] = x / 24; U[k * 2 + 1] = z / 24; }
+      if (gmap[o] < 0) { gmap[o] = pposL.length / 3; pposL.push(x, Hm[o], z); }
+    });
+    const I = used.length > 65535 ? new Uint32Array(tri.length) : new Uint16Array(tri.length);
+    for (let k = 0; k < tri.length; k++) { I[k] = lmap[tri[k]]; pidxL.push(gmap[tri[k]]); }
+    for (const o of used) lmap[o] = -1;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+    if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    geo.setIndex(new THREE.BufferAttribute(I, 1));
+    geo.computeBoundingSphere();
+    geos.push(geo);
+    tris += tri.length / 3;
+  }
+  // höjden på exakt samma yta (samma triangulering som bitarna)
+  const heightAt = (x, z) => {
+    const fx = Math.max(0, Math.min(nx - 1.0001, (x - x0) / CELL)), fz = Math.max(0, Math.min(nz - 1.0001, (z - z0) / CELL));
+    const tx = Math.min(tnx - 1, Math.floor(fx / TS)), tz = Math.min(tnz - 1, Math.floor(fz / TS));
+    const s = S[tz * tnx + tx], ia = tx * TS, ja = tz * TS;
+    const ci = Math.floor((fx - ia) / s), cj = Math.floor((fz - ja) / s);
+    const ix = ia + ci * s, iz = ja + cj * s;
+    const u = Math.min(1, Math.max(0, (fx - ix) / s)), v = Math.min(1, Math.max(0, (fz - iz) / s));
+    const a = Hm[iz * nx + ix], b = Hm[iz * nx + ix + s], c = Hm[(iz + s) * nx + ix], d = Hm[(iz + s) * nx + ix + s];
+    if (u + v <= 1) return a + (b - a) * u + (c - a) * v;
+    return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  };
+  return { geos, tris, heightAt, ppos: new Float32Array(pposL), pidx: new Uint32Array(pidxL) };
 }
 
 // ---------- Granar ----------
@@ -677,7 +887,7 @@ function buildTrees(ctx, terr) {
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const W = terr.x1 - terr.x0, D = terr.z1 - terr.z0;
   let placed = 0;
-  for (let n = 0; n < 60000 && placed < 5200; n++) {
+  for (let n = 0; n < 60000 && placed < 5200 * Q.treeK; n++) {
     const x = terr.x0 + rnd() * W, z = terr.z0 + rnd() * D;
     const dist = terr.distAt(x, z);
     if (dist < HWb + 9) continue;
@@ -1288,6 +1498,7 @@ export function buildWorld(ctx) {
   const screen = buildScreen(ctx, terr);
   buildArrow(ctx, terr);
   buildSigns(ctx, terr);
+  if (Q.terrainLod) mergeStatic(ctx.scene, [earth, moon, sunset]);   // (mobilen: stillastående delar i färre bitar)
   console.log(`värld: terräng ${(t1 - t0).toFixed(0)} ms, totalt ${(performance.now() - t0).toFixed(0)} ms`);
   return {
     terr, gantry, screen, barrierTypes, fixedBody: ctx.fixedBody, theme: ctx.theme,
@@ -1311,7 +1522,7 @@ export function buildWorld(ctx) {
     cull(cam, range = 2300) {
       for (const t of trees) {
         const d = Math.hypot(t.cx - cam.x, t.cz - cam.z);
-        t.mesh.visible = d < range;
+        t.mesh.visible = d < (t.big ? Math.max(range, 1500) : range);   // (höga hus minst 1,5 km även på mobilen)
       }
     },
   };
@@ -1371,6 +1582,7 @@ function iceBlockGeo() { return mergeColored([colorGeo(new THREE.BoxGeometry(4, 
 function scatter(ctx, terr, geos, weights, maxN, mat, minD = 9, opt = {}) {
   const { scene, track: T } = ctx;
   const CH = opt.CH || 600, chunks = new Map(), HWb = T.halfW, maxD = opt.maxD ?? 1000;
+  maxN = Math.round(maxN * Q.treeK);                // (mobilen: glesare)
   let seed = opt.seed || 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const W = terr.x1 - terr.x0, D = terr.z1 - terr.z0, wsum = weights.reduce((a, b) => a + b, 0);
@@ -1479,7 +1691,7 @@ function buildCity(ctx, terr) {
   const occ = new Set(), CELL = 34;
   const geos = [];
   const signs = [];
-  for (let n = 0; n < 40000 && geos.length < 900; n++) {
+  for (let n = 0; n < 40000 && geos.length < 900 * Q.cityK; n++) {
     const x = terr.x0 + rnd() * W, z = terr.z0 + rnd() * D;
     const dist = terr.distAt(x, z);
     if (dist < HWb + 24 || dist > 900 || terr.valleyAt(x, z) > 0.05) continue;
@@ -1505,7 +1717,7 @@ function buildCity(ctx, terr) {
     const m = new THREE.Mesh(mergeGeometries(ch.list), M.facade);
     m.castShadow = true; m.receiveShadow = true;
     scene.add(m);
-    out.push({ mesh: m, cx: ch.cx, cz: ch.cz });
+    out.push({ mesh: m, cx: ch.cx, cz: ch.cz, big: true });   // (höga hus: syns längre bort än träd på mobilen)
   }
   // neonskyltar mot vägen
   const words = [['KNUFF', '#ff3bd6'], ['PIZZA', '#ffd21f'], ['BIO', '#2bd6e8'], ['HOTELL', '#ff5a5a'], ['SUSHI', '#7aff6a'], ['GYM', '#b06aff'],

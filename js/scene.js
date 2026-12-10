@@ -1,5 +1,6 @@
 // Renderare, rosa himmel med moln, dis, ljus och jaktkamera.
 import * as THREE from 'three';
+import { Q } from './mobile.js?v=34';
 
 export const SKY = {
   hor: 0xf7d9e4,    // horisonten (= diset)
@@ -77,16 +78,16 @@ export function createSkyMesh(radius = 8000) {
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Q.pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = Q.shadows;           // (mobilen: inga skuggkartor — skuggfläckar under bilarna i stället)
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Ingen filmisk tonmappning: förlagan har rena, mättade färger
   renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY.hor);
-  scene.fog = new THREE.FogExp2(SKY.hor, 0.00042);
+  scene.fog = new THREE.FogExp2(SKY.hor, 0.00042 * Q.fogK);
 
   const sky = createSkyMesh();
   scene.add(sky);
@@ -106,7 +107,7 @@ export function createScene(canvas) {
   const hemi = new THREE.HemisphereLight(0xffe9f2, 0xc9a9bb, 1.0);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0ee, 1.45);
-  sun.castShadow = true;
+  sun.castShadow = Q.shadows;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
@@ -133,7 +134,12 @@ export function createScene(canvas) {
         u.uStars.value = th.sky.stars || 0; u.uAurora.value = th.sky.aurora || 0; u.uClouds.value = th.sky.clouds ?? 1;
       }
       scene.background.setHex(th.sky.hor);
-      scene.fog.color.setHex(th.sky.hor); scene.fog.density = th.fog;
+      scene.fog.color.setHex(th.sky.hor); scene.fog.density = th.fog * Q.fogK;
+      // mobilen: rita inte det som diset ändå döljer helt (99,9 % dis) — utom när en himlakropp hänger långt bort
+      if (Q.terrainLod) {
+        camera.far = (th.moon || th.earth || th.synthSun) ? 9000 : Math.min(9000, Math.max(2500, 2.6 / scene.fog.density));
+        camera.updateProjectionMatrix();
+      }
       hemi.color.setHex(th.hemi[0]); hemi.groundColor.setHex(th.hemi[1]); hemiI = th.hemi[2]; hemi.intensity = hemiI;
       sun.color.setHex(th.sun[0]); sunI = th.sun[1]; sun.intensity = sunI;
       ground.material.color.setHex(th.envGround);

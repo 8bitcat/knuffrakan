@@ -3,6 +3,7 @@
 // taket i mitten. u = längs bilen (0 = nosen), v = runt tvärsnittet.
 import * as THREE from 'three';
 import { V } from './carmodel.js?v=34';
+import { Q } from './mobile.js?v=34';
 
 export const SPONSORS = [
   'SKRUTTKOLA', 'TURBOFIL', 'KANELBULLEN', 'PLÅTIS', 'RAKETOST', 'SNÖKRUT', 'BRUMBRUM', 'KROCKCOLA',
@@ -201,9 +202,21 @@ export function makeLivery(spec, sh) {
   c.fillStyle = '#ffffff'; c.fillText('KNUFFRAKAN', 0, 0);
   c.restore();
 
-  const tex = new THREE.CanvasTexture(cv);
+  // Mobilen: lacken ritas i full storlek men lagras i 512² (minnet ÷4: 20 bilar × 2 canvasar à 4 MB annars).
+  // Reporna ritas sedan i samma koordinater via en skalning, så resten av koden märker ingenting.
+  let C = cv, cx = c;
+  if (Q.liverySize < SZ) {
+    const k = Q.liverySize / SZ;
+    C = document.createElement('canvas'); C.width = C.height = Q.liverySize;
+    cx = C.getContext('2d');
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(cv, 0, 0, Q.liverySize, Q.liverySize);
+    cx.setTransform(k, 0, 0, k, 0, 0);
+    cv.width = cv.height = 1; half.width = half.height = 1;     // släpp de stora canvasarna direkt
+  }
+  const tex = new THREE.CanvasTexture(C);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = Q.anisotropy;
 
   // Gavlar: fram (vänster halva) och bak (höger halva)
   const ecv = document.createElement('canvas'); ecv.width = 256; ecv.height = 128;
@@ -224,14 +237,15 @@ export function makeLivery(spec, sh) {
   const ends = new THREE.CanvasTexture(ecv);
   ends.colorSpace = THREE.SRGBColorSpace;
 
-  const pristine = document.createElement('canvas'); pristine.width = pristine.height = SZ;
-  pristine.getContext('2d').drawImage(cv, 0, 0);
+  const pristine = document.createElement('canvas'); pristine.width = pristine.height = C.width;
+  pristine.getContext('2d').drawImage(C, 0, 0);
 
   return {
-    canvas: cv, tex, ends, spec,
+    canvas: C, tex, ends, spec,
     // Repor och sot vid (u, v)
     scratch(u, v, amount) {
       const x = u * SZ, y = (1 - v) * SZ;
+      const c = cx;
       const n = Math.min(14, 3 + Math.floor(amount / 4));
       for (let k = 0; k < n; k++) {
         const r = 20 + Math.random() * 50 * Math.min(2, amount / 10);
@@ -246,7 +260,7 @@ export function makeLivery(spec, sh) {
       c.fillStyle = g; c.fillRect(x - 120, y - 120, 240, 240);
       tex.needsUpdate = true;
     },
-    restore() { c.drawImage(pristine, 0, 0); tex.needsUpdate = true; },
+    restore() { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(pristine, 0, 0); cx.restore(); tex.needsUpdate = true; },
     dispose() { tex.dispose(); ends.dispose(); },
   };
 }

@@ -2,6 +2,7 @@
 // group, model, wheels[{holder, spin, base}], setWheel, rest, dent, uvNear, livery, resetDamage, dispose, T.
 // Modellens y = 0 är marken, fronten åt -z.
 import * as THREE from 'three';
+import { physMat } from './mobile.js?v=34';
 import { VTYPES } from './vtypes.js?v=34';
 import { LOADER } from './gear.js?v=34';
 
@@ -52,7 +53,7 @@ class SimpleView {
     this.livery = { tex: null, scratch: () => {}, restore: () => {}, dispose: () => {} };
   }
   std(o) { const m = new THREE.MeshStandardMaterial(o); this.mats.push(m); return m; }
-  phys(o) { const m = new THREE.MeshPhysicalMaterial(o); this.mats.push(m); return m; }
+  phys(o) { const m = physMat(o); this.mats.push(m); return m; }
   tex(c, rx = 1, ry = 1) { const t = mkTex(c); if (rx !== 1 || ry !== 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); } this.texs.push(t); return t; }
   add(geo, mat, x = 0, y = 0, z = 0, parent = this.model) {
     this.geos.push(geo);

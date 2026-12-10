@@ -1,0 +1,4 @@
+# byggs av build.mjs / paket.mjs – checkas inte in
+www/
+node_modules/
+out/

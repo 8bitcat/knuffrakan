@@ -1,9 +1,11 @@
 // Tangentbord, handkontroll och pekskärm → { throttle, brake, steer, handbrake, loader }
+import { TouchPad } from './touch.js?v=34';
 export class Input {
   constructor() {
     this.keys = new Set();
     this.state = { throttle: 0, brake: 0, steer: 0, handbrake: 0, loader: 0, fire: 0 };
-    this.touch = { left: false, right: false, gas: false, brake: false, loader: false, fire: false };
+    // pekskärmen: knappar + analog styrning (dra-spak/lutning, null = ingen) + autogas (tillval)
+    this.touch = { left: false, right: false, gas: false, brake: false, loader: false, fire: false, steer: null, auto: false };
     this.onPress = null;
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -16,16 +18,9 @@ export class Input {
     this._padBtn = {};
   }
 
+  // pekknapparna och dra-spaken (js/touch.js)
   bindTouch(root) {
-    const map = { tl: 'left', tr: 'right', tg: 'gas', tb: 'brake', tk: 'loader', tw: 'fire' };
-    for (const [id, key] of Object.entries(map)) {
-      const el = root.querySelector('#' + id);
-      if (!el) continue;
-      const on = (e) => { e.preventDefault(); this.touch[key] = true; el.classList.add('on'); };
-      const off = (e) => { e.preventDefault(); this.touch[key] = false; el.classList.remove('on'); };
-      el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
-      el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
-    }
+    this.pad = new TouchPad(this, root);
   }
 
   update(dt) {
@@ -33,6 +28,7 @@ export class Input {
     let thr = (k.has('KeyW') || k.has('ArrowUp') || t.gas) ? 1 : 0;
     let brk = (k.has('KeyS') || k.has('ArrowDown') || t.brake) ? 1 : 0;
     let st = ((k.has('KeyD') || k.has('ArrowRight') || t.right) ? 1 : 0) - ((k.has('KeyA') || k.has('ArrowLeft') || t.left) ? 1 : 0);
+    if (t.auto && !brk) thr = 1;                      // autogas: bilen gasar själv, BROMS bromsar/backar
     let hb = k.has('Space') ? 1 : 0;
     let ld = (k.has('KeyE') || t.loader) ? 1 : 0;      // traktorns skopa
     let fi = (k.has('KeyF') || t.fire) ? 1 : 0;        // vapnet
@@ -56,7 +52,9 @@ export class Input {
     }
     const s = this.state;
     s.throttle = thr; s.brake = brk; s.handbrake = hb; s.loader = ld; s.fire = fi;
+    const ts = this.pad?.steerValue?.() ?? null;   // pekskärmens spak eller lutning
     if (analog !== null) s.steer = analog;
+    else if (ts !== null && st === 0) s.steer = ts;
     else {
       // mjuk styrning för knappar
       const rate = st === 0 ? 7 : (Math.sign(st) !== Math.sign(s.steer) ? 9 : 3.2);

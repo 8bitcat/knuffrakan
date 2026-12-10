@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KNUFFRAKAN</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e7bff'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' font-style='italic' text-anchor='middle' fill='white' font-family='sans-serif'%3EK%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800;1,900&family=Michroma&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/fonts.css?v=34">
 <link rel="stylesheet" href="css/style.css?v=34">
+<link rel="stylesheet" href="css/app.css?v=34">
+<!-- three.js 0.160.0 och Rapier 0.12.0 ligger lokalt i js/vendor (iPhone-appen ska starta utan nät) -->
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/+esm"
+    "three": "./js/vendor/three.module.min.js",
+    "three/addons/": "./js/vendor/addons/",
+    "@dimforge/rapier3d-compat": "./js/vendor/rapier.es.js"
   }
 }
 </script>
@@ -41,6 +41,7 @@
       <button id="garagebtn" class="chk">GARAGE</button>
       <button id="gearbtn" class="chk">TILLBEHÖR</button>
       <button id="labbtn" class="chk">LJUD</button>
+      <button id="mtouch" class="chk tonly">STYRNING</button>
     </div>
     <div class="keys">
       <b>W / ↑</b> gas · <b>S / ↓</b> broms/back · <b>A D / ← →</b> styr · <b>Mellanslag</b> handbroms ·
@@ -120,6 +121,22 @@
   <div class="grow end"><button id="grand" class="small">🎲 Slumpa</button><button id="gdone" class="big">KLAR</button></div>
 </div>
 
+<div id="tsetpop" class="hidden">
+  <h2>STYRNING</h2>
+  <p class="lsub">Hur du styr med tummarna. Sparas i telefonen.</p>
+  <div class="lsec"><label>Styra (vänster tumme)</label>
+    <div class="opts"><button data-ts="steer:stick">↔ DRA-SPAK</button><button data-ts="steer:buttons">◀ ▶ KNAPPAR</button><button data-ts="steer:tilt">📱 LUTA TELEFONEN</button></div>
+    <div id="ttiltnote" class="tnote"></div>
+  </div>
+  <div class="lsec"><label>Autogas — bilen gasar själv, BROMS bromsar</label>
+    <div class="opts"><button data-ts="auto:false">AV</button><button data-ts="auto:true">PÅ</button></div>
+  </div>
+  <div class="lsec"><label>Knapparnas storlek</label>
+    <div class="opts"><button data-ts="big:false">NORMALA</button><button data-ts="big:true">STORA</button></div>
+  </div>
+  <div class="grow end"><span></span><button id="tsetdone" class="big">KLAR</button></div>
+</div>
+
 <button id="updbtn" class="hidden"></button>
 
 <div id="hud" class="hidden">
@@ -128,6 +145,7 @@
     <button id="sb-cam" class="chk">KAMERA</button>
     <button id="sb-mute" class="chk">LJUD</button>
     <button id="sb-mus" class="chk">MUSIK</button>
+    <button id="sb-touch" class="chk tonly">STYRNING</button>
   </div>
   <div id="place"><span id="placeN">–</span><span id="placeOf">/20</span><div class="plbl">PLATS</div></div>
   <div id="raceinfo"><div id="gpb" class="hidden"></div><div id="lap">STARTGRID</div><div id="timer">0:00.00</div><div class="hb"><div id="healthbar"></div></div><div id="draft">SUG ≫</div><div id="bonus"></div><div id="saves"></div><div id="mates"></div></div>
@@ -155,10 +173,15 @@
   <div id="results" class="hidden"></div>
   <div id="gpfinal" class="hidden"></div>
   <div id="touch" class="hidden">
-    <div id="tl" class="tbtn">◀</div><div id="tr" class="tbtn">▶</div>
-    <div id="tb" class="tbtn">BROMS</div><div id="tg" class="tbtn">GAS</div>
-    <div id="tk" class="tbtn hidden">SKOPA</div>
-    <div id="tw" class="tbtn hidden">VAPEN</div>
+    <div id="tzone"><div id="thint">◀  DRA FÖR ATT STYRA  ▶</div><div id="tl" class="tbtn">◀</div><div id="tr" class="tbtn">▶</div></div>
+    <div id="tstick"><i></i></div>
+    <div id="tright">
+      <div id="tg" class="tbtn">GAS</div>
+      <div id="tb" class="tbtn">BROMS</div>
+      <div id="tw" class="tbtn hidden">VAPEN</div>
+      <div id="tk" class="tbtn hidden">SKOPA</div>
+      <div id="treset" class="tbtn">R</div>
+    </div>
   </div>
 </div>
 

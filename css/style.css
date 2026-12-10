@@ -242,3 +242,147 @@ body.inlobby #minimap { display: none; }
 #gpfinal .pod { display: flex; gap: 18px; justify-content: center; font: italic 900 20px "Exo 2", sans-serif; }
 #gpfinal .pod div span { display: block; font: 700 13px Montserrat, sans-serif; opacity: .85; }
 #gpfinal .rest { margin-top: 6px; font: 600 13px Montserrat, sans-serif; opacity: .8; }
+
+/* ============ Telefon/surfplatta: pekstyrning, liggande läge, korta skärmar ============ */
+/* inga zoomar, ingen textmarkering eller förstoringsglas, inget blått tryck-sken */
+html, body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body.touchui { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
+body.touchui input, body.touchui textarea { -webkit-user-select: text; user-select: text; }
+body.touchui button { touch-action: manipulation; }
+#game, #hud, #touch { touch-action: none; }
+.tonly { display: none; }
+body.touchui .tonly { display: block; }
+
+/* pekfälten: vänster = styrning, höger = knapparna. Under lobbyn/resultaten (de ligger över). */
+#touch { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#hud > :not(#touch) { z-index: 2; }
+#touch .tbtn { position: absolute; border-radius: 50%; background: rgba(10, 10, 20, 0.42); border: 3px solid rgba(255, 255, 255, 0.55);
+  display: grid; place-content: center; text-align: center; font: italic 900 18px "Exo 2", sans-serif; color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.6);
+  user-select: none; -webkit-user-select: none; touch-action: none; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#touch .tbtn.on, #touch .tbtn.press { background: rgba(30, 123, 255, 0.62); border-color: #fff; transform: scale(0.96); }
+#tzone { position: absolute; left: 0; bottom: 0; width: 44%; height: 64%; pointer-events: auto; touch-action: none; }
+#thint { position: absolute; left: calc(28px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); font: 800 12px Montserrat, sans-serif;
+  letter-spacing: 1px; color: rgba(255,255,255,.75); text-shadow: 0 1px 3px #000; background: rgba(10,10,20,.28); padding: 6px 10px; border-radius: 10px; transition: opacity .2s; }
+#tzone.on #thint { opacity: 0; }
+#tstick { position: fixed; left: -999px; top: -999px; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; pointer-events: none;
+  border: 3px solid rgba(255,255,255,.45); background: radial-gradient(rgba(10,10,20,.15), rgba(10,10,20,.35)); opacity: 0; transition: opacity .12s; }
+#tstick.on { opacity: 1; }
+#tstick::before { content: ''; position: absolute; left: 10px; right: 10px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(255,255,255,.28); }
+#tstick i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8fd0ff, #1e6bff); border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+#tl, #tr { display: none !important; }
+#touch[data-steer="buttons"] #tl, #touch[data-steer="buttons"] #tr { display: grid !important; width: 110px; height: 110px; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 40px; }
+#touch[data-steer="buttons"] #tl { left: calc(18px + env(safe-area-inset-left)); }
+#touch[data-steer="buttons"] #tr { left: calc(142px + env(safe-area-inset-left)); }
+#tright { position: absolute; right: 0; bottom: 0; width: 330px; height: 300px; pointer-events: auto; touch-action: none; }
+#touch #tg { right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 112px; height: 112px; font-size: 24px; background: rgba(40, 200, 90, 0.38); }
+#touch #tg.auto { background: rgba(40, 200, 90, 0.62); font-size: 19px; }
+#touch #tb { right: calc(138px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 88px; height: 88px; font-size: 17px; background: rgba(230, 60, 60, 0.34); }
+#touch #tw { right: calc(26px + env(safe-area-inset-right)); bottom: calc(138px + env(safe-area-inset-bottom)); width: 86px; height: 86px; font-size: 30px; background: rgba(255, 70, 40, 0.45); }
+#touch #tk { right: calc(124px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); width: 76px; height: 76px; font-size: 14px; }
+#touch #treset { right: calc(206px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 22px; background: rgba(255, 176, 46, 0.35); }
+body.tbig #touch #tg { width: 132px; height: 132px; }
+body.tbig #touch #tb { right: calc(156px + env(safe-area-inset-right)); width: 104px; height: 104px; }
+body.tbig #touch #tw { bottom: calc(158px + env(safe-area-inset-bottom)); width: 96px; height: 96px; }
+body.tbig #touch #tk { right: calc(136px + env(safe-area-inset-right)); bottom: calc(134px + env(safe-area-inset-bottom)); width: 86px; height: 86px; }
+body.tbig #touch #treset { right: calc(236px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
+body.tbig #tright { width: 380px; height: 330px; }
+
+/* HUD i pekläget: små rutor i hörnen, mitten av vägen fri */
+body.touchui #place { left: calc(12px + env(safe-area-inset-left)); top: calc(6px + env(safe-area-inset-top)); font-size: 40px; }
+body.touchui #placeOf { font-size: 18px; }
+body.touchui .plbl { font-size: 10px; letter-spacing: 2px; }
+body.touchui #sidebtns { left: calc(112px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); transform: none; flex-direction: row; gap: 6px; }
+body.touchui #sidebtns .chk { width: 46px; height: 46px; padding: 0; border: 2px solid rgba(255,255,255,.5); border-radius: 12px; font-size: 0; text-align: center;
+  background: rgba(10, 10, 20, 0.5); }
+body.touchui #sidebtns .chk::before { font-size: 22px; line-height: 42px; }
+#sb-garage::before { content: '🔧'; } #sb-cam::before { content: '🎥'; } #sb-mute::before { content: '🔊'; } #sb-mus::before { content: '🎵'; } #sb-touch::before { content: '🎮'; }
+#sb-mute[data-off="1"]::before { content: '🔇'; } #sb-mus[data-off="1"]::before { content: '🎵'; opacity: .4; }
+body:not(.touchui) #sidebtns .chk::before { content: none; }
+body.touchui #raceinfo { right: calc(12px + env(safe-area-inset-right)); top: calc(6px + env(safe-area-inset-top)); }
+body.touchui #lap { font-size: 18px; }
+body.touchui #timer { font-size: 13px; }
+body.touchui .hb { width: 120px; height: 8px; margin-top: 4px; }
+body.touchui #draft { font-size: 15px; margin-top: 3px; }
+body.touchui #bonus { font-size: 13px; min-height: 0; }
+body.touchui #saves { font-size: 10px; margin-top: 2px; }
+body.touchui #saves b { font-size: 12px; }
+body.touchui #mates { margin-top: 4px; min-width: 0; }
+body.touchui #mates .m { font-size: 12px; gap: 5px; padding: 0; }
+body.touchui #mates .m .p { font-size: 15px; min-width: 22px; }
+body.touchui #mates .m .g { font-size: 10px; min-width: 44px; }
+body.touchui #status { top: calc(60px + env(safe-area-inset-top)); font-size: 17px; }
+body.touchui #toasts { top: calc(88px + env(safe-area-inset-top)); max-width: 52vw; }
+body.touchui .toast { font-size: 13px; padding: 6px 12px; text-align: center; }
+body.touchui #toasts { gap: 4px; }
+body.touchui #toasts > .toast:nth-child(n+3) { display: none; }   /* bara de två senaste: vägen syns */
+body.touchui #flash { font-size: 72px; top: 34%; }
+body.touchui #minimap { left: calc(12px + env(safe-area-inset-left)); right: auto; top: calc(64px + env(safe-area-inset-top)); bottom: auto; width: 116px; height: 70px; border-radius: 10px; }
+body.touchui #wslot { bottom: auto; top: calc(8px + env(safe-area-inset-top)); left: 50%; font-size: 15px; padding: 4px 12px; gap: 6px; }
+body.touchui #wslot .wi { font-size: 20px; }
+body.touchui #wslot .wk { display: none; }
+body.touchui #flipm { pointer-events: auto; top: 46%; cursor: pointer; }
+body.touchui #fliptxt.go::after { content: ' (tryck här)'; font-size: 13px; }
+body.touchui #spslot { display: none; }
+body.touchui #updbtn { font-size: 13px; padding: 8px 12px; }
+body.touchui #results { max-height: calc(100vh - 100px - env(safe-area-inset-top)); min-width: 0; width: min(520px, calc(100vw - 32px)); padding: 10px 14px;
+  top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); }   /* under nedräkningen */
+body.touchui #results h2 { font-size: 24px; }
+body.touchui #results td, body.touchui #results th { padding: 2px 6px; font-size: 13px; }
+body.touchui #gpfinal { min-width: 0; width: min(560px, calc(100vw - 32px)); padding: 8px 14px; }
+body.touchui #gpfinal h2 { font-size: 20px; }
+/* lobbyn: höger sida, kan fällas ihop (tryck på LOBBY) så att gasen syns */
+body.touchui #lobby { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); width: 290px; max-height: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 8px 10px; }
+body.touchui #lobby .lhead { cursor: pointer; }
+body.touchui #lobby .lhead .lt::after { content: ' ▾'; font-size: 16px; opacity: .8; }
+body.touchui #lobby.mini .lhead .lt::after { content: ' ▸'; }
+body.touchui #lobby.mini > :not(.lhead):not(.lbtns) { display: none; }
+body.touchui #lobby.mini { width: 230px; }
+body.touchui .lbtns .chk, body.touchui .lbtns .big { min-height: 44px; }
+body.touchui.inlobby #raceinfo { display: none; }
+/* knappar minst 44 pt i alla menyer */
+body.touchui .opts button, body.touchui .small, body.touchui .gtabs button, body.touchui .tbt, body.touchui .lmode button,
+body.touchui #ltrack button[data-gpn], body.touchui #ltrack button[data-gpl], body.touchui .mrow .small { min-height: 44px; }
+body.touchui .sws button { width: 44px; height: 44px; }
+body.touchui .mrow .small { min-width: 44px; }
+body.touchui #mtrack .tbt, body.touchui #ltrack .tbt { min-height: 44px; }
+body.touchui .keys { display: none; }
+/* panelerna håller sig innanför notch/Dynamic Island */
+#garage, #ljudlabb, #musik { right: calc(3vw + env(safe-area-inset-right)); }
+#musbtn { top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); }
+#tsetpop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 16px); overflow: auto;
+  z-index: 40; background: rgba(24, 20, 34, 0.97); border: 2px solid var(--blue); border-radius: 18px; padding: 14px 18px; touch-action: pan-y; }
+#tsetpop h2 { margin: 0; font: italic 900 28px "Exo 2", sans-serif; }
+#tsetpop .lsub { margin: 2px 0 6px; font-size: 13px; opacity: .85; }
+#tsetpop .opts button { min-height: 44px; font-size: 14px; }
+.tnote { font-size: 12px; color: #ffcf5a; margin-top: 4px; min-height: 0; }
+#menu, #garage, #ljudlabb, #musik, #roompop, #results, #lobby, #lplayers, #mlist { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+/* korta skärmar (telefon liggande, ~390–430 px hög): menyn i två kolumner, panelerna kompaktare */
+@media (max-height: 520px) {
+  #menu { align-items: flex-start; overflow-y: auto; padding: calc(8px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    background: linear-gradient(90deg, rgba(20, 10, 30, 0.6), rgba(20, 10, 30, 0.2) 75%); }
+  .mcard { width: min(780px, 100%); display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 7px 14px;
+    grid-template-areas: "logo tracks" "name tracks" "play tracks" "room tracks" "row tracks" "net ver"; align-items: start; }
+  #menulogo { grid-area: logo; } #menulogo canvas { max-height: 74px; width: auto; max-width: 100%; display: block; }
+  .mcard .tag, .mcard .keys { display: none; }
+  #namein { grid-area: name; font-size: 17px; padding: 8px 12px; min-height: 44px; }
+  #mtrack { grid-area: tracks; }
+  #play { grid-area: play; } #roomopen { grid-area: room; }
+  .mcard .big { font-size: 24px; padding: 8px 14px; min-height: 48px; }
+  #netstatus { grid-area: net; min-height: 0; font-size: 12px; } #ver { grid-area: ver; text-align: right; }
+  .mcard .row2 { grid-area: row; flex-wrap: wrap; gap: 6px; }
+  .row2 .chk { font-size: 15px; padding: 8px 8px; min-height: 44px; flex: 1 1 30%; }
+  #mtrack .tbt { min-height: 44px; font-size: 12.5px; }
+  #garage, #ljudlabb, #musik { top: calc(8px + env(safe-area-inset-top)); transform: none; max-height: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 10px 14px; }
+  #garage h2, #ljudlabb h2, #musik h2 { font-size: 24px; }
+  .grow { margin: 6px 0; }
+  .grow.end { margin-top: 10px; position: sticky; bottom: -10px; background: linear-gradient(rgba(12,12,24,0), rgba(12,12,24,.95) 35%); padding: 8px 0 6px; }
+  .grow.end .big { font-size: 22px; padding: 6px 16px; min-height: 44px; }
+  #roompop { top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 10px 16px; }
+  #roompop h2 { font-size: 22px; } #roompop .lsub { display: none; }
+  #roomin { font-size: 34px; letter-spacing: 6px; padding: 4px; }
+  #mlist { max-height: 28vh; }
+  #musbtn { width: 48px; height: 48px; font-size: 22px; }
+}
+body.touchui #results, body.touchui #gpfinal { pointer-events: auto; touch-action: pan-y; }

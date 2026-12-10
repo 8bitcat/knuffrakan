@@ -1,0 +1,40 @@
+/* Appens paneler (js/appui.js): butik, vänner, dagens bonus, KR i menyn, låsta fordon i garaget */
+.apop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94vw); max-height: 92vh; overflow: auto; z-index: 32;
+  background: var(--card); border: 2px solid #ff7ac0; border-radius: 18px; padding: 14px 18px; color: #fff; box-sizing: border-box;
+  touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.apop.hidden { display: none; }
+.apop h2 { margin: 0 0 6px; font: italic 900 30px "Exo 2", sans-serif; color: #ff9ad0; }
+.apop .lsub { margin: 4px 0 8px; font-size: 14px; opacity: .9; }
+.apop .small { min-height: 44px; }
+.apop .small[disabled] { opacity: .5; }
+.apop input { flex: 1; min-height: 44px; font: 700 20px Montserrat, sans-serif; letter-spacing: 3px; text-transform: uppercase; padding: 4px 10px;
+  border-radius: 10px; border: 2px solid #ff7ac0; background: rgba(10, 10, 20, .8); color: #fff; outline: none; min-width: 0; }
+.brad, .vrad { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.brad b, .vrad b { display: block; font: italic 900 18px "Exo 2", sans-serif; }
+.brad small, .vrad small { display: block; font-size: 12.5px; opacity: .8; }
+.brad .small { min-width: 104px; }
+.vknapp { display: flex; gap: 6px; flex-shrink: 0; }
+.vkod { font: italic 900 24px "Exo 2", sans-serif; color: var(--lime); letter-spacing: 3px; }
+.vnot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.vnot label { font-weight: 800; margin-right: 4px; }
+.vnot .on { border-color: var(--lime); color: var(--lime); }
+.bdagar { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
+.bdagar span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; border: 2px solid #445; font: italic 900 18px "Exo 2", sans-serif; }
+.bdagar .tagen { background: #3a2a4a; color: #aaa; }
+.bdagar .nu { border-color: var(--lime); color: var(--lime); box-shadow: 0 0 12px rgba(196, 255, 58, .5); }
+.bstor { text-align: center; font: italic 900 46px "Exo 2", sans-serif; color: var(--lime); margin: 4px 0; }
+#bonuspop .big { width: 100%; }
+#kbadge { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 4px 12px; font: italic 900 16px "Exo 2", sans-serif; z-index: 2; }
+#kbadge .st { color: #ffb21a; } #kbadge .bn { animation: kpuls 1.2s infinite; }
+@keyframes kpuls { 50% { transform: scale(1.25); } }
+#gkind button.last { opacity: .75; }
+#gkind button em { font-style: normal; font-size: 11px; color: #ffcf5a; }
+#gbuy { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 13px; }
+#gbuy:empty { display: none; }
+#gbuy .big { flex: 1; font-size: 20px; min-height: 44px; }
+@media (max-height: 520px) {
+  .apop { top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); max-height: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 8px 14px; }
+  .apop h2 { font-size: 22px; }
+  .bstor { font-size: 34px; }
+  #kbadge { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); left: auto; right: calc(70px + env(safe-area-inset-right)); }
+}

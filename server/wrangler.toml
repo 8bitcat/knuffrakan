@@ -1,0 +1,27 @@
+# Knuffrakan – servern (vänner, brevlåda, push och reläet för rummen).
+# Driftsätt: bash tools/server-deploy.sh  (första gången med --secrets). Kontraktet: API.md.
+# Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/stada.
+name = "knuffrakan"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+routes = [{ pattern = "knuffrakan.8bitcat.io", custom_domain = true }]
+
+[vars]
+TEAM_ID = "GYTVJ3CTBJ"
+TOPIC = "io.eightbitcat.knuffrakan"
+APNS_KEY_ID = "LSUKCX663J"
+
+# Hub: EN Durable Object för spelare, vänner och brevlådor (SQLite).
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# Rum: en Durable Object per rumskod – reläet (binära WebSocket-ramar).
+[[durable_objects.bindings]]
+name = "RUM"
+class_name = "Rum"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub", "Rum"]

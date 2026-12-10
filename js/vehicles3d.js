@@ -1,6 +1,7 @@
 // Utseendet för skolbussen och bigfooten (stockcaren finns i carmodel.js).
 // Samma gränssnitt som CarView: group, setWheel, dent, uvNear, livery, resetDamage, dispose, rest.
 import * as THREE from 'three';
+import { physMat, lightenView } from './mobile.js?v=34';
 import { CarView, SHAPES } from './carmodel.js?v=34';
 import { makeLivery } from './livery.js?v=34';
 import { VTYPES, typeOf } from './vtypes.js?v=34';
@@ -93,7 +94,7 @@ export class BusView {
     };
     const sR = side(false), sL = side(true), fr = front(), bk = back(), rf = roof();
     this.texs = [tex(sR), tex(sL), tex(rf), null, tex(bk), tex(fr)];
-    const mk = (t, c = 0xffffff) => new THREE.MeshPhysicalMaterial({ map: t, color: c, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const mk = (t, c = 0xffffff) => physMat({ map: t, color: c, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 });
     const mats = [mk(this.texs[0]), mk(this.texs[1]), mk(this.texs[2]), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.9 }), mk(this.texs[4]), mk(this.texs[5])];
     this.mats = mats;
     const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, L), mats);
@@ -267,5 +268,5 @@ export function makeCarView(spec) {
   else if (T.id === 'heli') view = new HeliView(spec);
   else { view = new CarView(sh, makeLivery(spec, sh)); view.T = VTYPES.stock; view.rest = () => view.wheels.forEach((w, k) => view.setWheel(k, 0.18, 0, 0)); }
   addGear(view, spec);
-  return view;
+  return lightenView(view, !!spec.__full);  // (mobilen: färre draw calls per fordon — spelarens egen bil behåller rörliga hjul)
 }

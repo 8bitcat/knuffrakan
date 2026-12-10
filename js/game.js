@@ -19,6 +19,7 @@ import { RemoteVeh, carInfo } from './net.js?v=34';
 import { Weapons } from './weapons.js?v=34';
 import { TrackEvents } from './events.js?v=34';
 import { newGP, shuffledTracks, award, Podium } from './gp.js?v=34';
+import { Q, carLod, BlobShadows } from './mobile.js?v=34';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
 const HEAL0 = new THREE.Color(0x7dff9a), HEAL1 = new THREE.Color(0xffffff);   // ambulansens lagning (gröna gnistor)
@@ -39,6 +40,8 @@ export class Game {
     this.trails = new Trails(this.scene, { color: 0x5b8cff, width: 0.11, life: 7, alpha: 0.85, step: 3, maxPts: 240 });
     this.skids = new Trails(this.scene, { color: 0x140f18, width: 0.15, life: 22, alpha: 0.55, step: 1.2, maxPts: 160 });
     this.plate = new SpeedPlate(this.scene);
+    this.treeRange = Q.treeRange;                       // (mobilen: kortare)
+    this.blobs = Q.blobShadows ? new BlobShadows(this.scene) : null;   // mobilen: skuggfläckar i stället för skuggkarta
     this.cars = [];
     this.me = null;
     this.race = new Race(this);
@@ -87,7 +90,7 @@ export class Game {
   }
 
   addCar({ id, name, isPlayer, spec, remote = null }) {
-    const view = makeCarView({ ...spec, driver: name });
+    const view = makeCarView({ ...spec, driver: name, __full: !!isPlayer });
     this.scene.add(view.group);
     const client = this.mode === 'client';
     const VT = typeOf(spec);
@@ -135,7 +138,7 @@ export class Game {
     car.spec = spec;
     this.scene.remove(car.view.group);
     car.view.dispose();
-    car.view = makeCarView({ ...spec, driver: car.name });
+    car.view = makeCarView({ ...spec, driver: car.name, __full: car === this.me });
     this.scene.add(car.view.group);
     if (kindChanged) this.rebuildVehicle(car);
     car.tag.lift = car.tag.baseLift + typeOf(spec).tagUp;
@@ -1433,7 +1436,9 @@ export class Game {
         const k = Math.max(0.3, Math.min(1, (d - 4) / 22));
         car.tag.sprite.scale.set(3.5 * k, 0.875 * k, 1);
         car.tag.sprite.material.opacity = Math.min(1, (d - 3) / 6);
+        if (Q.carLod && d > 200) car.tag.sprite.visible = false;     // (mobilen: skyltar långt bort är bara prickar)
       }
+      if (Q.carLod) carLod(car.view, this.camera.position);
       // spår och sladdmärken (bakhjulen)
       for (const k of [2, 3]) {
         const w = v.wheels[k];
@@ -1463,6 +1468,7 @@ export class Game {
         }
       }
     }
+    if (this.blobs) this.updateBlobs();
     this.screenT = (this.screenT || 0) + dt;
     if (this.screenT > 0.5) {
       this.screenT = 0;
@@ -1494,6 +1500,11 @@ export class Game {
       this.scrapes.length = 0;
     }
     this.weapons.frame(dt);
+    if (Q.carLod) {
+      // (mobilen: ?-lådor långt bort är bara en pixel — rita dem inte)
+      const cp = this.camera.position;
+      for (const b of this.weapons.boxes) if (b.mesh.visible && b.mesh.position.distanceToSquared(cp) > 260 * 260) b.mesh.visible = false;
+    }
     this.events?.frame(dt);
     this.world3d.update?.(dt, this.time, this.camera.position, this.fx, (p) => {
       const near = this.me ? Math.max(0, 1 - this.me.veh.pos.distanceTo(p) / 260) : 0.4;
@@ -1554,6 +1565,27 @@ export class Game {
     this.sceneApi.follow(me ? me.view.group.position : this.camera.position, this.time);
     this.world3d.cull(this.camera.position, this.treeRange || 2300);
     if (!this.noRender) this.renderer.render(this.scene, this.camera);
+  }
+
+  // Mobilen: en mjuk skuggfläck på marken under varje bil (ett enda draw call för alla)
+  updateBlobs() {
+    const T = this.track, list = this._blobL ||= [], f = this._blobF ||= {};
+    list.length = 0;
+    for (const car of this.cars) {
+      if (car.hidden || !car.view.group.visible || !car.trk) continue;
+      const g = car.view.group, VT = car.veh.T || car.view.T;
+      if (!VT?.half) continue;
+      const tk = car.trk, onRoad = Math.abs(tk.lat) < T.halfW + 1.5 && !(T.flags[tk.i] & F_GAP);
+      let y, nx = 0, ny = 1, nz = 0;
+      if (onRoad && Number.isFinite(tk.y) && g.position.y > tk.y - 1.5) { T.sampleAt(tk.s, f); y = tk.y; nx = f.ux; ny = f.uy; nz = f.uz; }
+      else y = this.world3d.terr.heightAt(g.position.x, g.position.z);
+      const h = g.position.y + (VT.modelY ?? -0.55) - y;              // hjulens höjd över marken
+      if (h > 9 || h < -2) continue;
+      const k = Math.max(0.35, 1 - Math.max(0, h - 0.3) / 9);
+      const fw = car.veh.fwd;
+      list.push({ x: g.position.x, y: y + 0.06, z: g.position.z, nx, ny, nz, fx: fw?.x ?? 0, fz: fw?.z ?? 1, w: VT.half.x * 2.5, l: VT.half.z * 2.3, k });
+    }
+    this.blobs.update(list);
   }
 
   // Huvudloop: fast fysik + interpolerad rendering

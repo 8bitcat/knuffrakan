@@ -17,6 +17,9 @@ import { TRACKS } from './track.js?v=34';
 import { SOUND_OPTS } from './sounds.js?v=34';
 import { newGP } from './gp.js?v=34';
 import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=34';
+import { MOBILE, TOUCH } from './mobile.js?v=34';
+import { startaAppuppdatering } from './appuppdatering.js?v=34';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=34';
 
 const PUBLIC = 'PUBLIK';
 
@@ -27,7 +30,20 @@ const bind = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
 // Versionsvakt: GitHub Pages låter webbläsaren spara index.html i 10 min. Precis efter ett
 // släpp kan en gammal sida (utan nya knappar) hämta ny kod → krasch. Märk det och ladda om
 // sidan förbi cachen (högst två gånger per flik).
+// iPhone-appen: koden ligger i appens paket – en omladdning ger samma version igen (loop). Där hämtar
+// js/appuppdatering.js det nya paketet (window.__knuffAppUpdate), och spelaren ombeds starta om appen.
+const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
+function appUpdateNotice() {
+  const say = (t) => {
+    const g = window.__game, el = document.getElementById('loadtxt'), b = document.getElementById('updbtn');
+    if (g?.hud) g.hud.toast(t, 'bad'); else if (el) el.textContent = t;
+    if (b) { b.textContent = '🔄 ' + t.toUpperCase(); b.classList.remove('hidden'); }
+  };
+  say('Ny version laddas ner – starta om appen');
+  Promise.resolve(window.__knuffAppUpdate?.()).then((klar) => { if (klar) say('Ny version klar – starta om appen'); }).catch(() => {});
+}
 function staleHtml() {
+  if (IS_APP) return false;
   if (document.documentElement.dataset.v === String(PROTO)) { try { sessionStorage.removeItem('knuff_rl'); } catch { /* ok */ } return false; }
   let n = 0;
   try { n = +(sessionStorage.getItem('knuff_rl') || 0); sessionStorage.setItem('knuff_rl', String(n + 1)); } catch { /* ok */ }
@@ -49,6 +65,7 @@ async function newerVersion() {
   } catch { return null; }
 }
 function reloadFresh() {
+  if (IS_APP) { appUpdateNotice(); return true; }   // appen: ingen omladdning, bara beskedet
   let n = 0;
   try { n = +(sessionStorage.getItem('knuff_upd') || 0); sessionStorage.setItem('knuff_upd', String(n + 1)); } catch { /* ok */ }
   if (n >= 3) return false;                       // vill inte fastna i en omladdningsloop
@@ -69,6 +86,7 @@ function loadSpec() {
 function saveSpec(s) { try { localStorage.setItem('knuff_spec', JSON.stringify(s)); } catch { /* privat läge */ } }
 
 async function boot() {
+  startaAppuppdatering();   // iPhone-appen: notifyAppReady inom 15 s + leta nytt spelpaket (gör inget på webben)
   $('ver').textContent = 'v' + VERSION;
   // logga i menyn
   const lc = logoCanvas(900, 264);
@@ -104,6 +122,7 @@ async function boot() {
   game.race.toGrid(99999);
 
   let spec = loadSpec();
+  spec.kind = agdKind(spec.kind);   // ett fordon man inte äger (t.ex. från webben före köpen) → stockcar
   let name = '';
   try { name = localStorage.getItem('knuff_namn') || ''; } catch { /* ok */ }
   $('namein').value = name;
@@ -114,6 +133,7 @@ async function boot() {
       st.races++; if (me.place === 1) st.wins++; if (me.place <= 3) st.podiums++; st.kos += me.kos || 0;
       localStorage.setItem('knuff_stats', JSON.stringify(st));
     } catch { /* ok */ }
+    try { efterRace(me); } catch (e) { console.warn('efterRace', e); }   // KR, streak, vänstreak (js/appui.js)
   };
 
   let busy = false, inGame = false;
@@ -122,7 +142,7 @@ async function boot() {
     closeGarage();
     $('menu').classList.add('hidden');
     hud.show(true);
-    if ('ontouchstart' in window) $('touch').classList.remove('hidden');
+    if (TOUCH) $('touch').classList.remove('hidden');      // pekknapparna (js/touch.js)
     tractorTip();
     music.autoplay();
   };
@@ -159,7 +179,9 @@ async function boot() {
     let res = null;
     try { res = await connectRoom(room, (s) => { $('netstatus').textContent = s; }); } catch (e) { console.warn(e); }
     busy = false;
-    $('netstatus').textContent = '';
+    $('netstatus').textContent = res?.via === 'relay' ? 'Ansluten via relä' : '';
+    game.via = res?.via || null;
+    const viaTxt = res?.via === 'relay' ? ' (via relä)' : '';
     if (!res?.role) {
       const why = res?.fail === 'blocked' ? 'Rummet finns, men nätverket här stoppar anslutningen till den andra spelaren (vanligt på skolans wifi) — prova en mobils surfzon. Du kör med bottar så länge.'
         : res?.fail === 'noserver' ? 'Kommer inte åt spelservern — nätverket blockerar den. Du kör med bottar så länge.'
@@ -180,7 +202,7 @@ async function boot() {
       };
       game.setTrack(trackChoice);
       startLocal();
-      hud.toast(room === PUBLIC ? 'Du är först här — andra kan gå med i lobbyn' : `Rum ${room} är skapat — kompisarna trycker GÅ MED I RUM och skriver ${room}`, 'good');
+      hud.toast((room === PUBLIC ? 'Du är först här — andra kan gå med i lobbyn' : `Rum ${room} är skapat — kompisarna trycker GÅ MED I RUM och skriver ${room}`) + viaTxt, 'good');
     } else {
       game.becomeClient();
       game.room = room; game.isPublic = room === PUBLIC;
@@ -199,7 +221,7 @@ async function boot() {
         setTimeout(() => location.reload(), 1500);
       };
       enterGame();
-      hud.toast(room === PUBLIC ? 'Du gick med i ett öppet race!' : `Du är med i rum ${room}!`, 'good');
+      hud.toast((room === PUBLIC ? 'Du gick med i ett öppet race!' : `Du är med i rum ${room}!`) + viaTxt, 'good');
     }
   };
   bind('play', 'onclick', () => startOnline(PUBLIC));
@@ -274,7 +296,8 @@ async function boot() {
     const pal = PALETTES.map((p, i) => `<button class="sw" data-p="${i}" style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></button>`).join('');
     g.querySelector('#gpal').innerHTML = pal;
     g.querySelector('#gpat').innerHTML = PATTERNS.map(p => `<button data-pat="${p}">${({ split: 'Delad', swoosh: 'Svep', stripes: 'Ränder', fade: 'Tona', flames: 'Flammor', shards: 'Skärvor', tech: 'Linjer', halves: 'Halvor' })[p]}</button>`).join('');
-    g.querySelector('#gkind').innerHTML = KINDS.map(k => `<button data-kind="${k}">${VTYPES[k].namn}</button>`).join('');
+    const ritaKinds = () => { g.querySelector('#gkind').innerHTML = KINDS.map(kindKnapp).join(''); };
+    ritaKinds();
     g.querySelector('#gshape').innerHTML = SHAPES.map((s, i) => `<button data-sh="${i}">${s.namn}</button>`).join('');
     g.querySelector('#gspon').innerHTML = SPONSORS.map(s => `<option>${s}</option>`).join('');
     g.onclick = (e) => {
@@ -289,6 +312,8 @@ async function boot() {
         if (spec.kind === 'bus' && !spec.busColored) { spec.colors = ['#ffc21a', '#16161a', '#ffffff']; }
         if (spec.kind === 'brandbil' && !spec.fireColored) { spec.colors = ['#d8141c', '#ffd21f', '#ffffff']; }   // brandbilen är röd från början
         if (VTYPES[spec.kind]?.besk) $('gdesc').textContent = `${VTYPES[spec.kind].namn}: ${VTYPES[spec.kind].besk}`;
+        if (agdKind(spec.kind) === spec.kind) garageKind = spec.kind;
+        kindValt(spec.kind, () => { garageKind = spec.kind; ritaKinds(); saveSpec(spec); });   // låst: köpraden (förhandsvisningen går alltid)
       }
       if (b.dataset.p && spec.kind === 'bus') spec.busColored = true;
       if (b.dataset.p && spec.kind === 'brandbil') spec.fireColored = true;
@@ -310,7 +335,11 @@ async function boot() {
     bind('gspon', 'onchange', () => { spec.sponsor = $('gspon').value; saveSpec(spec); renderShowcase(); });
   };
   const syncInputs = () => { $('gnum').value = spec.number; $('gspon').value = spec.sponsor; };
+  let garageKind = 'stock';
   const openGarage = (tab = 'look') => {
+    garageKind = agdKind(spec.kind);
+    $('gkind').innerHTML = KINDS.map(kindKnapp).join('');   // köp sedan förra gången
+    kindValt(spec.kind);
     $('garage').classList.remove('hidden');
     $('menu').classList.add('dim');
     setTab(typeof tab === 'string' ? tab : 'look');
@@ -318,6 +347,7 @@ async function boot() {
     renderShowcase();
   };
   function closeGarage() {
+    if (agdKind(spec.kind) !== spec.kind) { hud.toast(`🔒 ${VTYPES[spec.kind].namn} är inte köpt än — du kör ${VTYPES[garageKind].namn}`, 'bad'); spec.kind = garageKind; saveSpec(spec); }
     $('garage').classList.add('hidden');
     $('menu').classList.remove('dim');
     if (inGame) $('menu').classList.add('hidden'); // tillbaka till spelet, inte startmenyn
@@ -576,8 +606,20 @@ async function boot() {
 
   // Automatiskt lägre kvalitet om datorn inte hänger med
   let lowT = 0, lowered = false;
+  // Mobilen: i steg (upplösning 1,5 → 1,25 → 1, sedan kortare sikt) så snart det går under ~45 fps i 3 s
+  let mobStep = 0;
+  if (MOBILE) setInterval(() => {
+    if (document.hidden || !game.me || mobStep >= 3) return;
+    if ((window.__fps || 60) < 45) lowT++; else lowT = 0;
+    if (lowT < 3) return;
+    lowT = 0; mobStep++;
+    const pr = game.renderer.getPixelRatio();
+    if (mobStep === 1 && pr > 1.25) game.renderer.setPixelRatio(1.25);
+    else if (mobStep <= 2 && pr > 1) game.renderer.setPixelRatio(1);
+    else { game.treeRange = Math.min(game.treeRange || 900, 650); mobStep = 3; }
+  }, 1000);
   setInterval(() => {
-    if (lowered || document.hidden || !game.me) return;
+    if (MOBILE || lowered || document.hidden || !game.me) return;
     if ((window.__fps || 60) < 38) lowT++; else lowT = 0;
     if (lowT >= 4) {
       lowered = true;
@@ -600,7 +642,19 @@ async function boot() {
       updBtn.classList.remove('hidden');
     }
   };
-  if (!params.has('auto')) { pollUpdate(); setInterval(pollUpdate, 60000); }
+  if (!params.has('auto') && !IS_APP) { pollUpdate(); setInterval(pollUpdate, 60000); }   // (appen: js/appuppdatering.js)
+  initAppUI({
+    hud, game,
+    namn: () => (name || $('namein').value || 'Spelare').trim().slice(0, 16),
+    rum: () => (game.room && game.room !== PUBLIC ? game.room : null),
+    gaMed: (kod) => {
+      if (!inGame) { readName(); startOnline(kod); return; }
+      try { sessionStorage.setItem('knuff_auto', kod); } catch { /* ok */ }
+      location.reload();
+    },
+    oppnaGarage: () => { if (!inGame) openGarage('look'); },
+    vanKod: (k) => { if (k && spec.vanKod !== k) { spec.vanKod = k; saveSpec(spec); } },
+  });
   // automatisk start: tester (?auto), eller återanslutning efter att värden försvann
   let rejoin = null;
   try { rejoin = sessionStorage.getItem('knuff_auto'); sessionStorage.removeItem('knuff_auto'); } catch { /* ok */ }

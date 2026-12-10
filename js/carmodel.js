@@ -1,6 +1,7 @@
 // Stockcar-karossen: en "loft" av tvärsnitt längs bilen med egna UV:er, så att
 // reklamlacken (livery) kan målas på en canvas. Plåten kan bucklas där den träffas.
 import * as THREE from 'three';
+import { physMat } from './mobile.js?v=34';
 
 export const CAR_L = 4.9;
 export const MODEL_Y = -0.55;   // markplanet i kroppens ram (origo = tyngdpunkten)
@@ -191,20 +192,20 @@ export class CarView {
     this.geo = g.body.clone();
     this.orig = Float32Array.from(this.geo.attributes.position.array);
     this.dentAcc = new Float32Array(this.orig.length / 3);
-    this.bodyMat = new THREE.MeshPhysicalMaterial({
+    this.bodyMat = physMat({
       map: livery.tex, roughness: 0.38, metalness: 0.08, clearcoat: 0.9, clearcoatRoughness: 0.14, envMapIntensity: 0.9,
     });
     this.body = new THREE.Mesh(this.geo, this.bodyMat);
     this.body.castShadow = true;
     this.model.add(this.body);
-    const caps = new THREE.Mesh(g.caps, new THREE.MeshPhysicalMaterial({ map: livery.ends, roughness: 0.4, clearcoat: 0.8 }));
+    const caps = new THREE.Mesh(g.caps, physMat({ map: livery.ends, roughness: 0.4, clearcoat: 0.8 }));
     caps.castShadow = true;
     this.model.add(caps);
 
     // Spoiler + splitter
     const rear = g.P[S - 3];
     const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.22, 0.025),
-      new THREE.MeshPhysicalMaterial({ color: 0x15161c, transparent: true, opacity: 0.82, roughness: 0.2, clearcoat: 1 }));
+      physMat({ color: 0x15161c, transparent: true, opacity: 0.82, roughness: 0.2, clearcoat: 1 }));
     spoiler.position.set(0, rear.belt + 0.11, CAR_L / 2 - 0.1);
     spoiler.rotation.x = -0.25;
     this.model.add(spoiler);

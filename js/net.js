@@ -18,17 +18,246 @@ const ROW = 28;     // flyttal per bil i en ögonblicksbild
 const HEAD = 6;     // [tid, fas, t, raceT, closeT, antal]
 const PHASES = ['idle', 'grid', 'count', 'race', 'results', 'lobby', 'podium'];
 
-function loadPeer() {
-  if (window.Peer) return Promise.resolve(window.Peer);
+// PeerJS 1.5.4 ligger lokalt i js/vendor (iPhone-appen ska inte bero på ett CDN); CDN:et är bara reserv på webben
+let peerLoad = null;
+function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js';
-    s.onload = () => res(window.Peer); s.onerror = () => rej(new Error('PeerJS kunde inte laddas'));
+    s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('kunde inte ladda ' + src)); };
     document.head.appendChild(s);
   });
 }
+function loadPeer() {
+  if (window.Peer) return Promise.resolve(window.Peer);
+  peerLoad = peerLoad || (async () => {
+    for (const src of [new URL('./vendor/peerjs.min.js', import.meta.url).href, 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js']) {
+      try { await loadScript(src); if (window.Peer) return window.Peer; } catch { /* nästa */ }
+    }
+    peerLoad = null;
+    throw new Error('PeerJS kunde inte laddas');
+  })();
+  return peerLoad;
+}
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ---------------- Reläet (knuffrakan.8bitcat.io, server/API.md) ----------------
+// När PeerJS inte kommer fram (strikta nät, många mobilnät) går trafiken via en WebSocket till vår server. Värden har
+// alltid både PeerJS och reläet öppet för samma rumskod; gästen provar PeerJS först. NetHost/NetClient ser bara
+// conn-liknande objekt (on/send/open) och behöver inte veta vilken väg en gäst kom.
+const RELAY = 'wss://knuffrakan.8bitcat.io/rum/';
+const FORCE_RELAY = typeof location !== 'undefined' && /[?&]relay=1(&|$)/.test(location.search);   // test: gästen går direkt via reläet
+const MAX_RELAY_MSG = 250 * 1024;
+const TE = new TextEncoder(), TD = new TextDecoder();
+
+// Ett meddelande ↔ bytes. Samma objekt som PeerJS 'binary' tar: JSON + ArrayBuffer/typade arrayer (kommer ut som
+// ArrayBuffer, som hos PeerJS). [0][JSON] utan binärt, annars [1][JSON-längd u32][JSON][bytes …] där JSON har
+// {"$b":[start, längd]} på det binäras plats.
+function encode(msg) {
+  const bins = [];
+  let size = 0;
+  const json = TE.encode(JSON.stringify(msg, (k, v) => {
+    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) {
+      const u = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      bins.push(u);
+      size += u.length;
+      return { $b: [size - u.length, u.length] };
+    }
+    return v;
+  }));
+  if (!bins.length) { const out = new Uint8Array(1 + json.length); out.set(json, 1); return out; }
+  const out = new Uint8Array(5 + json.length + size);
+  out[0] = 1; new DataView(out.buffer).setUint32(1, json.length); out.set(json, 5);
+  let o = 5 + json.length;
+  for (const u of bins) { out.set(u, o); o += u.length; }
+  return out;
+}
+function decode(u) {
+  if (!u.length) return null;
+  if (u[0] === 0) return JSON.parse(TD.decode(u.subarray(1)));
+  const n = new DataView(u.buffer, u.byteOffset, u.byteLength).getUint32(1), bin = 5 + n;
+  return JSON.parse(TD.decode(u.subarray(5, bin)), (k, v) =>
+    (v && typeof v === 'object' && Array.isArray(v.$b) && Object.keys(v).length === 1 ? u.slice(bin + v.$b[0], bin + v.$b[0] + v.$b[1]).buffer : v));
+}
+// liten händelsesändare (samma on() som PeerJS)
+class Em {
+  constructor() { this._h = {}; }
+  on(e, f) { (this._h[e] = this._h[e] || []).push(f); return this; }
+  emit(e, ...a) { for (const f of this._h[e] || []) { try { f(...a); } catch (err) { console.error(err); } } }
+}
+// Öppna reläet. Servern svarar {t:'ok'} när man är insläppt; en nekad anslutning öppnas och stängs direkt med en kod.
+// Ut: { ws, id } eller { fail: 'nohost' (4004) | 'taken' (4009) | 'full' (4008) | 'noserver' }
+function openWS(key, roll, timeout = 8000) {
+  return new Promise((resolve) => {
+    let ws, done = false, to = 0;
+    const fin = (v) => { if (done) return; done = true; clearTimeout(to); if (!v.ws) try { ws?.close(); } catch { /* ok */ } resolve(v); };
+    try { ws = new WebSocket(RELAY + key + '?roll=' + roll); } catch { fin({ fail: 'noserver' }); return; }
+    ws.binaryType = 'arraybuffer';
+    to = setTimeout(() => fin({ fail: 'noserver' }), timeout);
+    ws.onmessage = (e) => { if (typeof e.data !== 'string') return; try { const m = JSON.parse(e.data); if (m.t === 'ok') fin({ ws, id: m.id }); } catch { /* ok */ } };
+    ws.onclose = (e) => fin({ fail: e.code === 4004 ? 'nohost' : e.code === 4009 ? 'taken' : e.code === 4008 ? 'full' : 'noserver' });
+    ws.onerror = () => {};
+  });
+}
+
+// Värdens sida: en gäst som kom via reläet
+class RelayConn extends Em {
+  constructor(hub, rid) { super(); this.hub = hub; this.rid = rid; this.relay = true; this.peer = 'relä-' + rid; this._open = true; }
+  get open() { return this._open && this.hub.ws?.readyState === 1; }
+  send(msg) { if (this.open) this.hub.queue(this.rid, msg); }
+  close() { this._gone(); }
+  _gone() { if (!this._open) return; this._open = false; this.emit('close'); }
+}
+// Värdens relä. Allt som skickas under samma bildruta går i EN ram, och samma meddelande till flera gäster
+// (broadcast: samma objekt i rad) blir EN post – ögonblicksbilden kostar alltså ett inkommande meddelande hos
+// servern oavsett antal gäster. Ram: poster [op u8][n u8][id u16 × n][längd u32][innehåll], op 0 alla, 1 bara, 2 utom.
+class RelayHost extends Em {
+  constructor(key, ws) {
+    super();
+    this.key = key; this.conns = new Map(); this.q = []; this.flushing = false; this.closed = false; this.retry = 0;
+    if (ws) this.attach(ws); else this.down();
+  }
+  attach(ws) {
+    this.ws = ws; this.retry = 0;
+    ws.onmessage = (e) => this.onMsg(e.data);
+    ws.onclose = () => { if (this.ws === ws) this.down(); };
+    clearInterval(this.pingT);
+    this.pingT = setInterval(() => { if (ws.readyState === 1) ws.send('ping'); }, 20000);   // visar servern att värden lever
+  }
+  onMsg(d) {
+    if (typeof d === 'string') {
+      let m; try { m = JSON.parse(d); } catch { return; }
+      if (m.t === 'join') { const c = new RelayConn(this, m.id); this.conns.set(m.id, c); this.emit('connection', c); }
+      else if (m.t === 'leave') { const c = this.conns.get(m.id); this.conns.delete(m.id); c?._gone(); }
+      return;
+    }
+    const u = new Uint8Array(d);
+    if (u.length < 3) return;
+    const c = this.conns.get((u[0] << 8) | u[1]);
+    if (!c) return;
+    let msg; try { msg = decode(u.subarray(2)); } catch { return; }
+    c.emit('data', msg);
+  }
+  // reläet tappades (nätet hackade, appen låg i bakgrunden): gästerna där är borta – försök igen med paus
+  down() {
+    clearInterval(this.pingT);
+    this.ws = null;
+    for (const c of this.conns.values()) c._gone();
+    this.conns.clear(); this.q = [];
+    if (this.closed) return;
+    this.retry = Math.min(30000, (this.retry || 1000) * 2);
+    setTimeout(async () => {
+      if (this.closed) return;
+      const r = await openWS(this.key, 'vard');
+      if (r.ws && !this.closed) this.attach(r.ws);
+      else if (r.ws) r.ws.close();
+      else if (r.fail !== 'taken') this.down();   // 'taken': någon annan har tagit reläet för rummet – ge upp det
+    }, this.retry);
+  }
+  queue(id, msg) {
+    const last = this.q[this.q.length - 1];
+    if (last && last.msg === msg) last.ids.add(id);
+    else this.q.push({ msg, data: encode(msg), ids: new Set([id]) });
+    if (!this.flushing) { this.flushing = true; queueMicrotask(() => this.flush()); }
+  }
+  flush() {
+    this.flushing = false;
+    const q = this.q, ws = this.ws;
+    this.q = [];
+    if (!q.length || !ws || ws.readyState !== 1) return;
+    const all = [...this.conns.keys()];
+    const parts = [];
+    let size = 0;
+    for (const { data, ids } of q) {
+      if (data.length > MAX_RELAY_MSG) { console.warn('för stort för reläet', data.length); continue; }
+      const rest = all.filter((id) => !ids.has(id));
+      const [op, list] = !rest.length ? [0, []] : rest.length < ids.size ? [2, rest] : [1, [...ids]];
+      const head = new Uint8Array(6 + 2 * list.length), dv = new DataView(head.buffer);
+      head[0] = op; head[1] = list.length;
+      list.forEach((id, i) => dv.setUint16(2 + 2 * i, id));
+      dv.setUint32(2 + 2 * list.length, data.length);
+      parts.push(head, data);
+      size += head.length + data.length;
+    }
+    const out = new Uint8Array(size);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    if (size) try { ws.send(out); } catch { /* på väg ut */ }
+  }
+  close() { this.closed = true; clearInterval(this.pingT); try { this.ws?.close(1000); } catch { /* ok */ } this.ws = null; }
+}
+// Värdens «peer» för NetHost: anslutningar både från PeerJS och från reläet
+class HostPeer extends Em {
+  constructor(peer, relay) {
+    super();
+    this.p = peer; this.relay = relay;
+    peer?.on('connection', (c) => this.emit('connection', c));
+    peer?.on('disconnected', () => this.emit('disconnected'));
+    peer?.on('error', (e) => this.emit('error', e));
+    relay?.on('connection', (c) => this.emit('connection', c));
+  }
+  get id() { return this.p?.id || null; }
+  reconnect() { try { this.p?.reconnect(); } catch { /* ok */ } }
+  destroy() { try { this.p?.destroy(); } catch { /* ok */ } this.relay?.close(); }
+}
+// Gästens sida av reläet: värdens ramar är [längd u32][innehåll] … (allt värden skickade under en bildruta).
+// Knapptrycken ('in', 30 ggr/s) går bara när de ändras – högst 20 ggr/s och minst varannan sekund – eftersom varje
+// meddelande till servern räknas mot gratisnivån.
+class RelayClientConn extends Em {
+  constructor(ws) {
+    super();
+    this.ws = ws; this.relay = true; this.lastIn = ''; this.lastInT = -1e9; this.inTimer = 0; this.pendingIn = null;
+    ws.onmessage = (e) => {
+      if (typeof e.data === 'string') return;
+      const u = new Uint8Array(e.data), dv = new DataView(e.data);
+      for (let p = 0; p + 4 <= u.length;) {
+        const n = dv.getUint32(p);
+        let m = null; try { m = decode(u.subarray(p + 4, p + 4 + n)); } catch { /* trasig */ }
+        if (m) this.emit('data', m);
+        p += 4 + n;
+      }
+    };
+    ws.onclose = () => this.emit('close');
+  }
+  get open() { return this.ws.readyState === 1; }
+  send(msg) {
+    if (!this.open) return;
+    if (msg && msg.t === 'in') { this.sendIn(msg); return; }
+    this.ws.send(encode(msg));
+  }
+  sendIn(msg) {
+    const s = JSON.stringify(msg), now = performance.now();
+    if (s === this.lastIn && now - this.lastInT < 2000) return;
+    if (now - this.lastInT < 50) {
+      this.pendingIn = msg;
+      if (!this.inTimer) this.inTimer = setTimeout(() => { this.inTimer = 0; const m = this.pendingIn; this.pendingIn = null; if (m && this.open) this.sendIn(m); }, 50 - (now - this.lastInT));
+      return;
+    }
+    this.lastIn = s; this.lastInT = now;
+    this.ws.send(encode(msg));
+  }
+  close() { try { this.ws.close(1000); } catch { /* ok */ } }
+}
+async function relayGuest(key) {
+  const r = await openWS(key, 'gast');
+  if (!r.ws) return r;
+  const conn = new RelayClientConn(r.ws), peer = new Em();
+  peer.destroy = () => conn.close();
+  return { role: 'client', peer, conn, via: 'relay' };
+}
+// PeerJS-värd: öppna reläet för samma rum också
+async function hostWithRelay(peer, key) {
+  const r = await openWS(key, 'vard');
+  if (r.ws) return { role: 'host', peer: new HostPeer(peer, new RelayHost(key, r.ws)), via: 'p2p' };
+  if (r.fail === 'taken') {
+    // någon kör redan rummet bara via reläet (deras nät når inte PeerJS): gå med där i stället för att dela rummet
+    const g = await relayGuest(key);
+    if (g.role) { try { peer.destroy(); } catch { /* ok */ } return g; }
+    return { role: 'host', peer: new HostPeer(peer, null), via: 'p2p' };
+  }
+  // reläet svarar inte just nu: värd via PeerJS, reläet försöker igen i bakgrunden
+  return { role: 'host', peer: new HostPeer(peer, new RelayHost(key, null)), via: 'p2p' };
+}
 
 // Gå med: { role: 'client', peer, conn } eller { fail }: 'nohost' (inget rum), 'blocked' (rummet finns men
 // nätet stoppar kopplingen till värden), 'noserver' (kommer inte åt PeerJS-servern alls)
@@ -60,24 +289,49 @@ function tryHost(Peer, hostId) {
   });
 }
 
-// Gå med i rummet — finns ingen värd blir man själv värd
-// Ut: { role: 'host' | 'client', … } eller { fail: 'blocked' | 'noserver' | 'nohost' }
+// Gå med i rummet — finns ingen värd blir man själv värd. Gästen provar PeerJS och går via reläet när PeerJS inte
+// kommer fram ('blocked'/'noserver', eller direkt med ?relay=1). Värden öppnar både PeerJS och reläet.
+// Ut: { role: 'host' | 'client', peer, conn?, via: 'p2p' | 'relay' } eller { fail: 'blocked' | 'noserver' | 'nohost' | 'full' }
 export async function connectRoom(room, onStatus) {
-  const Peer = await loadPeer();
-  const hostId = PREFIX + roomKey(room);
-  let fail = 'nohost';
+  const key = roomKey(room), hostId = PREFIX + key;
+  let Peer = null;
+  try { Peer = await loadPeer(); } catch (e) { console.warn(e); }
+  let fail = Peer ? 'nohost' : 'noserver';
+  if (Peer && !FORCE_RELAY) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      onStatus?.(attempt && fail === 'blocked' ? 'Rummet finns — försöker koppla upp igen…' : 'Letar efter rummet…');
+      const c = await tryJoin(Peer, hostId, attempt === 0 ? 8000 : 10000);
+      if (c.role) return { ...c, via: 'p2p' };
+      fail = c.fail;
+      if (fail === 'noserver') break;
+      if (fail === 'blocked') break;                // värden finns men nätet stoppar PeerJS — bli inte värd, ta reläet
+      onStatus?.('Startar rummet…');
+      const h = await tryHost(Peer, hostId);
+      if (h.role) return hostWithRelay(h.peer, key);
+      if (h.fail === 'noserver') { fail = 'noserver'; break; }
+      await wait(400 + Math.random() * 800); // någon annan hann bli värd — försök gå med igen
+    }
+  }
+  // PeerJS kom inte fram (eller ?relay=1): via reläet
   for (let attempt = 0; attempt < 3; attempt++) {
-    onStatus?.(attempt && fail === 'blocked' ? 'Rummet finns — försöker koppla upp igen…' : 'Letar efter rummet…');
-    const c = await tryJoin(Peer, hostId, attempt === 0 ? 8000 : 10000);
-    if (c.role) return c;
-    fail = c.fail;
-    if (fail === 'noserver') break;
-    if (fail === 'blocked') continue;             // värden finns — bli inte värd för ett eget, tomt rum
-    onStatus?.('Startar rummet…');
-    const h = await tryHost(Peer, hostId);
-    if (h.role) return h;
-    if (h.fail === 'noserver') { fail = 'noserver'; break; }
-    await wait(400 + Math.random() * 800); // någon annan hann bli värd — försök gå med igen
+    onStatus?.(fail === 'blocked' ? 'Rummet finns — provar via relä…' : 'Letar efter rummet via relä…');
+    const g = await relayGuest(key);
+    if (g.role) return g;
+    if (g.fail === 'full') return { fail: 'full' };
+    if (g.fail !== 'nohost') return { fail };                     // reläet svarar inte heller
+    if (fail === 'blocked') return { fail };                       // värden finns hos PeerJS men har inget relä öppet
+    if (Peer && FORCE_RELAY && attempt === 0) {                    // test utan värd: bli vanlig värd
+      onStatus?.('Startar rummet…');
+      const h = await tryHost(Peer, hostId);
+      if (h.role) return hostWithRelay(h.peer, key);
+      if (h.fail === 'taken') return { fail: 'blocked' };
+    }
+    // PeerJS går inte att nå: bli värd bara i reläet
+    onStatus?.('Startar rummet via relä…');
+    const r = await openWS(key, 'vard');
+    if (r.ws) return { role: 'host', peer: new HostPeer(null, new RelayHost(key, r.ws)), via: 'relay' };
+    if (r.fail !== 'taken') return { fail };
+    await wait(300 + Math.random() * 600);                         // någon hann före — gå med hos den
   }
   return { fail };
 }
@@ -111,7 +365,7 @@ export class NetHost {
       this.clients.set(conn, car);
       conn.send({ t: 'welcome', you: car.id, track: g.trackId, cars: g.cars.map(carInfo), winner: g.race.lastWinner, gp: g.gpPublic?.() });
       this.broadcast({ t: 'add', car: carInfo(car) }, conn);
-      g.notifyAll(`👋 ${car.name} är med!`);
+      g.notifyAll(`👋 ${car.name} är med!${conn.relay ? ' (via relä)' : ''}`);
       return;
     }
     const car = this.clients.get(conn);
@@ -312,7 +566,8 @@ export class NetClient {
       car.scrapeT = (f & 128) ? 0.15 : 0; car.grindT = (f & 256) ? 0.15 : 0; car.hidden = !!(f & 512);
       car.flatT = (f & 2048) ? 0.3 : 0; car.spookT = (f & 4096) ? 0.3 : 0; car.punctT = (f & 8192) ? 0.3 : 0;
       car.frozenT = (f & 16384) ? 0.3 : 0; car.shrinkT = (f & 32768) ? 0.3 : 0; car.shieldT = (f & 65536) ? 0.3 : 0; car.ballT = (f & 131072) ? 0.3 : 0; car.burnT = (f & 262144) ? 0.3 : 0;
-      car.place = rb[18]; car.prog = rb[19]; car.lap = Math.floor(rb[19] / g.track.L);   // varvet ur framsteget (bara värden räknar varv) car.veh.vmax = rb[20]; car.saves = rb[21];
+      car.place = rb[18]; car.prog = rb[19]; car.lap = Math.floor(rb[19] / g.track.L);   // varvet ur framsteget (bara värden räknar varv)
+      car.veh.vmax = rb[20]; car.saves = rb[21];
       car.lockT = rb[22]; car.flipT = rb[23]; car.rstate = rb[24]; { const x = rb[25], hi = Math.floor(x / 2); car.veh.loader = x - hi * 2; car.veh.tank = hi / 100; }
       car.wcode = rb[26]; car.wammo = rb[27]; car.firing = !!(f & 1024);
       car.trk.s = car.trk.s || 0;

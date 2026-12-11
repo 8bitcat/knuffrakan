@@ -2,23 +2,37 @@
 // notiser och multiplayer»): KR och streak i menyn, BUTIK, VÄNNER (vänkod, lägg till, bjud in, gå med, present),
 // dagens bonus, pengar efter racet, låsta fordon i garaget, brevlådan och notiserna.
 // main.js anropar initAppUI() en gång och använder kindKnapp/kindValt/agdKind/efterRace i garaget och vid resultatet.
+//
+// v36 (Carl: «gör det super tydligt med pengarna och köpen»): två valutor som aldrig blandas ihop –
+//   SPELPENGAR (KR): guld, mynt-ikonen (.mynt), «KÖP FÖR 5 000 KR»-knappar (.big.kr)
+//   RIKTIGA PENGAR (App Store): ljusa knappar med priset och etiketten «Riktiga pengar» (.rpris)
+// Saldot (#kbadge) syns i menyn, garaget och butiken, räknas upp/ner när det ändras och visar «+450 KR» som flygtext.
+// Ekonomin (js/prog.js) är orörd – här ändras bara hur den visas.
 import { VTYPES } from './vtypes.js?v=35';
-import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER } from './prog.js?v=35';
+import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla } from './prog.js?v=35';
 import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=35';
 import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=35';
 import * as VN from './vanner.js?v=35';
+import { t, brand, fmtDec } from './i18n.js?v=35';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let H = null;   // { hud, game, namn(), rum(), gaMed(kod), oppnaGarage(), visaMeny() }
+const MYNT = '<i class="mynt"></i>';
+const krText = (n) => `${MYNT}${fmtKr(n)} KR`;
+// ungefär vad ett lopp ger (offline, mitt i fältet: 150 + 40 × 9,5 platser), avrundat till 50 – bara för att visa vägen dit
+const KR_PER_LOPP = () => Math.round((150 + 40 * 9.5) * (dubbla() ? 2 : 1) / 50) * 50;
+// fordonens ikoner (garaget)
+const FIKON = { stock: '🚗', bus: '🚌', bigfoot: '🛻', formel: '🏎️', traktor: '🚜', glass: '🍦', rullstol: '🦽', elrullstol: '🦼', plan: '🛩️', gokart: '🏁',
+  brandbil: '🚒', stridsvagn: '🪖', ufo: '🛸', v2: '🚀', polis: '🚓', ambulans: '🚑', valt: '🚧', spokbil: '👻', heli: '🚁' };
 
 // ---------- små byggstenar ----------
 function panel(id, titel) {
   let el = $(id);
   if (el) return el;
   el = document.createElement('div');
-  el.id = id; el.className = 'apop hidden';
-  el.innerHTML = `<h2>${titel}</h2><div class="abody"></div><div class="grow end"><span></span><button class="big aclose">KLAR</button></div>`;
+  el.id = id; el.className = 'apop pnl hidden';
+  el.innerHTML = `<h2>${t(titel)}</h2><div class="abody"></div><div class="grow end"><span></span><button class="big aclose">${t('KLAR')}</button></div>`;
   el.querySelector('.aclose').onclick = () => stang(id);
   document.body.appendChild(el);
   return el;
@@ -26,66 +40,115 @@ function panel(id, titel) {
 function oppna(id) { $(id).classList.remove('hidden'); $('menu').classList.add('dim'); }
 function stang(id) { $(id).classList.add('hidden'); if (!document.querySelector('.apop:not(.hidden), #garage:not(.hidden), #roompop:not(.hidden)')) $('menu').classList.remove('dim'); uppdateraBadge(); }
 
+// ---------- saldot (KR-märket): räknas upp/ner och visar skillnaden som flygtext ----------
+let visatKr = null, raknaId = 0;
 export function uppdateraBadge() {
   const b = $('kbadge'); if (!b) return;
-  const st = streakNu();
-  b.innerHTML = `<span class="kr">💰 ${fmtKr(P().kr)} KR</span>${st.n ? `<span class="st">🔥 ${st.n}</span>` : ''}${bonusIdag() ? '<span class="bn">🎁</span>' : ''}`;
+  if (!b.querySelector('.kbn')) b.innerHTML = `${MYNT}<span class="kr"><span><b class="kbn"></b> KR</span><small>${t('spelpengar')}</small></span><span class="st"></span><span class="bn">🎁</span>`;
+  const st = streakNu(), kr = P().kr;
+  const stEl = b.querySelector('.st'); stEl.textContent = st.n ? `🔥 ${st.n}` : ''; stEl.title = t('Streak: dagar i rad med minst ett race');
+  b.querySelector('.bn').classList.toggle('hidden', !bonusIdag());
+  const num = b.querySelector('.kbn');
+  const syns = b.getClientRects().length > 0;
+  if (visatKr === null || !syns || visatKr === kr) { visatKr = kr; num.textContent = fmtKr(kr); return; }
+  const fran = visatKr, diff = kr - fran;
+  visatKr = kr;
+  // flygtexten
+  const f = document.createElement('span');
+  f.className = 'kfly ' + (diff > 0 ? 'upp' : 'ner');
+  f.textContent = `${diff > 0 ? '+' : '−'}${fmtKr(Math.abs(diff))} KR`;
+  b.appendChild(f); setTimeout(() => f.remove(), 1600);
+  b.classList.remove('puls'); void b.offsetWidth; b.classList.add('puls');
+  // räkna (0,9 s, mjukt mot slutet) – bara medan märket syns, inget under racet
+  const id = ++raknaId, t0 = performance.now(), T = 900;
+  const steg = (nu) => {
+    if (id !== raknaId) return;
+    const k = Math.min(1, (nu - t0) / T), e = 1 - (1 - k) ** 3;
+    num.textContent = fmtKr(Math.round(fran + diff * e));
+    if (k < 1) requestAnimationFrame(steg);
+  };
+  requestAnimationFrame(steg);
 }
 
 // ---------- dagens bonus ----------
 function visaBonus() {
   const b = bonusIdag(); if (!b) return;
   const el = panel('bonuspop', 'DAGENS BONUS');
-  const st = streakNu();
-  el.querySelector('.abody').innerHTML = `<div class="bdagar">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<span class="${d < b.steg ? 'tagen' : d === b.steg ? 'nu' : ''}">${d}</span>`).join('')}</div>
-    <p class="bstor">+${fmtKr(b.kr)} KR</p><p class="lsub">Dag ${b.steg} av 7. Kom tillbaka i morgon för mer – dag 7 ger mest.${st.n ? ` Streak: 🔥 ${st.n} dagar i rad med race.` : ' Kör ett race om dagen för att bygga en streak.'}</p>
-    <button class="big" id="btaget">HÄMTA</button>`;
-  el.querySelector('#btaget').onclick = () => { const r = taBonus(); if (r) H.hud.toast(`🎁 +${fmtKr(r.kr)} KR`, 'good'); stang('bonuspop'); };
+  const st = streakNu(), x2 = dubbla() ? 2 : 1;
+  const dagar = DAILY.map((kr, i) => { const d = i + 1, cls = d < b.steg ? 'tagen' : d === b.steg ? 'nu' : '';
+    return `<div class="bdag ${cls}"><span>${t(d === b.steg ? 'I DAG' : 'DAG {d}', { d })}</span><b>${d < b.steg ? '✓' : MYNT + fmtKr(kr * x2)}</b></div>`; }).join('');
+  el.querySelector('.abody').innerHTML = `<p class="bdagnr">${t('Dag {d} av 7', { d: b.steg })}</p>
+    <div class="bdagar">${dagar}</div>
+    <p class="bstor">${MYNT}+${fmtKr(b.kr)} <span>KR</span></p>
+    <p class="lsub bforkl">${t('Kom tillbaka varje dag – bonusen växer till dag 7. Missar du en dag börjar den om på dag 1.')}<br>${st.n ? t('🔥 Streak: {n} dagar i rad med minst ett race. Kör ett i dag så växer den!', { n: st.n }) : t('🔥 Streak = dagar i rad med minst ett race. Kör ett i dag och starta din!')}</p>
+    <button class="big kr" id="btaget">${MYNT}${t('HÄMTA {kr} KR', { kr: fmtKr(b.kr) })}</button>`;
+  el.querySelector('#btaget').onclick = () => { taBonus(); stang('bonuspop'); };   // saldot räknas upp i KR-märket
   oppna('bonuspop');
 }
 
 // ---------- butiken ----------
+// vad varje köp ger, i klartext (PRODUKTER i js/prog.js bestämmer innehållet – det här är bara visningen)
+const VISA = {
+  kr5000: { ikon: '💰' }, kr30000: { ikon: '💰', etikett: 'MEST POPULÄR' }, kr70000: { ikon: '🏦', etikett: 'BÄSTA VÄRDE' },
+  start: { ikon: '🎁', far: 'Tre fordon + 5 000 KR', etikett: 'NYBÖRJARE' }, allafordon: { ikon: '🚗', far: 'Alla 19 fordon direkt' }, dubbla: { ikon: '⚡', far: 'Dubbla pengar för alltid' },
+};
+const FICK = { start: 'Formelbil, polisbil och brandbil är dina, och 5 000 KR har lagts till.', allafordon: 'Alla fordon är dina nu – öppna garaget!', dubbla: 'Dubbla pengar är på: alla race och bonusar ger ×2.' };
+let butikOk = null;   // senaste lyckade köpet (visas som bekräftelse överst)
 function visaButik() {
   const el = panel('butik', 'BUTIK');
   const s = P(), app = kanKopa();
-  const rad = (k) => {
-    const p = PRODUKTER[k], har = p.once && s.kop[k];
-    return `<div class="brad"><div><b>${p.namn}</b><small>${p.besk}</small></div><button class="small" data-kop="${k}" ${har || !app ? 'disabled' : ''}>${har ? 'KÖPT ✓' : app ? prisText(k) : 'FINNS I APPEN'}</button></div>`;
+  const kort = (k) => {
+    const p = PRODUKTER[k], v = VISA[k] || {}, har = p.once && s.kop[k];
+    const far = p.kr && !p.fordon ? `<p class="bfar kr">${MYNT}${fmtKr(p.kr)} <span>KR</span></p>` : `<p class="bfar">${t(v.far || p.besk)}</p>`;
+    const knapp = har ? `<div class="bags">${t('ÄGS ✓')}</div>`
+      : `<button class="rpris" data-kop="${k}" ${app ? '' : 'disabled'}><small>${t('Riktiga pengar')}</small>${app ? esc(prisText(k)) : t('FINNS I APPEN')}</button>`;
+    return `<div class="bkort${har ? ' agd' : ''}${v.etikett ? ' etik' : ''}">${v.etikett ? `<span class="betik">${t(v.etikett)}</span>` : ''}
+      <div class="bikon">${v.ikon || '🎁'}</div><b class="bnamn">${t(p.namn)}</b>${far}${p.kr && !p.fordon || (v.far || p.besk) === p.besk ? '' : `<small class="bbesk">${t(p.besk)}</small>`}${knapp}</div>`;
   };
-  el.querySelector('.abody').innerHTML = `<p class="lsub">Du har <b>${fmtKr(s.kr)} KR</b>. Allt går också att köra ihop i racen – köpen går bara fortare.</p>
-    ${['start', 'allafordon', 'dubbla', 'kr5000', 'kr30000', 'kr70000'].map(rad).join('')}
-    <div class="lctl"><button class="small" id="bater" ${app ? '' : 'disabled'}>ÅTERSTÄLL KÖP</button><span id="bmsg" class="lsub"></span></div>`;
+  const ok = butikOk ? `<div class="bok"><b>✅ ${t('Klart!')}</b> ${PRODUKTER[butikOk].kr && !PRODUKTER[butikOk].once ? t('+{kr} KR har lagts till i ditt saldo.', { kr: fmtKr(PRODUKTER[butikOk].kr) }) : t(FICK[butikOk] || 'Köpet är klart.')}</div>` : '';
+  el.querySelector('.abody').innerHTML = `${ok}
+    <div class="bsaldo"><span class="bs1">${t('Ditt saldo')}</span><b>${krText(s.kr)}</b><small>${t('KR är spelpengar – du tjänar dem i varje race. Här kan du köpa mer med riktiga pengar.')}</small></div>
+    <div class="bgrupp">${t('Spelpengar')}</div>
+    <div class="bgrid">${['kr5000', 'kr30000', 'kr70000'].map(kort).join('')}</div>
+    <div class="bgrupp">${t('Fordon och uppgraderingar')}</div>
+    <div class="bgrid">${['start', 'allafordon', 'dubbla'].map(kort).join('')}</div>
+    <p id="bmsg" class="lsub bmsg"></p>
+    <div class="bater"><button class="small lank" id="bater" ${app ? '' : 'disabled'}>${t('ÅTERSTÄLL KÖP')}</button><span>${t('Har du köpt förut på en annan telefon? Återställ engångsköpen här.')}</span></div>`;
+  butikOk = null;
   el.querySelector('.abody').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = el.querySelector('#bmsg');
     if (b.dataset.kop) {
-      b.disabled = true; msg.textContent = 'Väntar på App Store…';
-      const r = await kop(b.dataset.kop);
-      msg.textContent = { ok: 'Tack! Köpet är klart.', avbrutet: 'Avbrutet.', vantar: 'Köpet väntar på godkännande.', fel: 'Något gick fel – försök igen.', webb: 'Köp finns i iPhone-appen.', har: 'Redan köpt.' }[r] || r;
-      if (r === 'ok') { H.hud.toast(`✅ ${PRODUKTER[b.dataset.kop].namn}`, 'good'); visaButik(); return; }
-      b.disabled = false;
+      const k = b.dataset.kop, alla = [...el.querySelectorAll('[data-kop]')];
+      alla.forEach((x) => { x.disabled = true; }); b.classList.add('vantar'); b.innerHTML = `<small>${t('Riktiga pengar')}</small>${t('Väntar på App Store…')}`;
+      msg.textContent = '';
+      const r = await kop(k);
+      if (r === 'ok') { H.hud.toast(`✅ ${t(PRODUKTER[k].namn)}`, 'good'); butikOk = k; visaButik(); el.scrollTop = 0; return; }
+      if (r === 'har') { visaButik(); return; }
+      msg.textContent = t({ avbrutet: 'Köpet avbröts – inget har dragits.', vantar: 'Köpet väntar på godkännande. Det dyker upp här när det är klart.', fel: 'Något gick fel – inget har dragits. Försök igen om en stund.', webb: 'Köp finns i iPhone-appen.' }[r] || r);
+      visaButik(); el.querySelector('#bmsg').textContent = msg.textContent;
     }
-    if (b.id === 'bater') { msg.textContent = 'Återställer…'; const n = await aterstall(); msg.textContent = n === 'fel' ? 'Något gick fel.' : `${n || 0} köp återställda.`; if (n > 0) visaButik(); }
+    if (b.id === 'bater') { msg.textContent = t('Återställer…'); const n = await aterstall(); msg.textContent = n === 'fel' ? t('Något gick fel.') : t('{n} köp återställda.', { n: n || 0 }); if (n > 0) { visaButik(); el.querySelector('#bmsg').textContent = t('{n} köp återställda.', { n }); } }
   };
   oppna('butik'); uppdateraBadge();
 }
 
 // ---------- vänner ----------
 function vanRad(v) {
-  const status = v.inne ? (v.rum ? `🟢 i rum ${esc(v.rum)}` : '🟢 spelar nu') : '⚪';
-  return `<div class="vrad"><div><b>${esc(v.namn)}</b><small>${esc(v.kod)} · ${status}${v.vanstreak ? ` · 🔥 ${v.vanstreak}` : ''}</small></div>
-    <div class="vknapp">${v.rum ? `<button class="small" data-ga="${esc(v.rum)}">GÅ MED</button>` : ''}<button class="small" data-bjud="${esc(v.kod)}">BJUD IN</button><button class="small" data-pres="${esc(v.kod)}" title="Skicka 300 KR">🎁</button></div></div>`;
+  const status = v.inne ? (v.rum ? t('🟢 i rum {rum}', { rum: esc(v.rum) }) : t('🟢 spelar nu')) : '⚪';
+  return `<div class="vrad"><span class="vav${v.inne ? ' inne' : ''}">${esc(String(v.namn || '?').slice(0, 1).toUpperCase())}</span><div class="vinfo"><b>${esc(v.namn)}</b><small>${esc(v.kod)} · ${status}${v.vanstreak ? ` · 🔥 ${v.vanstreak}` : ''}</small></div>
+    <div class="vknapp">${v.rum ? `<button class="small" data-ga="${esc(v.rum)}">${t('GÅ MED')}</button>` : ''}<button class="small" data-bjud="${esc(v.kod)}">${t('BJUD IN')}</button><button class="small" data-pres="${esc(v.kod)}" title="${t('Skicka 300 KR')}">🎁</button></div></div>`;
 }
 async function visaVanner(ladda = true) {
   const el = panel('vanner', 'VÄNNER');
   const rita = () => {
     const s = P();
     el.querySelector('.abody').innerHTML = `
-      <p class="lsub">Din vänkod: <b class="vkod">${esc(VN.V.kod || '…')}</b> ${navigator.share ? '<button class="small" id="vdela">DELA</button>' : ''}</p>
-      <div class="lctl"><input id="vin" maxlength="6" placeholder="Kompisens kod" autocomplete="off"><button class="small" id="vlagg">LÄGG TILL</button></div>
-      <p id="vmsg" class="lsub">${VN.V.online === false && VN.V.fel ? esc(VN.V.fel) : ''}</p>
-      <div id="vlista">${VN.V.vanner.length ? VN.V.vanner.map(vanRad).join('') : '<p class="lsub">Inga vänner än. Byt koder med kompisarna – då ser ni när de spelar och kan bjuda in varandra.</p>'}</div>
-      ${notisApp() ? `<div class="vnot"><label>Notiser</label>${[['vanner', 'Vänner'], ['streak', 'Streak'], ['bonus', 'Bonus'], ['tillbaka', 'Påminnelser']].map(([k, t]) => `<button class="small ${s.notis[k] !== false ? 'on' : ''}" data-not="${k}">${t}</button>`).join('')}</div>` : ''}`;
+      <div class="vmin"><span>${t('Din vänkod:')}</span> <b class="vkod">${esc(VN.V.kod || '…')}</b> ${navigator.share ? `<button class="small" id="vdela">${t('DELA')}</button>` : ''}</div>
+      <div class="lctl vlagg"><input id="vin" maxlength="6" placeholder="${t('Kompisens kod')}" autocomplete="off"><button class="small" id="vlagg">${t('LÄGG TILL')}</button></div>
+      <p id="vmsg" class="lsub">${VN.V.online === false && VN.V.fel ? esc(t(VN.V.fel)) : ''}</p>
+      <div id="vlista">${VN.V.vanner.length ? VN.V.vanner.map(vanRad).join('') : `<p class="lsub">${t('Inga vänner än. Byt koder med kompisarna – då ser ni när de spelar och kan bjuda in varandra.')}</p>`}</div>
+      ${notisApp() ? `<div class="vnot"><label>${t('Notiser')}</label>${[['vanner', 'Vänner'], ['streak', 'Streak'], ['bonus', 'Bonus'], ['tillbaka', 'Påminnelser']].map(([k, txt]) => `<button class="small ${s.notis[k] !== false ? 'on' : ''}" data-not="${k}">${t(txt)}</button>`).join('')}</div>` : ''}`;
   };
   rita(); oppna('vanner');
   if (ladda) { await VN.lista(); if (!$('vanner').classList.contains('hidden')) rita(); }
@@ -94,18 +157,18 @@ async function visaVanner(ladda = true) {
     const msg = () => el.querySelector('#vmsg');
     if (b.id === 'vlagg') {
       const v = await VN.laggTill(el.querySelector('#vin').value);
-      if (v) { H.hud.toast(`👥 ${v.namn} är din vän nu`, 'good'); fragaEnGang(); rita(); } else msg().textContent = VN.V.fel || 'Hittade ingen med den koden';
+      if (v) { H.hud.toast(t('👥 {n} är din vän nu', { n: v.namn }), 'good'); fragaEnGang(); rita(); } else msg().textContent = t(VN.V.fel || 'Hittade ingen med den koden');
     }
-    if (b.id === 'vdela') navigator.share({ title: 'Knuffrakan', text: `Kör Knuffrakan med mig! Min vänkod är ${VN.V.kod}.`, url: VN.inbjudanLank(H.rum()) }).catch(() => {});
+    if (b.id === 'vdela') navigator.share({ title: brand().title, text: t('Kör {spel} med mig! Min vänkod är {kod}.', { spel: brand().title, kod: VN.V.kod }), url: VN.inbjudanLank(H.rum()) }).catch(() => {});
     if (b.dataset.ga) { stang('vanner'); H.gaMed(b.dataset.ga); }
     if (b.dataset.bjud) {
       let rum = H.rum();
       if (!rum) { rum = 'K' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X'); }
       const r = await VN.bjud([b.dataset.bjud], rum, H.game?.track?.def?.namn || 'banan');
-      msg().textContent = r ? `Inbjudan skickad – rum ${rum}` : VN.V.fel || 'Kunde inte skicka';
+      msg().textContent = r ? t('Inbjudan skickad – rum {rum}', { rum }) : t(VN.V.fel || 'Kunde inte skicka');
       if (r && !H.rum()) { stang('vanner'); H.gaMed(rum); }
     }
-    if (b.dataset.pres) { const r = await VN.present(b.dataset.pres); msg().textContent = r ? '🎁 300 KR skickade!' : VN.V.fel || 'Kunde inte skicka'; }
+    if (b.dataset.pres) { const r = await VN.present(b.dataset.pres); msg().textContent = r ? t('🎁 300 KR skickade!') : t(VN.V.fel || 'Kunde inte skicka'); if (r) uppdateraBadge(); }
     if (b.dataset.not) {
       const s = P(), k = b.dataset.not, pa = s.notis[k] === false;
       if (k === 'vanner') vanPush(pa); else { s.notis[k] = pa; spara(); }
@@ -120,36 +183,66 @@ function tomBrevlada() {
   for (const b of VN.taBrev()) {
     if (b.typ !== 'kr') continue;
     geKr(b.belopp);
-    H.hud.toast(b.varfor === 'present' ? `🎁 ${b.namn} skickade ${fmtKr(b.belopp)} KR` : `🎉 +${fmtKr(b.belopp)} KR från ${b.namn}`, 'good');
+    H.hud.toast(b.varfor === 'present' ? t('🎁 {n} skickade {kr} KR', { n: b.namn, kr: fmtKr(b.belopp) }) : t('🎉 +{kr} KR från {n}', { n: b.namn, kr: fmtKr(b.belopp) }), 'good');
   }
   uppdateraBadge();
 }
 
 // ---------- garaget ----------
 export const agdKind = (k) => (harFordon(k || 'stock') ? (k || 'stock') : 'stock');
-export const kindKnapp = (k) => `<button data-kind="${k}" class="${harFordon(k) ? '' : 'last'}">${VTYPES[k].namn}${harFordon(k) ? '' : ` <em>🔒 ${fmtKr(prisFor(k))}</em>`}</button>`;
-// efter klick på ett fordon i garaget: visa köpraden för ett låst (förhandsvisning går alltid)
+export const kindKnapp = (k) => `<button data-kind="${k}" class="${harFordon(k) ? '' : 'last'}"><span class="vi">${FIKON[k] || '🚗'}</span><span class="vn">${t(VTYPES[k].namn)}</span>${harFordon(k) ? '' : `<em>🔒 ${fmtKr(prisFor(k))}</em>`}</button>`;
+// efter klick på ett fordon i garaget: visa köprutan för ett låst (förhandsvisningen går alltid)
+let gbuyT = 0;
 export function kindValt(k, ritaOm) {
   let bar = $('gbuy');
   if (!bar) { bar = document.createElement('div'); bar.id = 'gbuy'; $('gkind').parentElement.after(bar); }
+  clearTimeout(gbuyT);
   if (harFordon(k)) { bar.innerHTML = ''; return; }
-  setTimeout(() => bar.scrollIntoView({ block: 'nearest' }), 0);
-  const s = P(), p = prisFor(k);
-  bar.innerHTML = s.kr >= p
-    ? `<button class="big" id="gkopk">KÖP FÖR ${fmtKr(p)} KR</button>`
-    : `<span>Du har ${fmtKr(s.kr)} av ${fmtKr(p)} KR. Kör race eller hämta dagens bonus.</span><button class="small" id="gbutik">BUTIK</button>`;
+  // 'end': rutans KNAPPAR ska synas (ovanför den fasta KLAR-raden, scroll-margin i css/app.css)
+  setTimeout(() => bar.scrollIntoView({ block: 'end', behavior: 'smooth' }), 0);
+  const s = P(), p = prisFor(k), namn = t(VTYPES[k].namn);
+  const huvud = `<div class="gbh"><span class="gbl">🔒</span><div class="gbn"><b>${esc(namn)}</b><small>${t('Låst – köps med spelpengar (KR)')}</small></div><span class="gbp">${krText(p)}</span></div>
+    <div class="gbs"><span>${t('Ditt saldo')}</span><b>${krText(s.kr)}</b></div>`;
+  if (s.kr >= p) {
+    bar.innerHTML = `${huvud}<button class="big kr" id="gkopk">${MYNT}${t('KÖP FÖR {kr} KR', { kr: fmtKr(p) })}</button>`;
+  } else {
+    const fattas = p - s.kr, per = KR_PER_LOPP(), lopp = Math.max(1, Math.ceil(fattas / per));
+    bar.innerHTML = `${huvud}<div class="gbsaknas">${t('Du saknar')} <b>${krText(fattas)}</b></div>
+      <div class="gbvag"><button class="small" id="gkor">🏁 ${t('Kör lopp')}<small>${t('≈ {kr} KR per lopp · ca {n} lopp', { kr: fmtKr(per), n: lopp })}</small></button>
+      <button class="small" id="gbutik">🏪 ${t('Köp KR i butiken')}<small>${t('med riktiga pengar')}</small></button></div>`;
+  }
   bar.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'gkopk' && kopFordon(k) === 'ok') { H.hud.toast(`🔓 ${VTYPES[k].namn} är din!`, 'good'); bar.innerHTML = ''; uppdateraBadge(); ritaOm?.(); }
+    if (b.id === 'gkopk' && kopFordon(k) === 'ok') {
+      H.hud.toast(t('🔓 {n} är din!', { n: namn }), 'good');
+      bar.innerHTML = `<div class="gbok"><span>🔓</span><div><b>${t('Köpt!')}</b> ${t('{n} är din.', { n: esc(namn) })}<small>${t('Nytt saldo: {kr} KR', { kr: fmtKr(P().kr) })}</small></div></div>`;
+      gbuyT = setTimeout(() => { if (bar.querySelector('.gbok')) bar.innerHTML = ''; }, 3200);
+      uppdateraBadge(); ritaOm?.();
+    }
     if (b.id === 'gbutik') visaButik();
+    if (b.id === 'gkor') { e.stopPropagation(); $('gdone')?.click(); }   // tillbaka till menyn: SPELA
   };
 }
 
-// ---------- efter racet ----------
+// ---------- efter racet: utbetalningen överst i resultatet ----------
 export function efterRace(me) {
   const g = H.game, online = !!g.net;
-  const r = raceKlart({ plats: me.place, antal: g.cars.length, vrak: me.kos || 0, online });
-  H.hud.toast(`💰 +${fmtKr(r.kr)} KR (${r.rader.map((x) => x[0]).join(' · ')})`, 'good');
+  const antal = g.cars.length, vrak = me.kos || 0;
+  const r = raceKlart({ plats: me.place, antal, vrak, online });
+  // samma uträkning som js/prog.js raceKlart, uppdelad för visningen
+  const delar = [[150, t('deltagande')]];
+  const pl = Math.max(0, antal - me.place) * 40;
+  if (pl) delar.push([pl, t('placering')]);
+  if (vrak) delar.push([vrak * 100, t('knockouts')]);
+  const mult = [];
+  if (online) mult.push(['×' + fmtDec(1.5), t('online')]);
+  if (dubbla()) mult.push(['×2', t('dubbla')]);
+  const s = P();
+  // närmaste låsta fordon (bara när fordonen är låsta, dvs. i appen)
+  const last = Object.keys(PRIS).filter((k) => !harFordon(k)).sort((a, b) => PRIS[a] - PRIS[b])[0];
+  const mal = last ? (s.kr >= PRIS[last] ? t('Du har råd med {f} nu – öppna garaget!', { f: t(VTYPES[last].namn) }) : t('{kr} KR kvar till {f}', { kr: fmtKr(PRIS[last] - s.kr), f: t(VTYPES[last].namn) })) : '';
+  H.hud.setPayout?.(`<div class="payout"><div class="porad">${delar.map(([n, txt]) => `<span>+${fmtKr(n)} <small>${esc(txt)}</small></span>`).join('')}${mult.map(([n, txt]) => `<span class="pomult">${n} <small>${esc(txt)}</small></span>`).join('')}</div>
+    <div class="posum"><span class="pot">${MYNT}+${fmtKr(r.kr)} KR</span><span class="pos">${t('Saldo')} <b>${fmtKr(s.kr)} KR</b></span></div>${mal ? `<div class="pomal">🔒 ${esc(mal)}</div>` : ''}</div>`);
   if (r.forstaVinst) VN.forstaVinst();
   // vänner man körde med i det här racet (vänkoden följer med bilens spec)
   if (g.net) { const med = g.cars.filter((c) => c !== g.me && c.spec?.vanKod && VN.vanMed(c.spec.vanKod)).map((c) => c.spec.vanKod); if (med.length) VN.lopp(med); }
@@ -161,16 +254,15 @@ export function efterRace(me) {
 export function initAppUI(h) {
   H = h;
   P(); oppnad();
-  // menyn: KR/streak + två knappar
-  const kort = document.querySelector('#menu .mcard');
-  if (kort && !$('kbadge')) { const b = document.createElement('button'); b.id = 'kbadge'; b.className = 'chk'; b.onclick = () => (bonusIdag() ? visaBonus() : visaButik()); kort.appendChild(b); }
+  // saldot: eget märke (syns i menyn, garaget och butiken – inte under racet, se css/app.css) + två knappar i menyn
+  if (!$('kbadge')) { const b = document.createElement('button'); b.id = 'kbadge'; b.title = t('Dina spelpengar (KR)'); b.onclick = () => (bonusIdag() ? visaBonus() : visaButik()); document.body.appendChild(b); }
   const rad = document.querySelector('#menu .row2');
   if (rad && !$('butikbtn')) {
-    rad.insertAdjacentHTML('afterbegin', '<button id="butikbtn" class="chk">🏪 BUTIK</button><button id="vanbtn" class="chk">👥 VÄNNER</button>');
+    rad.insertAdjacentHTML('afterbegin', `<button id="butikbtn" class="chk">${t('BUTIK')}</button><button id="vanbtn" class="chk">${t('VÄNNER')}</button>`);
     $('butikbtn').onclick = visaButik; $('vanbtn').onclick = () => visaVanner();
   }
   uppdateraBadge();
-  startaButik(() => { uppdateraBadge(); H.hud.toast('✅ Köpet är klart', 'good'); });
+  startaButik(() => { uppdateraBadge(); H.hud.toast('✅ Köpet är klart', 'good'); });   // (hud.toast översätter)
   startaNotiser((d) => {
     if (d.rum && (d.typ === 'bjud' || d.typ === 'inne')) return H.gaMed(String(d.rum));
     if (d.typ === 'van' || d.typ === 'present') return visaVanner();
@@ -182,4 +274,6 @@ export function initAppUI(h) {
   // dagens bonus dyker upp själv i menyn (inte i automatiska tester, utom med ?bonus=1)
   const q = new URLSearchParams(location.search), testa = navigator.webdriver && !q.has('bonus');
   setTimeout(() => { if (!$('menu').classList.contains('hidden') && !q.has('auto') && !testa) visaBonus(); }, 900);
+  // menyn syns igen (efter racet, ur garaget …): visa saldot direkt och räkna därifrån
+  new MutationObserver(() => uppdateraBadge()).observe($('menu'), { attributes: true, attributeFilter: ['class'] });
 }

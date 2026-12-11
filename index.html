@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KNUFFRAKAN</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e7bff'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' font-style='italic' text-anchor='middle' fill='white' font-family='sans-serif'%3EK%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/fonts.css?v=35">
-<link rel="stylesheet" href="css/style.css?v=35">
-<link rel="stylesheet" href="css/app.css?v=35">
+<link rel="stylesheet" href="css/fonts.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/app.css?v=36">
 <!-- three.js 0.160.0 och Rapier 0.12.0 ligger lokalt i js/vendor (iPhone-appen ska starta utan nät) -->
 <script type="importmap">
 {
@@ -26,32 +26,49 @@
   <div class="ltitle">KNUFFRAKAN</div>
   <div id="loadtxt">Laddar…</div>
 </div>
+<!-- språk + namn direkt, innan modulerna hunnit laddas (samma regel som js/i18n.js): appen heter alltid Backstreet Racing -->
+<script>(function () { try {
+  var q = new URLSearchParams(location.search).get('lang'), s = null; try { s = localStorage.getItem('knuff_lang'); } catch (e) {}
+  var l = q === 'sv' || q === 'en' ? q : s === 'sv' || s === 'en' ? s : /^sv/i.test((navigator.languages && navigator.languages[0]) || navigator.language || 'sv') ? 'sv' : 'en';
+  var app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  document.documentElement.lang = l;
+  if (l === 'en' || app) { document.title = 'Backstreet Racing'; document.querySelector('#loading .ltitle').textContent = 'BACKSTREET RACING'; }
+  if (l === 'en') document.getElementById('loadtxt').textContent = 'Loading…';
+} catch (e) {} })();</script>
 
 <div id="menu" class="hidden">
   <div class="mcard">
     <button id="musbtn" class="chk icon" title="Musik — egna låtar eller Knuffrakan-låten">🎵</button>
-    <div id="menulogo"></div>
-    <p class="tag">Packracing i 300 km/h genom snöbergen. Ju längre bak du ligger, desto fortare går du — knuffa dig fram!<br><span class="sub">SPELA = kör direkt med alla som spelar just nu (annars bottar) · GÅ MED I RUM = du och kompisarna med samma kod</span></p>
-    <input id="namein" maxlength="16" placeholder="Ditt namn" autocomplete="off">
-    <div id="mtrack" class="tracks"></div>
-    <button id="play" class="big">SPELA</button>
-    <button id="roomopen" class="big roomb">👥 GÅ MED I RUM</button>
-    <div id="netstatus"></div>
-    <div class="row2">
-      <button id="garagebtn" class="chk">GARAGE</button>
-      <button id="gearbtn" class="chk">TILLBEHÖR</button>
-      <button id="labbtn" class="chk">LJUD</button>
-      <button id="mtouch" class="chk tonly">STYRNING</button>
+    <button id="langbtn" class="chk icon" title="Språk / Language"><span data-l="sv">SV</span><span data-l="en">EN</span></button>
+    <div class="mhero">
+      <div id="menulogo"></div>
+      <p class="tag" data-t="tag">Packracing i 300 km/h genom snöbergen. Ju längre bak du ligger, desto fortare går du — knuffa dig fram!</p>
+      <label class="mlbl" for="namein">Förare</label>
+      <input id="namein" maxlength="16" placeholder="Ditt namn" autocomplete="off">
+      <button id="play" class="big">SPELA<small>Kör direkt mot alla som är online</small></button>
+      <button id="roomopen" class="big roomb">👥 GÅ MED I RUM<small>Du och kompisarna, samma kod</small></button>
+      <div id="netstatus"></div>
     </div>
-    <div class="keys">
-      <b>W / ↑</b> gas · <b>S / ↓</b> broms/back · <b>A D / ← →</b> styr · <b>Mellanslag</b> handbroms ·
-      <b>R</b> tillbaka på banan · <b>F</b> vapen (kör genom ?-lådorna) · <b>E</b> fordonets specialförmåga · <b>C</b> kamera · <b>M</b> ljud · <b>N</b> musik
+    <div class="mside">
+      <div class="mhd">Välj bana</div>
+      <div id="mtrack" class="tracks"></div>
+      <div class="mhd m2">Meny</div>
+      <div class="row2">
+        <button id="garagebtn" class="chk">GARAGE</button>
+        <button id="gearbtn" class="chk">TILLBEHÖR</button>
+        <button id="labbtn" class="chk">LJUD</button>
+        <button id="mtouch" class="chk tonly">STYRNING</button>
+      </div>
+      <div class="keys" data-t="keys">
+        <b>W / ↑</b> gas · <b>S / ↓</b> broms/back · <b>A D / ← →</b> styr · <b>Mellanslag</b> handbroms ·
+        <b>R</b> tillbaka på banan · <b>F</b> vapen (kör genom ?-lådorna) · <b>E</b> fordonets specialförmåga · <b>C</b> kamera · <b>M</b> ljud · <b>N</b> musik
+      </div>
+      <div id="ver"></div>
     </div>
-    <div id="ver"></div>
   </div>
 </div>
 
-<div id="ljudlabb" class="hidden">
+<div id="ljudlabb" class="pnl hidden">
   <h2>LJUDLABBET</h2>
   <p class="lsub">Lyssna och välj — det du väljer används direkt i spelet.</p>
   <div class="lsec">
@@ -77,15 +94,15 @@
   <div class="grow end"><span></span><button id="ldone" class="big">KLAR</button></div>
 </div>
 
-<div id="roompop" class="hidden">
+<div id="roompop" class="pnl hidden">
   <h2>GÅ MED I RUM</h2>
-  <p class="lsub">Skriv rummets kod — <b>samma kod hos alla kompisar</b>. Finns rummet går du med, annars skapas det och kompisarna går med hos dig.</p>
+  <p class="lsub" data-t="roomsub">Skriv rummets kod — <b>samma kod hos alla kompisar</b>. Finns rummet går du med, annars skapas det och kompisarna går med hos dig.</p>
   <input id="roomin" maxlength="6" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
   <div id="roomhint">3–6 tecken · bara A–Z och 0–9</div>
   <div class="grow end"><button id="roomcancel" class="small">AVBRYT</button><button id="roomgo" class="big">GÅ IN</button></div>
 </div>
 
-<div id="musik" class="hidden">
+<div id="musik" class="pnl hidden">
   <h2>MUSIK</h2>
   <p class="lsub">Välj vad ni vill köra till. Egna låtar (MP3 eller MIDI) spelas bara hos dig och sparas i den här webbläsaren — välj flera på en gång eller dra in dem i fönstret. N slår av och på.</p>
   <div class="lsec">
@@ -102,7 +119,7 @@
   <div class="grow end"><span></span><button id="mdone" class="big">KLAR</button></div>
 </div>
 
-<div id="garage" class="hidden">
+<div id="garage" class="pnl hidden">
   <h2>GARAGE</h2>
   <div class="gtabs"><button data-tab="look" class="on">UTSEENDE</button><button data-tab="gear">🔧 TILLBEHÖR</button></div>
   <div id="ggear" class="hidden">
@@ -121,7 +138,7 @@
   <div class="grow end"><button id="grand" class="small">🎲 Slumpa</button><button id="gdone" class="big">KLAR</button></div>
 </div>
 
-<div id="tsetpop" class="hidden">
+<div id="tsetpop" class="pnl hidden">
   <h2>STYRNING</h2>
   <p class="lsub">Hur du styr med tummarna. Sparas i telefonen.</p>
   <div class="lsec"><label>Styra (vänster tumme)</label>
@@ -159,12 +176,12 @@
     <div id="ltrack" class="tracks"></div>
     <div id="lplayers"></div>
     <div id="ltimer"></div>
+    <div class="ltip" data-t="ltip">Kör runt och knuffas medan ni väntar · <b>Enter</b> = redo · bottar fyller ut till 20 bilar</div>
     <div class="lbtns">
       <button id="lgear" class="chk">🔧 TILLBEHÖR</button>
       <button id="lready" class="chk">REDO</button>
       <button id="lstart" class="big">STARTA RACE</button>
     </div>
-    <div class="ltip">Kör runt och knuffas medan ni väntar · <b>Enter</b> = redo · bottar fyller ut till 20 bilar</div>
   </div>
   <div id="flash"></div>
   <div id="flipm" class="hidden"><div class="ft">PÅ TAKET</div><div class="fb"><div id="flipbar"></div></div><div id="fliptxt"></div></div>

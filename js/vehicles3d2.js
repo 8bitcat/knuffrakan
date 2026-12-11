@@ -5,6 +5,14 @@ import * as THREE from 'three';
 import { physMat } from './mobile.js?v=35';
 import { VTYPES } from './vtypes.js?v=35';
 import { LOADER } from './gear.js?v=35';
+import { t, EN_LANG, IS_APP } from './i18n.js?v=35';
+
+// text på fordonen: längre ord (engelska) krymps så att de ryms
+function fillFit(g, txt, x, y, maxW) {
+  const w = g.measureText(txt).width;
+  if (w > maxW) g.font = g.font.replace(/(\d+(?:\.\d+)?)px/, (m, n) => Math.floor(n * maxW / w) + 'px');
+  g.fillText(txt, x, y);
+}
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const mkTex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -172,7 +180,7 @@ export class FormelView extends SimpleView {
     const nose = this.decal(numC, 0.3, 0.3, 0, 0.44, -1.45, '+z'); nose.rotation.set(-Math.PI / 2 + 0.17, 0, 0);
     const spC = cv(512, 128), sg = spC.getContext('2d');
     sg.fillStyle = lum(c0) > 0.55 ? '#111' : '#fff'; sg.font = 'italic 900 78px "Exo 2", sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
-    sg.fillText(String(spec.sponsor || 'KNUFFRAKAN').slice(0, 12), 256, 66);
+    sg.fillText(String(spec.sponsor || (IS_APP || EN_LANG ? 'BACKSTREET' : 'KNUFFRAKAN')).slice(0, 12), 256, 66);
     for (const s of [-1, 1]) this.decal(spC, 1.05, 0.26, s * 0.715, 0.32, 0.45, s > 0 ? '+x' : '-x');
     this.nitroF = this.nitroKit([[-0.2, 0.4, 2.08, 0.09], [0.2, 0.4, 2.08, 0.09]]);
   }
@@ -289,8 +297,8 @@ export class GlassView extends SimpleView {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = ink; g.font = 'italic 900 150px "Exo 2", sans-serif';
       const tx = mirror ? 640 : 730;
-      g.fillText('GLASS', tx, 140);
-      g.font = '800 34px Montserrat, sans-serif'; g.fillStyle = c1; g.fillText('KNUFFRAKANS GLASSBIL', tx, 236);
+      fillFit(g, t('GLASS'), tx, 140, g.measureText('GLASS').width * 1.05);   // (lika bred som GLASS – annars hamnar texten under markisen)
+      g.font = '800 34px Montserrat, sans-serif'; g.fillStyle = c1; fillFit(g, IS_APP || EN_LANG ? t('BACKSTREETS GLASSBIL') : 'KNUFFRAKANS GLASSBIL', tx, 236, 600);
       // glassar
       const cone = (x, y, col, col2) => {
         g.fillStyle = '#d9a05b'; g.beginPath(); g.moveTo(x - 30, y); g.lineTo(x + 30, y); g.lineTo(x, y + 90); g.fill();
@@ -316,7 +324,7 @@ export class GlassView extends SimpleView {
     bg.fillStyle = '#fdfbf6'; bg.fillRect(0, 0, 256, 256);
     bg.fillStyle = c0; bg.fillRect(0, 205, 256, 51);
     bg.fillStyle = dark.color.getStyle(); bg.fillRect(40, 30, 176, 90);
-    bg.fillStyle = '#ffd21f'; bg.fillRect(54, 140, 148, 48); bg.fillStyle = '#16161a'; bg.font = '900 30px Montserrat, sans-serif'; bg.textAlign = 'center'; bg.fillText('SAKTA – BARN', 128, 174);
+    bg.fillStyle = '#ffd21f'; bg.fillRect(54, 140, 148, 48); bg.fillStyle = '#16161a'; bg.font = '900 30px Montserrat, sans-serif'; bg.textAlign = 'center'; fillFit(bg, t('SAKTA – BARN'), 128, 174, 236);
     bg.font = 'italic 900 40px "Exo 2", sans-serif'; bg.fillStyle = '#fff'; bg.fillText(String(spec.number ?? ''), 128, 242);
     const mk = (t) => this.phys({ map: t, roughness: 0.4, clearcoat: 0.6 });
     // lastlådan (0,45–3,0 m) + hytten fram (lägre)
@@ -730,7 +738,7 @@ export class BrandbilView extends SimpleView {
       // reflexband: rutor i två färger
       for (let x = 0; x < 1024; x += 64) { g.fillStyle = (x / 64) % 2 ? c1 : '#ffffff'; g.fillRect(x, 360, 64, 50); g.fillStyle = (x / 64) % 2 ? '#ffffff' : c1; g.fillRect(x, 410, 64, 50); }
       g.fillStyle = '#ffffff'; g.font = '900 54px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('RÄDDNINGSTJÄNST', 512, 488);
+      fillFit(g, t('RÄDDNINGSTJÄNST'), 512, 488, 980);
       return c;
     };
     const sideT = this.tex(side());
@@ -1019,13 +1027,13 @@ export class PolisView extends SimpleView {
       const c = cv(1024, 256), g = c.getContext('2d');
       checkBand(g, 0, 150, 1024, 90, 45, '#1f4fbf', '#ffd21f');
       g.fillStyle = '#1f4fbf'; g.font = 'italic 900 92px "Exo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('POLIS', mirror ? 560 : 460, 88);
+      fillFit(g, t('POLIS'), mirror ? 560 : 460, 88, 520);
       g.font = 'italic 900 64px "Exo 2", sans-serif'; g.fillText(String(spec.number ?? ''), mirror ? 900 : 120, 88);
       return c;
     };
     for (const s of [-1, 1]) this.decal(side(s < 0), 4.7, 1.17, s * 0.965, 0.68, 0, s > 0 ? '+x' : '-x');
     const hood = cv(512, 128), hg = hood.getContext('2d');
-    hg.fillStyle = '#1f4fbf'; hg.font = 'italic 900 100px "Exo 2", sans-serif'; hg.textAlign = 'center'; hg.textBaseline = 'middle'; hg.fillText('POLIS', 256, 66);
+    hg.fillStyle = '#1f4fbf'; hg.font = 'italic 900 100px "Exo 2", sans-serif'; hg.textAlign = 'center'; hg.textBaseline = 'middle'; fillFit(hg, t('POLIS'), 256, 66, 490);
     const hd = this.decal(hood, 1.2, 0.3, 0, 0.94, -1.8, '+z'); hd.rotation.set(-Math.PI / 2 + 0.12, 0, 0);
     // front och bak
     this.box(1.1, 0.24, 0.04, black, 0, 0.6, -2.48);
@@ -1062,7 +1070,7 @@ export class AmbulansView extends SimpleView {
       g.fillStyle = '#ffe23a'; g.fillRect(0, 0, 1024, 512);
       checkBand(g, 0, 330, 1024, 120, 60, '#1e9d3a', '#ffe23a');
       g.fillStyle = '#1e7d32'; g.font = 'italic 900 120px "Exo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('AMBULANS', 560, 150);
+      fillFit(g, t('AMBULANS'), 560, 150, 760);
       star(g, mirror ? 900 : 124, 150, 70);
       g.font = 'italic 900 70px "Exo 2", sans-serif'; g.fillText(String(spec.number ?? ''), mirror ? 120 : 900, 270);
       return c;
@@ -1077,7 +1085,7 @@ export class AmbulansView extends SimpleView {
     this.box(2.18, 0.2, 1.32, this.std({ map: this.tex(band, 2, 1), roughness: 0.5 }), 0, 1.2, -2.3);
     // spegelvänd text fram (läses rätt i backspegeln)
     const fr = cv(512, 128), fg = fr.getContext('2d');
-    fg.translate(512, 0); fg.scale(-1, 1); fg.fillStyle = '#1e7d32'; fg.font = 'italic 900 92px "Exo 2", sans-serif'; fg.textAlign = 'center'; fg.textBaseline = 'middle'; fg.fillText('AMBULANS', 256, 66);
+    fg.translate(512, 0); fg.scale(-1, 1); fg.fillStyle = '#1e7d32'; fg.font = 'italic 900 92px "Exo 2", sans-serif'; fg.textAlign = 'center'; fg.textBaseline = 'middle'; fillFit(fg, t('AMBULANS'), 256, 66, 490);
     this.decal(fr, 1.6, 0.4, 0, 1.18, -2.96, '-z');
     const lamp = this.std({ color: 0xfff6d0, emissive: 0xfff2c0, emissiveIntensity: 0.8 });
     for (const s of [-1, 1]) this.box(0.3, 0.16, 0.04, lamp, s * 0.75, 0.95, -2.96);

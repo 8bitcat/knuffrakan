@@ -3,6 +3,8 @@
 import { createRequire } from 'module';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
+// SPRAK=en kör spelet på engelska (webbläsarens språk), annars svenska
+const LOCALE = process.env.SPRAK === 'en' ? 'en-US' : 'sv-SE';
 const base = `http://localhost:${process.env.PORT || 8810}/`;
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [], problems = [];
@@ -37,7 +39,7 @@ const shot = (p, name, w) => p.screenshot({ path: `tools/out/mob-${name}-${w}.pn
 
 for (const [w, h] of [[844, 390], [932, 430]]) {
   console.log(`\n== ${w}×${h} ==`);
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: LOCALE });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`${w}: ${e.message}`));
   await p.goto(base);
@@ -79,7 +81,7 @@ for (const [w, h] of [[844, 390], [932, 430]]) {
   await ctx.close();
 
   // ett lopp med bottar: HUD + pekknappar, och resultatlistan
-  const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: LOCALE });
   const q = await ctx2.newPage();
   q.on('pageerror', (e) => errors.push(`${w} lopp: ${e.message}`));
   await q.goto(base + '?auto&bot');

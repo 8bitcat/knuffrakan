@@ -6,6 +6,7 @@ import { CarView, SHAPES } from './carmodel.js?v=35';
 import { makeLivery } from './livery.js?v=35';
 import { VTYPES, typeOf } from './vtypes.js?v=35';
 import { addGear } from './gearview.js?v=35';
+import { t, EN_LANG, IS_APP } from './i18n.js?v=35';
 import { FormelView, TraktorView, GlassView, RullstolView, ElrullstolView, PlanView, GokartView, BrandbilView, StridsvagnView, UfoView, V2View, PolisView, AmbulansView, ValtView, SpokbilView, HeliView } from './vehicles3d2.js?v=35';
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -55,8 +56,9 @@ export class BusView {
       g.fillStyle = '#1b2234'; g.fillRect(frontIsRight ? 920 : 24, winTop, 80, winH + 90);   // dörren/förarfönstret
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = ink; g.font = 'italic 900 50px "Exo 2", sans-serif';
-      g.fillText('SKOLBUSS', 470, 178);
-      g.font = '800 22px Montserrat, sans-serif'; g.fillText('KNUFFRAKANS SKOLA', 470, 230);
+      g.fillText(t('SKOLBUSS'), 470, 178);
+      // spelets namn: KNUFFRAKAN på svenska webben, Backstreet Racing i appen och på engelska
+      g.font = '800 22px Montserrat, sans-serif'; g.fillText(IS_APP || EN_LANG ? t('BACKSTREET-SKOLAN') : 'KNUFFRAKANS SKOLA', 470, 230);
       g.font = 'italic 900 56px "Exo 2", sans-serif'; g.fillText(String(spec.number ?? ''), frontIsRight ? 120 : 904, 180);
       this.canvases.push(c);
       return c;
@@ -65,7 +67,7 @@ export class BusView {
       const c = cv(256, 256), g = c.getContext('2d');
       g.fillStyle = base; g.fillRect(0, 0, 256, 256);
       g.fillStyle = '#ffb000'; g.fillRect(30, 6, 196, 26);
-      g.fillStyle = dark; g.font = '900 20px Montserrat, sans-serif'; g.textAlign = 'center'; g.fillText('SKOLA', 128, 26);
+      g.fillStyle = dark; g.font = '900 20px Montserrat, sans-serif'; g.textAlign = 'center'; g.fillText(t('SKOLA'), 128, 26);
       g.fillStyle = '#1b2234'; g.fillRect(14, 40, 228, 96);
       g.fillStyle = 'rgba(160,200,255,0.22)'; g.fillRect(24, 48, 90, 50);
       g.fillStyle = dark; g.fillRect(14, 168, 228, 60);
@@ -123,7 +125,7 @@ export class BusView {
     sg.fillStyle = '#d61f2b'; sg.beginPath();
     for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; sg.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); }
     sg.fill(); sg.strokeStyle = '#fff'; sg.lineWidth = 5; sg.stroke();
-    sg.fillStyle = '#fff'; sg.font = '900 30px Montserrat, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('STOPP', 64, 66);
+    sg.fillStyle = '#fff'; sg.font = '900 30px Montserrat, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(t('STOPP'), 64, 66);
     const stopTex = tex(stop);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: stopTex, side: THREE.DoubleSide }));
     sign.position.set(-W / 2 - 0.36, Y0 + 1.2, -L / 2 + 1.6); sign.rotation.y = Math.PI / 2;

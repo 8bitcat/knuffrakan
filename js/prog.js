@@ -10,6 +10,7 @@
 //   (en «frysning» per vecka räddar streaken – den ges gratis varje måndag).
 // - Bottarna kör alla fordon, så man ser vad som finns att låsa upp.
 import { KINDS } from './vtypes.js?v=35';
+import { t, fmtTal } from './i18n.js?v=35';
 
 export const FREE = ['stock', 'bus', 'bigfoot', 'gokart'];
 export const PRIS = {
@@ -98,13 +99,13 @@ export function streakNu() {
 // ett race är slut: {plats, antal, vrak, online} → {kr, rader: [[text, kr]]}
 export function raceKlart({ plats, antal = 20, vrak = 0, online = false }) {
   const s = P(), rader = [];
-  rader.push(['Racet', 150]);
+  rader.push([t('Racet'), 150]);
   const pl = Math.max(0, (antal - plats)) * 40;
-  if (pl) rader.push([`Plats ${plats}`, pl]);
-  if (vrak) rader.push([`${vrak} vrak`, vrak * 100]);
+  if (pl) rader.push([t('Plats {n}', { n: plats }), pl]);
+  if (vrak) rader.push([t('{n} vrak', { n: vrak }), vrak * 100]);
   let sum = rader.reduce((a, r) => a + r[1], 0);
-  if (online) { const x = Math.round(sum * 0.5); rader.push(['Online ×1,5', x]); sum += x; }
-  if (s.kop.dubbla) { rader.push(['Dubbla pengar', sum]); sum *= 2; }
+  if (online) { const x = Math.round(sum * 0.5); rader.push([t('Online ×1,5'), x]); sum += x; }
+  if (s.kop.dubbla) { rader.push([t('Dubbla pengar'), sum]); sum *= 2; }
   s.kr += sum;
   s.stat.race++; if (plats === 1) s.stat.vinster++; if (online) s.stat.online++; s.stat.vrak += vrak;
   rakna(s, dagNu());
@@ -150,4 +151,4 @@ export function grantProduct(k) {
   spara();
   return true;
 }
-export const fmtKr = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export const fmtKr = (n) => fmtTal(n);   // 5 000 på svenska, 5,000 på engelska (js/i18n.js)

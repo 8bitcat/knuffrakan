@@ -8,6 +8,7 @@
 import { P, spara, streakNu, bonusIdag, vanligTimme, harFordon, prisFor, PRIS, DAILY, fmtKr } from './prog.js?v=35';
 import { VTYPES } from './vtypes.js?v=35';
 import { pushToken } from './vanner.js?v=35';
+import { t, LANG } from './i18n.js?v=35';
 
 const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
 const LN = () => plugins().LocalNotifications || null;
@@ -28,21 +29,21 @@ const kl = (dagarFram, tim, min = 0) => { const d = new Date(); d.setDate(d.getD
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, title, body, data }]
 export function plan(nu = Date.now()) {
   const s = P(), N = s.notis, ut = [], st = streakNu();
-  if (N.streak && st.n >= 2) ut.push({ id: IDS.streak, prio: 1, t: kl(st.idag ? 1 : 0, 19), body: `Din streak på ${st.n} dagar tar slut vid midnatt. Ett race räcker.`, data: { open: 'spela' } });
+  if (N.streak && st.n >= 2) ut.push({ id: IDS.streak, prio: 1, t: kl(st.idag ? 1 : 0, 19), body: t('Din streak på {n} dagar tar slut vid midnatt. Ett race räcker.', { n: st.n }), data: { open: 'spela' } });
   if (N.bonus) {
     const steg = (bonusIdag()?.steg ?? ((s.bonus.steg % 7) + 1)), kr = DAILY[steg - 1] * (s.kop.dubbla ? 2 : 1);
-    ut.push({ id: IDS.bonus, prio: 2, t: kl(1, vanligTimme()), body: `Dagens bonus väntar: ${fmtKr(kr)} KR (dag ${steg} av 7).`, data: { open: 'bonus' } });
+    ut.push({ id: IDS.bonus, prio: 2, t: kl(1, vanligTimme()), body: t('Dagens bonus väntar: {kr} KR (dag {d} av 7).', { kr: fmtKr(kr), d: steg }), data: { open: 'bonus' } });
   }
   if (N.bonus) {
     const k = Object.keys(PRIS).filter((f) => !harFordon(f) && prisFor(f) <= s.kr).sort((a, b) => PRIS[b] - PRIS[a])[0];
-    if (k) ut.push({ id: IDS.fordon, prio: 3, t: nu + 20 * H, body: `Du har råd med ${VTYPES[k]?.namn || k} nu. ${fmtKr(s.kr)} KR i garaget.`, data: { open: 'garage', fordon: k } });
+    if (k) ut.push({ id: IDS.fordon, prio: 3, t: nu + 20 * H, body: t('Du har råd med {f} nu. {kr} KR i garaget.', { f: t(VTYPES[k]?.namn || k), kr: fmtKr(s.kr) }), data: { open: 'garage', fordon: k } });
   }
   if (N.tillbaka) {
-    ut.push({ id: IDS.tillbaka3, prio: 4, t: kl(3, 17), body: 'Bosse och Gittan har tagit över snöberget. Dags att knuffa tillbaka?', data: { open: 'spela' } });
-    ut.push({ id: IDS.tillbaka7, prio: 4, t: kl(7, 17), body: 'Klungan saknar dig. Dagens bonus väntar i garaget.', data: { open: 'bonus' } });
-    ut.push({ id: IDS.tillbaka14, prio: 5, t: kl(14, 17), body: 'Bilen står kvar i garaget. Ett race?', data: { open: 'meny' } });
+    ut.push({ id: IDS.tillbaka3, prio: 4, t: kl(3, 17), body: t('Bosse och Gittan har tagit över snöberget. Dags att knuffa tillbaka?'), data: { open: 'spela' } });
+    ut.push({ id: IDS.tillbaka7, prio: 4, t: kl(7, 17), body: t('Klungan saknar dig. Dagens bonus väntar i garaget.'), data: { open: 'bonus' } });
+    ut.push({ id: IDS.tillbaka14, prio: 5, t: kl(14, 17), body: t('Bilen står kvar i garaget. Ett race?'), data: { open: 'meny' } });
   }
-  for (const n of ut) { n.t = tillaten(n.t); n.title = 'Knuffrakan'; }
+  for (const n of ut) { n.t = tillaten(n.t); n.title = 'Backstreet Racing'; }   // notiser finns bara i appen, och appen heter så
   const perDag = new Map(), behall = [];
   for (const n of ut.sort((a, b) => a.prio - b.prio)) { const d = new Date(n.t).toDateString(), c = perDag.get(d) || 0; if (c < 2) { perDag.set(d, c + 1); behall.push(n); } }
   return behall.filter((n) => n.t > nu && n.t < nu + 15 * DAY).sort((a, b) => a.t - b.t);
@@ -83,7 +84,8 @@ export function startaNotiser(oppna) {
   const ln = LN(), pn = PN(), s = P();
   if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => onOpen(e?.notification?.extra || {}));
   if (pn) {
-    pn.addListener?.('registration', (t) => { if (t?.value) { s.pushToken = t.value; spara(); if (s.notis.vanner !== false) pushToken(t.value, (navigator.language || 'sv').slice(0, 2)); } });
+    // (pushkoden skickas med spelets språk: servern skriver kompisnotiserna på det)
+    pn.addListener?.('registration', (tok) => { if (tok?.value) { s.pushToken = tok.value; spara(); if (s.notis.vanner !== false) pushToken(tok.value, LANG); } });
     pn.addListener?.('pushNotificationActionPerformed', (e) => onOpen(e?.notification?.data || {}));
     if (s.notisFragad) registreraPush();
   }
@@ -91,4 +93,4 @@ export function startaNotiser(oppna) {
   rensaLokala();
 }
 // vännernas push av/på: tom kod till servern = inga push
-export function vanPush(pa) { const s = P(); s.notis.vanner = !!pa; spara(); if (pa && s.pushToken) pushToken(s.pushToken); else if (!pa) pushToken(''); }
+export function vanPush(pa) { const s = P(); s.notis.vanner = !!pa; spara(); if (pa && s.pushToken) pushToken(s.pushToken, LANG); else if (!pa) pushToken(''); }

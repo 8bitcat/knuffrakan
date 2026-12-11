@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PROTO } from './config.js?v=35';
 import { Weapons } from './weapons.js?v=35';
 import { VTYPES } from './vtypes.js?v=35';
+import { t, L } from './i18n.js?v=35';
 
 // Rummets id hos PeerJS. Versionen ingår INTE (då hamnade en kompis med en äldre flik i ett eget rum utan
 // att någon märkte det) — i stället jämförs versionen i 'hello' och den äldre laddar om sig själv.
@@ -361,11 +362,12 @@ export class NetHost {
       // olika versioner: den äldre laddar om sig själv (gästen direkt; värden när den inte är mitt i ett race)
       if (d.proto !== PROTO) { conn.send({ t: 'old', proto: PROTO }); if (d.proto > PROTO) g.onNewerGuest?.(); return; }
       if (this.clients.has(conn)) return;
-      const car = g.addRemotePlayer(String(d.name || 'Gäst').slice(0, 16), d.spec, conn);
+      const car = g.addRemotePlayer(String(d.name || t('Gäst')).slice(0, 16), d.spec, conn);
       this.clients.set(conn, car);
       conn.send({ t: 'welcome', you: car.id, track: g.trackId, cars: g.cars.map(carInfo), winner: g.race.lastWinner, gp: g.gpPublic?.() });
       this.broadcast({ t: 'add', car: carInfo(car) }, conn);
-      g.notifyAll(`👋 ${car.name} är med!${conn.relay ? ' (via relä)' : ''}`);
+      // (nyckel + namn, inte färdig text: varje spelare ser meddelandet på sitt eget språk – js/i18n.js)
+      g.notifyAll(L(conn.relay ? '👋 {n} är med! (via relä)' : '👋 {n} är med!', { n: car.name }));
       return;
     }
     const car = this.clients.get(conn);
@@ -383,7 +385,7 @@ export class NetHost {
     this.clients.delete(conn);
     this.game.removeRemotePlayer(car);
     this.broadcast({ t: 'remove', id: car.id });
-    this.game.notifyAll(`${car.name} lämnade`);
+    this.game.notifyAll(L('{n} lämnade', { n: car.name }));
   }
   broadcast(msg, except) {
     for (const c of this.clients.keys()) if (c !== except && c.open) { try { c.send(msg); } catch { /* ok */ } }
@@ -506,7 +508,7 @@ export class NetClient {
       case 'respawn': this.snapNext.add(d.id); break;
       case 'grid': g.clientGrid(); break;
       case 'lobby': g.clientLobby(); break;
-      case 'track': g.setTrack(d.id); g.hud?.toast('Ny bana: ' + (g.track.namn || d.id)); break;
+      case 'track': g.setTrack(d.id); g.hud?.toast(t('Ny bana: {n}', { n: t(g.track.namn || d.id) })); break;
       case 'lobbystate':
         g.lobbyInfo = d.info;
         for (const p of d.info.players || []) { const c = g.carById(p.id); if (c) c.ready = p.ready; }

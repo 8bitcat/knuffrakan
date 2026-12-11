@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { V } from './carmodel.js?v=35';
 import { Q } from './mobile.js?v=35';
+import { brand } from './i18n.js?v=35';
 
 export const SPONSORS = [
   'SKRUTTKOLA', 'TURBOFIL', 'KANELBULLEN', 'PLÅTIS', 'RAKETOST', 'SNÖKRUT', 'BRUMBRUM', 'KROCKCOLA',
@@ -199,7 +200,8 @@ export function makeLivery(spec, sh) {
   // vindrutebanderollens text
   c.save(); c.translate(X(sh.roofT0 - 0.03), HALF); c.rotate(Math.PI / 2);
   c.font = '900 22px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffffff'; c.fillText('KNUFFRAKAN', 0, 0);
+  // (spelets namn: BACKSTREET RACING i appen och på engelska – trycks ihop till samma bredd som KNUFFRAKAN)
+  c.fillStyle = '#ffffff'; c.fillText(brand().one, 0, 0, c.measureText('KNUFFRAKAN').width);
   c.restore();
 
   // Mobilen: lacken ritas i full storlek men lagras i 512² (minnet ÷4: 20 bilar × 2 canvasar à 4 MB annars).

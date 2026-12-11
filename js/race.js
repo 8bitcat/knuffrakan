@@ -4,6 +4,7 @@
 import { CONF } from './config.js?v=35';
 import { gridSlots } from './world.js?v=35';
 import { gpLaps } from './gp.js?v=35';
+import { t } from './i18n.js?v=35';
 
 export class Race {
   constructor(game) {
@@ -181,15 +182,15 @@ export class Race {
 
   statusText() {
     const p = this.phase;
-    if (p === 'lobby') return 'LOBBY — kör runt och värm upp';
+    if (p === 'lobby') return t('LOBBY — kör runt och värm upp');
     const gp = this.g.gp;
-    if (p === 'results' && gp?.on && gp.order?.length) return (gp.idx + 1 < gp.order.length ? 'Nästa bana om ' : 'Prisutdelningen om ') + Math.ceil(this.t);
-    if (p === 'podium') return '🏆 GRAND PRIX — PRISUTDELNING';
-    if (p === 'results' && this.lobbyMode) return 'Tillbaka till lobbyn om ' + Math.ceil(this.t);
-    if (p === 'grid') return 'Start om ' + Math.ceil(this.t + CONF.COUNTDOWN);
-    if (p === 'count') return 'Gör dig redo…';
-    if (p === 'race') return this.closeT > 0 ? 'Racet stänger om ' + Math.ceil(this.closeT) : '';
-    if (p === 'results') return 'Nästa race om ' + Math.ceil(this.t + CONF.GRID_WAIT);
+    if (p === 'results' && gp?.on && gp.order?.length) return t(gp.idx + 1 < gp.order.length ? 'Nästa bana om {s}' : 'Prisutdelningen om {s}', { s: Math.ceil(this.t) });
+    if (p === 'podium') return t('🏆 GRAND PRIX — PRISUTDELNING');
+    if (p === 'results' && this.lobbyMode) return t('Tillbaka till lobbyn om {s}', { s: Math.ceil(this.t) });
+    if (p === 'grid') return t('Start om {s}', { s: Math.ceil(this.t + CONF.COUNTDOWN) });
+    if (p === 'count') return t('Gör dig redo…');
+    if (p === 'race') return this.closeT > 0 ? t('Racet stänger om {s}', { s: Math.ceil(this.closeT) }) : '';
+    if (p === 'results') return t('Nästa race om {s}', { s: Math.ceil(this.t + CONF.GRID_WAIT) });
     return '';
   }
 }

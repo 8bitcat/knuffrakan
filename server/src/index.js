@@ -41,7 +41,7 @@ const natt = (t = Date.now()) => { const h = +fmtTim.format(new Date(t)); return
 // Notistexterna (svenska och engelska; övriga språk får engelska)
 const TEXT = {
   van: { sv: (n) => `${n} lade till dig som vän`, en: (n) => `${n} added you as a friend` },
-  inne: { sv: (n) => `${n} kör Knuffrakan just nu. Hoppa in?`, en: (n) => `${n} is playing Knuffrakan right now. Jump in?` },
+  inne: { sv: (n) => `${n} kör Backstreet Racing just nu. Hoppa in?`, en: (n) => `${n} is playing Backstreet Racing right now. Jump in?` },
   bjud: {
     sv: (n, b, r) => `${n} bjuder in dig till ett race på ${b} – kom och knuffas! Rum ${r}.`,
     en: (n, b, r) => `${n} invites you to a race on ${b} – come and push some cars! Room ${r}.`,
@@ -75,7 +75,7 @@ async function skickaPush(env, p) {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
       'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': p.collapse, 'content-type': 'application/json',
     },
-    body: JSON.stringify({ aps: { alert: { title: 'Knuffrakan', body: p.body }, sound: 'default' }, ...p.data }),
+    body: JSON.stringify({ aps: { alert: { title: 'Backstreet Racing', body: p.body }, sound: 'default' }, ...p.data }),
   });
   if (r.status === 200) return { status: 200 };
   const f = await r.json().catch(() => ({}));

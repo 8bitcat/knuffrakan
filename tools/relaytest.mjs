@@ -6,6 +6,9 @@
 import { createRequire } from 'module';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
+// SPRAK=sv,en = värden på svenska och gästen på engelska (webbläsarens språk); standard båda svenska
+const SPRAK = (process.env.SPRAK || 'sv,sv').split(',');
+const LOC = (i) => ((SPRAK[i] || SPRAK[0]) === 'en' ? 'en-US' : 'sv-SE');
 const base = process.env.BASE || 'http://localhost:8810/';
 const RACE_S = +(process.argv[2] || 75);
 const room = 'R' + Math.floor(Math.random() * 90000 + 10000);
@@ -24,8 +27,8 @@ const raknare = () => {
     return send.call(this, d);
   };
 };
-const mk = async (tag, query = '') => {
-  const p = await (await browser.newContext({ viewport: { width: 900, height: 500 } })).newPage();
+const mk = async (tag, query = '', i = 0) => {
+  const p = await (await browser.newContext({ viewport: { width: 900, height: 500 }, locale: LOC(i) })).newPage();
   p.on('pageerror', (e) => errors.push(tag + ' PAGEERROR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ' console.error ' + m.text()); });
   await p.addInitScript((n) => localStorage.setItem('knuff_namn', n), tag);
@@ -36,15 +39,15 @@ const mk = async (tag, query = '') => {
 };
 const ws = (p) => p.evaluate(() => ({ ...window.__ws }));
 const t0 = Date.now();
-const A = await mk('Anna');
+const A = await mk('Anna', '', 0);
 await A.waitForFunction(() => window.__game?.me && window.__game.race.phase === 'lobby', null, { timeout: 60000 });
 ok(await A.evaluate(() => window.__game.mode === 'host' && !!window.__game.net.peer.relay), `Anna är värd för rum ${room} med PeerJS + relä (${Math.round((Date.now() - t0) / 1000)} s)`);
 const t1 = Date.now();
-const B = await mk('Bertil', '?relay=1');
+const B = await mk('Bertil', '?relay=1', 1);
 await B.waitForFunction(() => window.__game?.me && window.__game.mode === 'client', null, { timeout: 60000 }).catch(() => {});
 const bInfo = await B.evaluate(() => ({ mode: window.__game.mode, relay: !!window.__game.net?.conn?.relay, via: window.__game.via, status: document.getElementById('netstatus').textContent }));
 ok(bInfo.mode === 'client' && bInfo.relay && bInfo.via === 'relay', `Bertil gick med via reläet på ${Math.round((Date.now() - t1) / 1000)} s: ${JSON.stringify(bInfo)}`);
-ok(/via relä/.test(bInfo.status), `statusraden: «${bInfo.status}»`);
+ok(/via relä|via relay/.test(bInfo.status), `statusraden: «${bInfo.status}»`);
 await A.waitForTimeout(2500);
 const humansA = await A.evaluate(() => window.__game.cars.filter((c) => c.remote).map((c) => c.name + (c.remote.relay ? ' (relä)' : '')));
 ok(humansA.includes('Bertil (relä)'), `värden ser gästen: ${humansA.join(', ')}`);

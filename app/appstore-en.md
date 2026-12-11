@@ -4,7 +4,7 @@ Read by `node app/tools/asc-app.mjs info|version|granskning` (the code blocks un
 
 **Name**
 ```
-Knuffrakan
+Backstreet Racing
 ```
 
 **Subtitle**
@@ -19,7 +19,7 @@ Twenty cars, one pack, 300 km/h. The further back you are, the faster you go –
 
 **Description**
 ```
-Knuffrakan is pack racing through pink snowy mountains at 300 km/h. The further back you are in the pack, the higher your top speed – so the field stays together, and every race is a fight for every inch.
+Backstreet Racing is pack racing through pink snowy mountains at 300 km/h. The further back you are in the pack, the higher your top speed – so the field stays together, and every race is a fight for every inch.
 
 BUMP, SHOVE AND DRIFT
 Push into the car next to you, spin rivals with a tap on their rear wheel, hold your line when they try the same, and drift the long bends. Slipstream, sparks and dents everywhere.
@@ -63,5 +63,5 @@ https://8bitcat.github.io/knuffrakan/
 
 **Notes**
 ```
-Knuffrakan is a 3D pack racing game. Play in landscape: steer on the left, gas and brake on the right, weapon and special move buttons next to them. PLAY starts a race at once (with everyone playing right now, otherwise with computer drivers). JOIN ROOM lets friends meet with the same code. No login or account is needed. The friend list uses a random friend code created on the device; push notifications are used for friend invitations and reminders, and permission is asked after the first race. In-app purchases: money for the garage, all vehicles, double money and a starter pack – everything can also be earned by racing.
+Backstreet Racing is a 3D pack racing game. Play in landscape: steer on the left, gas and brake on the right, weapon and special move buttons next to them. PLAY starts a race at once (with everyone playing right now, otherwise with computer drivers). JOIN ROOM lets friends meet with the same code. No login or account is needed. The friend list uses a random friend code created on the device; push notifications are used for friend invitations and reminders, and permission is asked after the first race. In-app purchases: money for the garage, all vehicles, double money and a starter pack – everything can also be earned by racing.
 ```

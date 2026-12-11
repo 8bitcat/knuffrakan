@@ -5,10 +5,12 @@
 import { createRequire } from 'module';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
+// SPRAK=en kör spelet på engelska (webbläsarens språk), annars svenska
+const LOCALE = process.env.SPRAK === 'en' ? 'en-US' : 'sv-SE';
 const base = `http://localhost:${process.env.PORT || 8810}/`;
 const [W, H] = (process.env.SIZE || '844x390').split('x').map(Number);
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: LOCALE });
 const p = await ctx.newPage();
 const errors = [], fel = [];
 const ok = (villkor, text) => { console.log(`${villkor ? '✓' : '✗'} ${text}`); if (!villkor) fel.push(text); };
@@ -69,11 +71,13 @@ if (!process.env.SKIP_RACE) {
   const fore2 = (await prog()).stat.race;
   await p.evaluate(() => { window.__game.me?.brain; });
   await p.evaluate(() => window.__solo());
-  await p.waitForTimeout(1000);
+  // vänta tills racet faktiskt har byggts (högre upplösning = långsammare i testwebbläsaren; fasta väntetider räckte inte)
+  await p.waitForFunction(() => { const g = window.__game; return g?.race && g.me && g.cars?.length > 1; }, null, { timeout: 60000 });
+  await p.waitForTimeout(500);
   await p.evaluate(() => { const g = window.__game; g.race.closeT = 0; });
   // avsluta racet direkt via resultatet (snabbare än att köra hela banan)
   await p.evaluate(() => { const g = window.__game; g.race.finishAll ? g.race.finishAll() : g.onRaceEnd(g.race.order ? g.race.order.map((c, i) => ({ place: i + 1, name: c.name, time: null, kos: 0, car: c })) : []); });
-  await p.waitForTimeout(800);
+  await p.waitForFunction((n) => { try { return JSON.parse(localStorage.getItem('knuff_prog')).stat.race > n; } catch { return false; } }, fore2, { timeout: 15000 }).catch(() => {});
   const s4 = await prog();
   ok(s4.stat.race === fore2 + 1, `racet räknades (${fore2} → ${s4.stat.race}), streak ${s4.streak.n}`);
   await p.screenshot({ path: 'tools/out/app-resultat.png' });

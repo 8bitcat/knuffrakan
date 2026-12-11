@@ -4,6 +4,7 @@
 // bilden, och lådor/explosioner/chockvågor kommer som händelser.
 import * as THREE from 'three';
 import { F_GAP, F_RAMP, F_LAND } from './track.js?v=35';
+import { L } from './i18n.js?v=35';
 
 export const WEAPONS = {
   raket: { namn: 'Raketer', ikon: '🚀', ammo: 3 },
@@ -199,7 +200,7 @@ export class Weapons {
         if (c.rollT <= 0) {
           const W = WEAPONS[c.rollW];
           c.weapon = { id: c.rollW, ammo: W.ammo };
-          if (g.isHuman(c)) g.notify(c, `${W.ikon} ${W.namn}${W.ammo > 1 ? ' ×' + W.ammo : ''} — tryck F!`, 'good');
+          if (g.isHuman(c)) g.notify(c, W.ammo > 1 ? L('{i} {w} ×{n} — tryck F!', { i: W.ikon, w: { k: W.namn }, n: W.ammo }) : L('{i} {w} — tryck F!', { i: W.ikon, w: { k: W.namn } }), 'good');
         }
       }
       if (c.fireCD > 0) c.fireCD -= dt;
@@ -302,8 +303,8 @@ export class Weapons {
       this.hurt(best, c, W.dmg);
       const J = best.veh.T.mass * W.kick;
       best.veh.applyJ?.(d.x * J, 0.2 * J, d.z * J, best.veh.pos.x, best.veh.pos.y, best.veh.pos.z);
-      if (!c.gunMsgT || g.time - c.gunMsgT > 2.5) { c.gunMsgT = g.time; g.notify(c, `${W.ikon} Träff på ${best.name}!`, 'good'); }
-      if (!best.gunHitMsgT || g.time - best.gunHitMsgT > 3) { best.gunHitMsgT = g.time; g.notify(best, `${W.ikon} ${c.name} skjuter på dig!`, 'bad'); }
+      if (!c.gunMsgT || g.time - c.gunMsgT > 2.5) { c.gunMsgT = g.time; g.notify(c, L('{i} Träff på {b}!', { i: W.ikon, b: best.name }), 'good'); }
+      if (!best.gunHitMsgT || g.time - best.gunHitMsgT > 3) { best.gunHitMsgT = g.time; g.notify(best, L('{i} {a} skjuter på dig!', { i: W.ikon, a: c.name }), 'bad'); }
     }
     this.tracer(o, d, bt, id === 'kanon', best || tw >= 0);
     if (!W.spin) this.gunSound(c, id);                              // miniguns ljud är en egen, ihållande röst
@@ -352,7 +353,7 @@ export class Weapons {
     // rekylen: stridsvagnen rycks bakåt
     const J = T.mass * 1.2;
     v.applyJ(-v.fwd.x * J, 0, -v.fwd.z * J, v.pos.x, v.pos.y + 0.5, v.pos.z);
-    if (tg && (!c.cannonMsgT || g.time - c.cannonMsgT > 2)) { c.cannonMsgT = g.time; g.notify(tg, `💥 ${c.name}s stridsvagn skjuter på dig!`, 'bad'); }
+    if (tg && (!c.cannonMsgT || g.time - c.cannonMsgT > 2)) { c.cannonMsgT = g.time; g.notify(tg, L('💥 {a}s stridsvagn skjuter på dig!', { a: c.name }), 'bad'); }
     this.proj.push(p);
   }
 
@@ -387,7 +388,7 @@ export class Weapons {
       b.applyJ((dx / (d || 1) * 10 + v.fwd.x * 8) * m, m * 8, (dz / (d || 1) * 10 + v.fwd.z * 8) * m, b.pos.x, b.pos.y, b.pos.z);
       b.spinT = Math.max(b.spinT, 1.5);
       this.hurt(B, c, 16);
-      g.notify(B, `☄️ ${c.name}s kanonkula slog dig ur banan!`, 'bad');
+      g.notify(B, L('☄️ {a}s kanonkula slog dig ur banan!', { a: c.name }), 'bad');
       g.fx.tackle(_a.copy(b.pos), v.vel, _b.set(dx, 0, dz).normalize(), 1.6);
       if (B === g.me || c === g.me) g.audio?.crash?.(18, 1);
     }
@@ -401,7 +402,7 @@ export class Weapons {
       if (d > 13 || _a.dot(v.fwd) / d < 0.86) continue;
       this.hurt(B, c, 1.1);
       B.burnT = 2.5; B.burnBy = c;
-      if (!B.flameMsgT || g.time - B.flameMsgT > 3) { B.flameMsgT = g.time; g.notify(B, `🔥 ${c.name} bränner dig!`, 'bad'); g.notify(c, `🔥 Du bränner ${B.name}!`, 'good'); }
+      if (!B.flameMsgT || g.time - B.flameMsgT > 3) { B.flameMsgT = g.time; g.notify(B, L('🔥 {a} bränner dig!', { a: c.name }), 'bad'); g.notify(c, L('🔥 Du bränner {b}!', { b: B.name }), 'good'); }
     }
     this.flameFx(c);
   }
@@ -427,13 +428,13 @@ export class Weapons {
         B.veh.applyJ(_a.x * m * 8 * sd, m * 2.5, _a.z * m * 8 * sd, B.veh.pos.x, B.veh.pos.y, B.veh.pos.z);
         B.veh.spinT = Math.max(B.veh.spinT, 1.0);
         this.hurt(B, c, 18);
-        g.notify(B, `⚡ ${c.name}s laser skar igenom dig!`, 'bad');
+        g.notify(B, L('⚡ {a}s laser skar igenom dig!', { a: c.name }), 'bad');
       }
-      if (hits.length) g.notify(c, hits.length > 1 ? `⚡ Lasern träffade ${hits.length} bilar!` : `⚡ Laserträff på ${hits[0][1].name}!`, 'good');
+      if (hits.length) g.notify(c, hits.length > 1 ? L('⚡ Lasern träffade {n} bilar!', { n: hits.length }) : L('⚡ Laserträff på {b}!', { b: hits[0][1].name }), 'good');
     } else if (hits.length) {
       const [t, B] = hits[0]; end = t;
-      if (kind === 'frys') { B.frozenT = 2.5; this.hurt(B, c, 4); g.notify(B, `❄️ ${c.name} frös dig till is!`, 'bad'); g.notify(c, `❄️ Du frös ${B.name}!`, 'good'); }
-      else { B.shrinkT = 7; g.notify(B, `🤏 ${c.name} krympte dig!`, 'bad'); g.notify(c, `🤏 Du krympte ${B.name}!`, 'good'); }
+      if (kind === 'frys') { B.frozenT = 2.5; this.hurt(B, c, 4); g.notify(B, L('❄️ {a} frös dig till is!', { a: c.name }), 'bad'); g.notify(c, L('❄️ Du frös {b}!', { b: B.name }), 'good'); }
+      else { B.shrinkT = 7; g.notify(B, L('🤏 {a} krympte dig!', { a: c.name }), 'bad'); g.notify(c, L('🤏 Du krympte {b}!', { b: B.name }), 'good'); }
     }
     const k = BEAMS.indexOf(kind);
     this.beamFx(o, d, end, k);
@@ -520,7 +521,7 @@ export class Weapons {
     p.target = tg; p.vmax = Math.max(115, v.speed + 85);
     const TR = g.track;
     p.aim = TR.pointAt(TR.wrapS(c.trk.s + 150 + Math.max(0, v.vLong) * 2.2), (c.trk.lat || 0) * 0.5, new THREE.Vector3());
-    if (tg) { g.notify(tg, `🚀 ${c.name}s V2-raket är på väg mot dig!`, 'bad'); }
+    if (tg) { g.notify(tg, L('🚀 {a}s V2-raket är på väg mot dig!', { a: c.name }), 'bad'); }
     this.proj.push(p);
   }
   // V2-smällen: alla inom R flyger iväg (uppåt och utåt), skadan avtar med avståndet. self = bilen som själv sprängdes
@@ -602,8 +603,8 @@ export class Weapons {
     v.slip(1.2, 0.5);
     this.hurt(B, owner, 3);
     if (B === g.me) g.hud?.splat?.(); else if (B.remote) g.net?.sendTo(B, { t: 'splat' });
-    g.notify(owner, `🍦 Glass på ${B.name}!`, 'good');
-    g.notify(B, `🍦 ${owner.name} kastade glass på dig!`, 'bad');
+    g.notify(owner, L('🍦 Glass på {b}!', { b: B.name }), 'good');
+    g.notify(B, L('🍦 {a} kastade glass på dig!', { a: owner.name }), 'bad');
     this.glassFx(pos);
     g.emit({ t: 'wgl', p: [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2)] });
   }
@@ -685,7 +686,7 @@ export class Weapons {
         if (Math.abs(along) > 2.9 + o.veh.T.half.x * 0.5 || Math.abs(across) > 0.6 + o.veh.T.half.z * 0.5 || Math.abs(dy) > 2.5) continue;
         p.hit.add(o);
         o.punctT = 4; o.veh.slip(0.6, 0.6);
-        if (o !== p.owner) { this.hurt(o, p.owner, 4); g.notify(p.owner, `🚓 ${o.name} körde på spikmattan!`, 'good'); }
+        if (o !== p.owner) { this.hurt(o, p.owner, 4); g.notify(p.owner, L('🚓 {b} körde på spikmattan!', { b: o.name }), 'good'); }
         g.notify(o, '🚓 Spikmatta! Punktering — du blir långsam en stund', 'bad');
         g.fx.sparks(o.veh.pos, o.veh.vel, 14, 5);
         if (o === g.me) g.audio?.crash?.(8, 1);
@@ -715,7 +716,7 @@ export class Weapons {
         const m = o.veh.T.mass, ux = p.vel.x / (sp || 1), uz = p.vel.z / (sp || 1);
         o.veh.applyJ((ux * 9 + dx / r * 4) * m, m * 5, (uz * 9 + dz / r * 4) * m, o.veh.pos.x, o.veh.pos.y + 0.4, o.veh.pos.z);
         o.veh.spinT = Math.max(o.veh.spinT, 1.2);
-        if (o !== p.owner) { this.hurt(o, p.owner, 14); g.notify(o, `🎳 ${p.owner.name}s bowlingklot fällde dig!`, 'bad'); }
+        if (o !== p.owner) { this.hurt(o, p.owner, 14); g.notify(o, L('🎳 {a}s bowlingklot fällde dig!', { a: p.owner.name }), 'bad'); }
         p.vel.multiplyScalar(0.85); p.hits++;
         if (p.hits === 2) g.notify(p.owner, '🎳 STRIKE!', 'good');
         g.emit({ t: 'wbs', p: [+p.pos.x.toFixed(2), +p.pos.y.toFixed(2), +p.pos.z.toFixed(2)] }); this.strikeFx(p.pos);
@@ -736,7 +737,7 @@ export class Weapons {
         v.applyJ((-dz / (d || 1) * 12 - dx / (d || 1) * 3) * m * dt, m * (34 * k + 12) * dt, (dx / (d || 1) * 12 - dz / (d || 1) * 3) * m * dt, v.pos.x, v.pos.y, v.pos.z);
         const av = v.body.angvel(); v.body.setAngvel({ x: av.x, y: av.y + 7 * dt, z: av.z }, true);
         v.spinT = Math.max(v.spinT, 0.6);
-        if (o !== p.owner) { this.hurt(o, p.owner, 6 * dt); if (!p.hit.has(o)) { p.hit.add(o); g.notify(o, `🌪️ ${p.owner.name}s tornado tog dig!`, 'bad'); } }
+        if (o !== p.owner) { this.hurt(o, p.owner, 6 * dt); if (!p.hit.has(o)) { p.hit.add(o); g.notify(o, L('🌪️ {a}s tornado tog dig!', { a: p.owner.name }), 'bad'); } }
       }
       return;
     }
@@ -760,7 +761,7 @@ export class Weapons {
         const dx = o.veh.pos.x - p.pos.x, dz = o.veh.pos.z - p.pos.z, dy = o.veh.pos.y - p.pos.y;
         if (dx * dx + dz * dz > p.r * p.r || Math.abs(dy) > 2.5) continue;
         o.gooT = 0.25;
-        if (!(o.gooMsgT > now)) { o.gooMsgT = now + 3; g.notify(o, '🍯 Lim! Du sitter fast…', 'bad'); if (o !== p.owner) g.notify(p.owner, `🍯 ${o.name} fastnade i limmet!`, 'good'); }
+        if (!(o.gooMsgT > now)) { o.gooMsgT = now + 3; g.notify(o, '🍯 Lim! Du sitter fast…', 'bad'); if (o !== p.owner) g.notify(p.owner, L('🍯 {b} fastnade i limmet!', { b: o.name }), 'good'); }
       }
       return;
     }
@@ -786,7 +787,7 @@ export class Weapons {
         v.spinT = Math.max(v.spinT, 1.0); v.slip(0.8, 0.3);
         // båren flyger iväg (med patienten)
         p.vel.set(lv.x * 0.7 + (Math.random() - 0.5) * 8, 5 + Math.random() * 3, lv.z * 0.7 + (Math.random() - 0.5) * 8);
-        if (o !== p.owner) { this.hurt(o, p.owner, 3); g.notify(p.owner, `🚑 ${o.name} körde på en patient!`, 'good'); }
+        if (o !== p.owner) { this.hurt(o, p.owner, 3); g.notify(p.owner, L('🚑 {b} körde på en patient!', { b: o.name }), 'good'); }
         g.notify(o, '🚑 Akta patienten! Du snurrar', 'bad');
         this.bananaFx(p.pos);
       }
@@ -803,7 +804,7 @@ export class Weapons {
         v.spinT = Math.max(v.spinT, 1.6); v.slip(1.2, 0.15);
         if (o !== p.owner) {
           this.hurt(o, p.owner, 3);
-          g.notify(p.owner, `🍌 ${o.name} halkade på ditt bananskal!`, 'good');
+          g.notify(p.owner, L('🍌 {b} halkade på ditt bananskal!', { b: o.name }), 'good');
         }
         g.notify(o, '🍌 Bananskal! Du snurrar!', 'bad');
         this.bananaFx(p.pos);
@@ -882,8 +883,8 @@ export class Weapons {
         if (d < 2.6) {
           p.attached = true; p.until = now + 2.6; p.life = 99;
           this.hurt(tg, p.owner, 4);
-          g.notify(p.owner, `🪝 Harpunen sitter i ${tg.name} — du dras fram!`, 'good');
-          g.notify(tg, `🪝 ${p.owner.name} harpunerade dig!`, 'bad');
+          g.notify(p.owner, L('🪝 Harpunen sitter i {b} — du dras fram!', { b: tg.name }), 'good');
+          g.notify(tg, L('🪝 {a} harpunerade dig!', { a: p.owner.name }), 'bad');
           if (p.owner === g.me || tg === g.me) g.audio?.bump?.(0.8);
           return;
         }
@@ -922,7 +923,7 @@ export class Weapons {
           if (av) v.body.setAngvel({ x: av.x, y: av.y + (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random()), z: av.z }, true);
           if (o !== p.owner) { o.lastHitBy = p.owner; o.lastHitT = g.time; }
           g.notify(o, '🛢️ Olja! Du tappar greppet!', 'bad');
-          if (o !== p.owner && (!p.owner.oilMsgT || g.time - p.owner.oilMsgT > 3)) { p.owner.oilMsgT = g.time; g.notify(p.owner, `🛢️ ${o.name} körde i din olja!`, 'good'); }
+          if (o !== p.owner && (!p.owner.oilMsgT || g.time - p.owner.oilMsgT > 3)) { p.owner.oilMsgT = g.time; g.notify(p.owner, L('🛢️ {b} körde i din olja!', { b: o.name }), 'good'); }
         }
       }
     }
@@ -938,7 +939,7 @@ export class Weapons {
         v.applyJ(rnd(m * 2), m * 9, rnd(m * 2), v.pos.x + rnd(1), v.pos.y, v.pos.z + rnd(1));
         v.spinT = Math.max(v.spinT, 1.2);
       }
-      if (owner && owner !== direct) { g.notify(owner, `💥 Träff på ${direct.name}!`, 'good'); g.notify(direct, `💥 ${owner.name} träffade dig!`, 'bad'); }
+      if (owner && owner !== direct) { g.notify(owner, L('💥 Träff på {b}!', { b: direct.name }), 'good'); g.notify(direct, L('💥 {a} träffade dig!', { a: owner.name }), 'bad'); }
     }
     for (const o of g.cars) {
       if (o.wrecked || o.hidden || o.ghostT > 0) continue;
@@ -962,7 +963,7 @@ export class Weapons {
   }
 
   // chockvåg runt bilen (vapnet; bigfootens landning använder den med egna mått)
-  shock(c, R = 15, push = 16, up = 4, dmg = 7, msg = `💥 ${c.name}s chockvåg!`) {
+  shock(c, R = 15, push = 16, up = 4, dmg = 7, msg = L('💥 {a}s chockvåg!', { a: c.name })) {
     const g = this.g, pos = c.veh.pos;
     for (const o of g.cars) {
       if (o === c || o.wrecked || o.hidden || o.ghostT > 0) continue;

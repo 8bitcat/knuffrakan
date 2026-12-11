@@ -4,7 +4,7 @@ Läses av `node app/tools/asc-app.mjs info|version` (kodblocken under de fetstil
 
 **Name**
 ```
-Knuffrakan
+Backstreet Racing
 ```
 
 **Subtitle**
@@ -19,7 +19,7 @@ Tjugo bilar, en klunga, 300 km/h. Ju längre bak du ligger, desto fortare går d
 
 **Description**
 ```
-Knuffrakan är packracing genom rosa snöberg i 300 km/h. Ju längre bak i klungan du ligger, desto högre toppfart – så fältet håller ihop och varje race är en kamp om varje meter.
+Backstreet Racing är packracing genom rosa snöberg i 300 km/h. Ju längre bak i klungan du ligger, desto högre toppfart – så fältet håller ihop och varje race är en kamp om varje meter.
 
 KNUFFA, TRYCK OCH SLADDA
 Tryck in i bilen bredvid, snurra motståndarna med en knuff på bakhjulet, håll emot när de försöker samma sak och sladda genom de långa kurvorna. Sug, gnistor och bucklor överallt.

@@ -20,11 +20,16 @@ import { Weapons } from './weapons.js?v=35';
 import { TrackEvents } from './events.js?v=35';
 import { newGP, shuffledTracks, award, Podium } from './gp.js?v=35';
 import { Q, carLod, BlobShadows } from './mobile.js?v=35';
+import { t, L, ordning, EN_LANG } from './i18n.js?v=35';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
 const HEAL0 = new THREE.Color(0x7dff9a), HEAL1 = new THREE.Color(0xffffff);   // ambulansens lagning (gröna gnistor)
 const TRACK_DEFAULT = 'hoppbacken';
-const ord = (n) => n + ':' + (n === 1 || n === 2 ? 'a' : 'e');
+// engelska bottnamn (spelet på engelska); värdens språk avgör, namnen följer med till gästerna som vanlig text
+const BOT_NAMES_EN = [
+  'Bob', 'Doris', 'Mabel', 'Clive', 'Nigel', 'Gladys', 'Barry', 'Brenda', 'Derek', 'Sheila', 'Trevor', 'Maureen',
+  'Kevin', 'Pam', 'Gary', 'Edna', 'Keith', 'Dot', 'Wayne', 'Ruby', 'Stan', 'Hilda', 'Duke', 'Peggy',
+];
 
 export class Game {
   constructor(RAPIER, canvas, { hud, audio, input, track }) {
@@ -225,7 +230,7 @@ export class Game {
     if ((car.saves ?? CONF.SAVES) <= 0) { this.notify(car, 'Inga räddningar kvar det här racet!', 'bad'); return; }
     car.saves = (car.saves ?? CONF.SAVES) - 1;
     this.respawn(car, 5, 'knapp');
-    this.notify(car, car.saves ? `Räddning använd — ${car.saves} kvar` : 'Sista räddningen använd!', car.saves ? '' : 'bad');
+    this.notify(car, car.saves ? L('Räddning använd — {n} kvar', { n: car.saves }) : 'Sista räddningen använd!', car.saves ? '' : 'bad');
   }
 
   // ---------- Lobbyn ----------
@@ -277,12 +282,14 @@ export class Game {
 
   // Racets händelser (anropas av Race)
   onFinish(car) {
-    const m = `MÅL! ${ord(car.finishPlace)}`;
+    // målflashen skickas till gästen: en nyckel per ändelse så att den översätts rätt hos mottagaren
+    const n = car.finishPlace;
+    const m = n === 1 ? 'MÅL! 1:a' : n === 2 ? 'MÅL! 2:a' : n === 3 ? 'MÅL! 3:e' : L('MÅL! {n}:e', { n });
     if (car === this.me) { this.hud?.flash(m); this.audio?.beep(true); }
     else if (car.remote) this.net?.sendTo(car, { t: 'flash', m, beep: true });
     this.emit({ t: 'finish', id: car.id, place: car.finishPlace, time: car.finishT });
   }
-  onWinner(car) { this.notifyAll(`🏁 ${car.name} vann!`); }
+  onWinner(car) { this.notifyAll(L('🏁 {a} vann!', { a: car.name })); }
   onRaceEnd(results) {
     // Grand Prix: poäng till spelarna efter placering
     if (this.gp?.on && this.gp.stage === 'race' && this.mode === 'host') {
@@ -320,7 +327,7 @@ export class Game {
     const gp = this.gp;
     gp.order = shuffledTracks(gp.count); gp.idx = -1; gp.podium = [];
     gp.table = this.cars.filter(c => this.isHuman(c)).map(c => ({ id: c.id, name: c.name, pts: 0, wins: 0, last: 0, c1: c.spec?.colors?.[0] || '#888' }));
-    this.notifyAll(`🏆 GRAND PRIX! ${gp.order.length} banor i slumpad ordning`, 'good');
+    this.notifyAll(L('🏆 GRAND PRIX! {n} banor i slumpad ordning', { n: gp.order.length }), 'good');
     this.gpNext();
   }
   // nästa bana — eller prispallen när alla är körda
@@ -331,7 +338,7 @@ export class Game {
       if (this.setTrack(gp.order[gp.idx])) this.emit({ t: 'track', id: this.trackId });
       this.gpSend();
       this.race.toGrid(CONF.GRID_WAIT);
-      this.flashAll(`BANA ${gp.idx + 1} AV ${gp.order.length}: ${this.track.namn}`);
+      this.flashAll(L('BANA {a} AV {b}: {n}', { a: gp.idx + 1, b: gp.order.length, n: { k: this.track.namn } }));
     } else {
       gp.stage = 'final';
       gp.podium = gp.table.slice(0, 3).map(r => r.id);
@@ -402,7 +409,8 @@ export class Game {
     const used = new Set();
     for (let k = 0; k < n; k++) {
       let name;
-      do { name = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]; } while (used.has(name) && used.size < BOT_NAMES.length);
+      const NAMES = EN_LANG ? BOT_NAMES_EN : BOT_NAMES;
+      do { name = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (used.has(name) && used.size < NAMES.length);
       used.add(name);
       const spec = randomSpec(1000 + k * 17 + Math.floor(Math.random() * 1e5), name);
       spec.title = TITLES[Math.floor(Math.random() * TITLES.length)];
@@ -466,9 +474,9 @@ export class Game {
     this.audio?.boom(car === this.me ? 1 : near);
     const by = car.lastHitBy && this.time - car.lastHitT < 4 && this.cars.includes(car.lastHitBy) ? car.lastHitBy : null;
     if (by) { by.raceStats.kos++; }
-    this.notify(car, by ? `💥 ${by.name} knuffade ut dig!` : '💥 Du kraschade!', 'bad');
-    if (by) this.notify(by, `💥 Du knuffade ut ${car.name}!`, 'good');
-    if (by && by !== this.me && car !== this.me && near > 0.3) this.hud?.toast(`${by.name} knuffade ut ${car.name}`);
+    this.notify(car, by ? L('💥 {a} knuffade ut dig!', { a: by.name }) : '💥 Du kraschade!', 'bad');
+    if (by) this.notify(by, L('💥 Du knuffade ut {b}!', { b: car.name }), 'good');
+    if (by && by !== this.me && car !== this.me && near > 0.3) this.hud?.toast(L('{a} knuffade ut {b}', { a: by.name, b: car.name }));
     this.emit({ t: 'wreck', id: car.id });
   }
 
@@ -591,8 +599,8 @@ export class Game {
       if (A === this.me || B === this.me) this.audio?.crash(8 + closing, 1);
       if (!B.ramMsgT || this.time - B.ramMsgT > 2.5) {
         B.ramMsgT = this.time;
-        this.notify(A, `🔨 Murbräckan smällde in i ${B.name}!`, 'good');
-        this.notify(B, `🔨 ${A.name} rammade dig!`, 'bad');
+        this.notify(A, L('🔨 Murbräckan smällde in i {b}!', { b: B.name }), 'good');
+        this.notify(B, L('🔨 {a} rammade dig!', { a: A.name }), 'bad');
       }
       if (B.health <= 0) this.wreck(B);
     }
@@ -623,8 +631,8 @@ export class Game {
       B.lastHitBy = A; B.lastHitT = this.time;
       if (a.loader > 0.4 && (!B.liftMsgT || this.time - B.liftMsgT > 3)) {
         B.liftMsgT = this.time;
-        this.notify(A, `🚜 Du lyfter ${B.name}!`, 'good');
-        this.notify(B, `🚜 ${A.name} lyfter dig med skopan!`, 'bad');
+        this.notify(A, L('🚜 Du lyfter {b}!', { b: B.name }), 'good');
+        this.notify(B, L('🚜 {a} lyfter dig med skopan!', { a: A.name }), 'bad');
       }
     }
     if (plow && !(loader && (a.loader || 0) > 0.3)) {
@@ -642,8 +650,8 @@ export class Game {
       B.lastHitBy = A; B.lastHitT = this.time;
       if (closing > 3 && (!B.gearMsgT || this.time - B.gearMsgT > 3)) {
         B.gearMsgT = this.time;
-        this.notify(A, `${wedge ? '📐 Du kilade' : loader ? '🚜 Du skopade undan' : '🚜 Du plogade'} ${B.name}!`, 'good');
-        this.notify(B, `${A.name} ${wedge ? '📐 kilade' : loader ? '🚜 skopade undan' : '🚜 plogade'} dig!`, 'bad');
+        this.notify(A, L(wedge ? '📐 Du kilade {b}!' : loader ? '🚜 Du skopade undan {b}!' : '🚜 Du plogade {b}!', { b: B.name }), 'good');
+        this.notify(B, L(wedge ? '{a} 📐 kilade dig!' : loader ? '{a} 🚜 skopade undan dig!' : '{a} 🚜 plogade dig!', { a: A.name }), 'bad');
       }
     }
   }
@@ -672,8 +680,8 @@ export class Game {
         if (Math.random() < dt * 12) this.fx.sparks(_v2.set(b.pos.x, b.pos.y + 0.3, b.pos.z), b.vel, 3, 2);
         if (!B.burnMsgT || this.time - B.burnMsgT > 3) {
           B.burnMsgT = this.time;
-          this.notify(B, `🔥 Du kör i ${A.name}s jetlåga — akta!`, 'bad');
-          this.notify(A, `🔥 ${B.name} grillas i din jetlåga!`, 'good');
+          this.notify(B, L('🔥 Du kör i {a}s jetlåga — akta!', { a: A.name }), 'bad');
+          this.notify(A, L('🔥 {b} grillas i din jetlåga!', { b: B.name }), 'good');
         }
         if (B.health <= 0) this.wreck(B);
       }
@@ -710,8 +718,8 @@ export class Game {
           if (A === this.me || B === this.me) this.audio?.chop?.(1);
           if (!B.chopMsgT || this.time - B.chopMsgT > 3) {
             B.chopMsgT = this.time;
-            this.notify(A, `🌀 Propellern skär i ${B.name}!`, 'good');
-            this.notify(B, `🌀 ${A.name}s propeller skär i dig!`, 'bad');
+            this.notify(A, L('🌀 Propellern skär i {b}!', { b: B.name }), 'good');
+            this.notify(B, L('🌀 {a}s propeller skär i dig!', { a: A.name }), 'bad');
           }
         }
         if (B.health <= 0) this.wreck(B);
@@ -730,7 +738,7 @@ export class Game {
       // bigfootens monsterhopp: när den landar igen får alla runt omkring en stöt
       if (a.stompArmed) {
         if (this.simT - a.stompT > 4) a.stompArmed = false;
-        else if (this.simT - a.stompT > 0.45 && a.grounded >= 2) { a.stompArmed = false; this.weapons.shock(A, 9, 15, 6, 10, `🦶 ${A.name}s monsterhopp!`); }
+        else if (this.simT - a.stompT > 0.45 && a.grounded >= 2) { a.stompArmed = false; this.weapons.shock(A, 9, 15, 6, 10, L('🦶 {a}s monsterhopp!', { a: A.name })); }
       }
       if (A.dashT > 0) this.dashHit(A, dt);
       if (A.pressAct > 0) this.rollerHit(A, dt);
@@ -755,20 +763,20 @@ export class Game {
         B.health -= 5 * k * dt / b.T.armor; B.lastDmgT = this.simT; B.lastHitBy = A; B.lastHitT = this.time;
         if (!B.beamMsgT || this.time - B.beamMsgT > 3) {
           B.beamMsgT = this.time;
-          this.notify(A, `🛸 Du har ${B.name} i dragstrålen!`, 'good');
-          this.notify(B, `🛸 ${A.name} lyfter dig med dragstrålen!`, 'bad');
+          this.notify(A, L('🛸 Du har {b} i dragstrålen!', { b: B.name }), 'good');
+          this.notify(B, L('🛸 {a} lyfter dig med dragstrålen!', { a: A.name }), 'bad');
         }
         if (B.health <= 0) this.wreck(B);
         continue;
       }
       // vattenkanonen: en 16 m lång stråle som vidgar sig. Den gör vägen hal, knuffar i sidled och
       // vrider bakvagnen — bilarna sladdar undan (lätta bilar mest)
-      const L = a.T.half.z;
+      const halfL = a.T.half.z;
       for (const B of this.cars) {
         if (B === A || B.wrecked || B.hidden || B.ghostT > 0) continue;
         const b = B.veh;
         const rx = b.pos.x - a.pos.x, ry = b.pos.y - a.pos.y, rz = b.pos.z - a.pos.z;
-        const ahead = rx * a.fwd.x + ry * a.fwd.y + rz * a.fwd.z - L, lx = rx * a.right.x + ry * a.right.y + rz * a.right.z;
+        const ahead = rx * a.fwd.x + ry * a.fwd.y + rz * a.fwd.z - halfL, lx = rx * a.right.x + ry * a.right.y + rz * a.right.z;
         if (ahead < -b.T.half.z || ahead > 16 || Math.abs(ry) > 4 || Math.abs(lx) > 1.0 + Math.max(0, ahead) * 0.16 + b.T.half.x) continue;
         // mycket starkare nära munstycket (1 nära … 0,15 längst ut), tunga fordon rubbas mindre
         const near = 1 - Math.max(0, ahead) / 16, f = k * (0.15 + 0.85 * near * near), m = b.T.mass;
@@ -788,8 +796,8 @@ export class Game {
         B.health -= 2.5 * f * dt / b.T.armor; B.lastDmgT = this.simT; B.lastHitBy = A; B.lastHitT = this.time;
         if (!B.waterMsgT || this.time - B.waterMsgT > 3) {
           B.waterMsgT = this.time;
-          this.notify(A, `💦 Du sprutar på ${B.name}!`, 'good');
-          this.notify(B, `💦 ${A.name} sprutar vatten på dig!`, 'bad');
+          this.notify(A, L('💦 Du sprutar på {b}!', { b: B.name }), 'good');
+          this.notify(B, L('💦 {a} sprutar vatten på dig!', { a: A.name }), 'bad');
         }
         if (B.health <= 0) this.wreck(B);
       }
@@ -856,8 +864,8 @@ export class Game {
       this.fx.tackle(_v2, a.vel, _v3.copy(a.right).multiplyScalar(sd), 1.4);
       this.emit({ t: 'wsk', p: [+_v2.x.toFixed(2), +_v2.y.toFixed(2), +_v2.z.toFixed(2)], d: [+(a.right.x * sd).toFixed(2), +(a.right.z * sd).toFixed(2)] });
       if (A === this.me || B === this.me) this.audio?.crash(16, 1);
-      this.notify(A, `💥 Sidotackling på ${B.name}!`, 'good');
-      this.notify(B, `💥 ${A.name} tacklade dig från sidan!`, 'bad');
+      this.notify(A, L('💥 Sidotackling på {b}!', { b: B.name }), 'good');
+      this.notify(B, L('💥 {a} tacklade dig från sidan!', { a: A.name }), 'bad');
       if (B.health <= 0) this.wreck(B);
     }
   }
@@ -875,8 +883,8 @@ export class Game {
       B.health -= 12 / b.T.armor; B.lastDmgT = this.simT; B.lastHitBy = A; B.lastHitT = this.time;
       const m = b.T.mass;
       b.applyJ(a.fwd.x * m * 4, -m * 3, a.fwd.z * m * 4, b.pos.x, b.pos.y, b.pos.z);
-      this.notify(A, `🛞 Du plattade till ${B.name}!`, 'good');
-      this.notify(B, `🛞 ${A.name}s ångvält plattade till dig!`, 'bad');
+      this.notify(A, L('🛞 Du plattade till {b}!', { b: B.name }), 'good');
+      this.notify(B, L('🛞 {a}s ångvält plattade till dig!', { a: A.name }), 'bad');
       if (B === this.me || A === this.me) this.audio?.crash(14, 1);
       if (B.health <= 0) this.wreck(B);
     }
@@ -891,7 +899,7 @@ export class Game {
       const k = (1 - d / 8) * a.loader, m = b.T.mass;
       b.applyJ(dx / (d || 1) * m * 9 * k * dt, -m * 3 * k * dt, dz / (d || 1) * m * 9 * k * dt, b.pos.x, b.pos.y, b.pos.z);
       b.slip(0.15, 1 - 0.5 * k);
-      if (k > 0.4 && (!B.windMsgT || this.time - B.windMsgT > 3)) { B.windMsgT = this.time; this.notify(B, `🚁 ${A.name}s rotorvind blåser på dig!`, 'bad'); B.lastHitBy = A; B.lastHitT = this.time; }
+      if (k > 0.4 && (!B.windMsgT || this.time - B.windMsgT > 3)) { B.windMsgT = this.time; this.notify(B, L('🚁 {a}s rotorvind blåser på dig!', { a: A.name }), 'bad'); B.lastHitBy = A; B.lastHitT = this.time; }
     }
   }
   // spökbilen åker igenom en bil: den skräms (vinglar och tappar greppet en stund)
@@ -905,7 +913,7 @@ export class Game {
       const b = B.veh, av = b.body.angvel?.();
       if (av) b.body.setAngvel({ x: av.x, y: av.y + (Math.random() < 0.5 ? -1 : 1) * 2.2, z: av.z }, true);
       b.slip(0.8, 0.4); b.spinT = Math.max(b.spinT, 0.6);
-      this.notify(B, `👻 BU! ${A.name} åkte rakt igenom dig!`, 'bad');
+      this.notify(B, L('👻 BU! {a} åkte rakt igenom dig!', { a: A.name }), 'bad');
     }
   }
 
@@ -921,7 +929,7 @@ export class Game {
       b.applyJ((a.right.x * sd * 9 + a.fwd.x * 2) * m * k * w, m * 1.5 * k * w, (a.right.z * sd * 9 + a.fwd.z * 2) * m * k * w, b.pos.x, b.pos.y, b.pos.z);
       b.spinT = Math.max(b.spinT, 0.6 * k); b.slip(0.5, 0.5);
       B.health -= 3 * k / b.T.armor; B.lastDmgT = this.simT; B.lastHitBy = A; B.lastHitT = this.time;
-      this.notify(B, `📯 ${A.name} tutade bort dig!`, 'bad');
+      this.notify(B, L('📯 {a} tutade bort dig!', { a: A.name }), 'bad');
       if (B.health <= 0) this.wreck(B);
     }
   }
@@ -938,11 +946,11 @@ export class Game {
       b.applyJ(_v2.x * m * 4 * k, m * 2 * k, _v2.z * m * 4 * k, b.pos.x, b.pos.y, b.pos.z);
       b.spinT = Math.max(b.spinT, 0.8); b.slip(0.8, 0.3);
       B.health -= (4 + 8 * k) / b.T.armor; B.lastDmgT = this.simT; B.lastHitBy = A; B.lastHitT = this.time;
-      this.notify(B, `⚡ ${A.name} gav dig en elchock!`, 'bad');
+      this.notify(B, L('⚡ {a} gav dig en elchock!', { a: A.name }), 'bad');
       n++;
       if (B.health <= 0) this.wreck(B);
     }
-    if (n) this.notify(A, `⚡ Elchock på ${n} ${n === 1 ? 'bil' : 'bilar'}!`, 'good');
+    if (n) this.notify(A, n === 1 ? '⚡ Elchock på 1 bil!' : L('⚡ Elchock på {n} bilar!', { n }), 'good');
   }
 
   // ---- förmågornas bild (båda sidor: läget hoppar till 1 när en tryck-förmåga avfyras) ----
@@ -1089,8 +1097,8 @@ export class Game {
         if (Math.random() < dt * 30) (this.scrapes ||= []).push([w.hit.x, w.hit.y, w.hit.z, C.veh.vel.x, C.veh.vel.y, C.veh.vel.z, 0, 0]);
         if (!C.crushMsgT || this.time - C.crushMsgT > 3) {
           C.crushMsgT = this.time;
-          this.notify(A, `🦶 Du kör över ${C.name}!`, 'good');
-          this.notify(C, `🦶 ${A.name} kör över dig!`, 'bad');
+          this.notify(A, L('🦶 Du kör över {b}!', { b: C.name }), 'good');
+          this.notify(C, L('🦶 {a} kör över dig!', { a: A.name }), 'bad');
         }
         if (C.health <= 0) this.wreck(C);
       }
@@ -1156,8 +1164,8 @@ export class Game {
       if (Math.random() < dt * 25) (this.scrapes ||= []).push([a.pos.x + a.fwd.x * zc + a.right.x * side * wa, a.pos.y - 0.2, a.pos.z + a.fwd.z * zc + a.right.z * side * wa, a.vel.x, a.vel.y, a.vel.z, -side * a.right.x, -side * a.right.z]);
       if (!A.spikeMsgT || this.time - A.spikeMsgT > 4) {
         A.spikeMsgT = this.time;
-        this.notify(B, `🌵 Spikarna river upp ${A.name}!`, 'good');
-        this.notify(A, `🌵 ${B.name} har fälgspikar!`, 'bad');
+        this.notify(B, L('🌵 Spikarna river upp {a}!', { a: A.name }), 'good');
+        this.notify(A, L('🌵 {b} har fälgspikar!', { b: B.name }), 'bad');
       }
       if (A.health <= 0) this.wreck(A);
     }
@@ -1211,7 +1219,7 @@ export class Game {
           const f = car.veh.fwd, u = car.veh.up;
           car.veh.body.applyTorqueImpulse({ x: -f.x * roll + u.x * yaw, y: -f.y * roll + u.y * yaw, z: -f.z * roll + u.z * yaw }, true);
           car.veh.spinT = 1.2;
-          if (im.dv > 10) this.notify(other, `Tackling! ${car.name} snurrar`, 'good');
+          if (im.dv > 10) this.notify(other, L('Tackling! {a} snurrar', { a: car.name }), 'good');
         }
       }
       // bucklor + repor där det smällde
@@ -1425,8 +1433,8 @@ export class Game {
       g.visible = !car.hidden && !(car.ghostT > 0 && !(car.spookT > 0) && Math.floor(this.time * 10) % 2 === 0);
       // namnskylt
       const ph = this.race.phase;
-      const line2 = ph === 'race' || ph === 'results' ? `${ord(car.place)} plats`
-        : ph === 'lobby' ? (car.ready ? 'REDO ✓' : 'väntar…') : (car.spec.title || 'Redo');
+      const line2 = ph === 'race' || ph === 'results' ? t('{o} plats', { o: ordning(car.place) })
+        : ph === 'lobby' ? t(car.ready ? 'REDO ✓' : 'väntar…') : t(car.spec.title || 'Redo');
       const ring = car.place === 1 ? 'gold' : car.place === 2 ? 'silver' : car.place === 3 ? 'bronze' : 'green';
       car.tag.set(line2, this.race.phase === 'race' ? ring : 'green');
       car.tag.place(g.position.x, g.position.y + car.tag.lift, g.position.z, !car.hidden && (!car.wrecked || car.wreckT > 1.2));
@@ -1473,10 +1481,10 @@ export class Game {
     if (this.screenT > 0.5) {
       this.screenT = 0;
       const r = this.race, sc = this.world3d.screen;
-      if (r.phase === 'lobby') sc.set('LOBBY · RUM', this.isPublic ? 'ALLA' : (this.room || ''));
-      else if (r.phase === 'grid' || r.phase === 'count') sc.set('NÄSTA START', r.phase === 'count' ? 'NU!' : '0:' + String(Math.max(0, Math.ceil(r.t + CONF.COUNTDOWN))).padStart(2, '0'));
-      else if (r.phase === 'race') sc.set('LEDER JUST NU', (r.order && r.order[0]?.name) || '');
-      else if (r.phase === 'results') sc.set('VINNARE', r.lastWinner || (r.order && r.order[0]?.name) || '');
+      if (r.phase === 'lobby') sc.set(t('LOBBY · RUM'), this.isPublic ? t('ALLA') : (this.room || ''));
+      else if (r.phase === 'grid' || r.phase === 'count') sc.set(t('NÄSTA START'), r.phase === 'count' ? t('NU!') : '0:' + String(Math.max(0, Math.ceil(r.t + CONF.COUNTDOWN))).padStart(2, '0'));
+      else if (r.phase === 'race') sc.set(t('LEDER JUST NU'), (r.order && r.order[0]?.name) || '');
+      else if (r.phase === 'results') sc.set(t('VINNARE'), r.lastWinner || (r.order && r.order[0]?.name) || '');
     }
     // gästen: gnistor ur ögonblicksbildernas skrapflaggor
     if (this.mode === 'client') {

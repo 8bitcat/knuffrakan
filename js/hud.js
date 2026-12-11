@@ -3,8 +3,10 @@ import { GEAR } from './gear.js?v=35';
 import { WEAPONS, WIDS } from './weapons.js?v=35';
 import { TRACKS } from './track.js?v=35';
 import { SPECIAL_KNAPP } from './vtypes.js?v=35';
+import { t, fmtDec } from './i18n.js?v=35';
 // HUD: placering, varv/tid, meddelanden, resultat, minikarta.
 const $ = (id) => document.getElementById(id);
+const varv = (n) => (n === 1 ? t('1 varv') : t('{n} varv', { n }));
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(2).padStart(5, '0'); };
 
 export class HUD {
@@ -15,7 +17,12 @@ export class HUD {
       boost: $('draft'), bonus: $('bonus'), saves: $('saves'), mates: $('mates'), flipm: $('flipm'), flipbar: $('flipbar'), fliptxt: $('fliptxt'),
       lobby: $('lobby'), ltrack: $('ltrack'), lroom: $('lroom'), lshare: $('lshare'), lplayers: $('lplayers'), ltimer: $('ltimer'), lready: $('lready'), lstart: $('lstart'),
     };
+    // kartan ritas i skärmens egen upplösning (Retina/iPhone 3×) men räknas i 220×130
+    this.mapK = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    this.mapW = this.el.map.width; this.mapH = this.el.map.height;
+    this.el.map.width = Math.round(this.mapW * this.mapK); this.el.map.height = Math.round(this.mapH * this.mapK);
     this.mapCtx = this.el.map.getContext('2d');
+    this.mapCtx.scale(this.mapK, this.mapK);
     this.flashT = 0;
   }
   show(on) { this.el.hud.classList.toggle('hidden', !on); }
@@ -23,14 +30,14 @@ export class HUD {
   toast(msg, kind = '') {
     const d = document.createElement('div');
     d.className = 'toast ' + kind;
-    d.textContent = msg;
+    d.textContent = t(msg);   // sträng eller { k, p } från nätet – översätts här, hos mottagaren
     this.el.toasts.prepend(d);
     while (this.el.toasts.children.length > 4) this.el.toasts.lastChild.remove();
     setTimeout(() => d.classList.add('out'), 2600);
     setTimeout(() => d.remove(), 3200);
   }
   flash(msg) {
-    this.el.flash.textContent = msg;
+    this.el.flash.textContent = t(msg);
     this.el.flash.classList.remove('pop'); void this.el.flash.offsetWidth; this.el.flash.classList.add('pop');
     this.flashT = 1.4;
   }
@@ -51,12 +58,12 @@ export class HUD {
     const racing = r.phase === 'race' || r.phase === 'results';
     this.el.placeN.textContent = racing ? me.place : '–';
     this.el.placeOf.textContent = '/' + (r.phase === 'lobby' ? game.cars.filter(c => !c.hidden).length : game.cars.length);
-    const km = (x) => (x / 1000).toFixed(1).replace('.', ',');
+    const km = (x) => fmtDec(x / 1000);
     const laps = r.laps;
-    const lapTxt = laps > 1 ? `VARV ${Math.min(laps, Math.max(1, me.lap + 1))}/${laps}` : `${km(Math.max(0, me.prog))} / ${km(r.dist)} km`;
-    this.el.lap.textContent = racing ? (me.finished ? 'I MÅL' : lapTxt) : (r.phase === 'lobby' ? 'LOBBY' : r.phase === 'podium' ? 'PRISUTDELNING' : 'STARTGRID');
+    const lapTxt = laps > 1 ? t('VARV {a}/{b}', { a: Math.min(laps, Math.max(1, me.lap + 1)), b: laps }) : `${km(Math.max(0, me.prog))} / ${km(r.dist)} km`;
+    this.el.lap.textContent = racing ? (me.finished ? t('I MÅL') : lapTxt) : t(r.phase === 'lobby' ? 'LOBBY' : r.phase === 'podium' ? 'PRISUTDELNING' : 'STARTGRID');
     if (racing && laps > 1 && me.lap + 1 !== this.lastLap) {
-      if (this.lastLap && me.lap + 1 > this.lastLap && me.lap + 1 <= laps) this.flash(me.lap + 1 === laps ? 'SISTA VARVET!' : `VARV ${me.lap + 1}`);
+      if (this.lastLap && me.lap + 1 > this.lastLap && me.lap + 1 <= laps) this.flash(me.lap + 1 === laps ? 'SISTA VARVET!' : t('VARV {n}', { n: me.lap + 1 }));
       this.lastLap = me.lap + 1;
     }
     if (!racing) this.lastLap = 0;
@@ -66,12 +73,12 @@ export class HUD {
     this.el.boost.classList.toggle('on', !!me.drafting && r.phase === 'race');
     // fartbonus: ju längre bak, desto högre toppfart
     const bonus = r.phase === 'race' && !me.finished ? Math.round(me.veh.vmax * 3.6 - CONF.BASE_KMH) : 0;
-    const bt = bonus > 2 ? `+${bonus} km/h bakifrån` : (r.phase === 'race' && me.place === 1 ? 'LEDARE – långsammast' : '');
+    const bt = bonus > 2 ? t('+{n} km/h bakifrån', { n: bonus }) : (r.phase === 'race' && me.place === 1 ? t('LEDARE – långsammast') : '');
     if (this.el.bonus.textContent !== bt) this.el.bonus.textContent = bt;
     // räddningar (R) kvar
     if (this.el.saves) {
       const n = me.saves ?? CONF.SAVES;
-      const st = r.phase === 'race' ? `R-RÄDDNINGAR <b class="${n ? '' : 'none'}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, CONF.SAVES - n))}</b>` : '';
+      const st = r.phase === 'race' ? `${t('R-RÄDDNINGAR')} <b class="${n ? '' : 'none'}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, CONF.SAVES - n))}</b>` : '';
       if (this.savesKey !== st) { this.savesKey = st; this.el.saves.innerHTML = st; }
     }
     // R-mätaren: på taket alltid, efter luftfärd bara när man nyss försökt trycka R
@@ -84,9 +91,9 @@ export class HUD {
       if (show) {
         const k = upside ? Math.min(1, ft / CONF.FLIP_WAIT) : air ? 0 : 1 - (me.lockT || 0) / CONF.AIR_LOCK;
         this.el.flipbar.style.width = (k * 100).toFixed(0) + '%';
-        const head = upside ? 'PÅ TAKET' : air ? 'I LUFTEN' : 'R LÅST EFTER HOPPET';
+        const head = t(upside ? 'PÅ TAKET' : air ? 'I LUFTEN' : 'R LÅST EFTER HOPPET');
         const headEl = this.el.flipm.firstElementChild; if (headEl && headEl.textContent !== head) headEl.textContent = head;
-        const txt = air ? 'I luften…' : k >= 1 ? 'Tryck R!' : 'Vänta…';
+        const txt = t(air ? 'I luften…' : k >= 1 ? 'Tryck R!' : 'Vänta…');
         if (this.el.fliptxt.textContent !== txt) { this.el.fliptxt.textContent = txt; this.el.fliptxt.classList.toggle('go', k >= 1); }
       }
     }
@@ -94,7 +101,7 @@ export class HUD {
     this.updateWeapon(game);
     // E-knappen: traktorns skopa och specialförmågorna (pekskärm: knapp, dator: mätare över vapnet)
     const tk = this.tk ||= document.getElementById('tk'), sp = this.sp ||= document.getElementById('spslot');
-    const lab = SPECIAL_KNAPP[me.veh.T?.id || me.spec?.kind || 'stock'] || '', tank = me.veh.T?.special ? Math.round((me.veh.tank ?? 1) * 100) : -1;
+    const lab = t(SPECIAL_KNAPP[me.veh.T?.id || me.spec?.kind || 'stock'] || ''), tank = me.veh.T?.special ? Math.round((me.veh.tank ?? 1) * 100) : -1;
     const sk = lab + tank;
     if (sk !== this.spKey) {
       this.spKey = sk;
@@ -130,7 +137,7 @@ export class HUD {
     let key = 'none', ic = '', nm = '';
     // (tål konstiga värden: simuleringsverktygen kör utan klocka, en gäst kan få en kod från en annan version)
     if (code === -1) { const n = WIDS.length, id = WIDS[((Math.floor((game.time || 0) * 14) % n) + n) % n]; ic = WEAPONS[id].ikon; nm = '…'; key = 'roll' + id; }
-    else if (code > 0 && WEAPONS[WIDS[code - 1]]) { const W = WEAPONS[WIDS[code - 1]]; ic = W.ikon; nm = W.namn + (ammo > 1 ? ' ×' + ammo : ''); key = ic + nm; }
+    else if (code > 0 && WEAPONS[WIDS[code - 1]]) { const W = WEAPONS[WIDS[code - 1]]; ic = W.ikon; nm = t(W.namn) + (ammo > 1 ? ' ×' + ammo : ''); key = ic + nm; }
     if (key === this.wKey) return;
     this.wKey = key;
     el.classList.toggle('hidden', code === 0); el.classList.toggle('roll', code === -1);
@@ -152,32 +159,32 @@ export class HUD {
     const key = JSON.stringify(players) + isHost + JSON.stringify(gp);
     if (key !== this.lobbyKey) {
       this.lobbyKey = key;
-      this.el.lroom.textContent = info.pub ? 'ÖPPET RACE' : (gp ? '🏆 GRAND PRIX · RUM ' : 'RUM ') + info.room;
+      this.el.lroom.textContent = info.pub ? t('ÖPPET RACE') : t(gp ? '🏆 GRAND PRIX · RUM {rum}' : 'RUM {rum}', { rum: info.room });
       // Grand Prix: värden väljer hur många banor (de slumpas när man startar)
       // eget rum: värden väljer vanligt race eller Grand Prix
       const mode = info.pub ? '' : `<div class="lmode"><button data-gpmode="0" class="${gp ? '' : 'on'}" ${isHost ? '' : 'disabled'}>🏁 RACE</button><button data-gpmode="1" class="${gp ? 'on' : ''}" ${isHost ? '' : 'disabled'}>🏆 GRAND PRIX</button></div>`;
       this.el.ltrack.innerHTML = mode + (gp
-        ? `<div class="gpn">Antal banor (slumpad ordning)</div><div class="gprow">` + [[3, '3'], [5, '5'], [8, '8'], [0, 'ALLA ' + TRACKS.length]].map(([n, t]) =>
-          `<button data-gpn="${n}" class="${gp.count === n ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${t}</button>`).join('')
-          + `</div><div class="gpn">Varv per bana</div><div class="gprow">` + [2, 3, 4, 5, 6].map(n =>
+        ? `<div class="gpn">${t('Antal banor (slumpad ordning)')}</div><div class="gprow">` + [[3, '3'], [5, '5'], [8, '8'], [0, t('ALLA {n}', { n: TRACKS.length })]].map(([n, txt]) =>
+          `<button data-gpn="${n}" class="${gp.count === n ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${txt}</button>`).join('')
+          + `</div><div class="gpn">${t('Varv per bana')}</div><div class="gprow">` + [2, 3, 4, 5, 6].map(n =>
           `<button data-gpl="${n}" class="${(gp.laps || 2) === n ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${n}</button>`).join('') + '</div>'
         : this.trackButtons(info.track, isHost, info.laps));
-      this.el.lstart.textContent = gp ? 'STARTA GRAND PRIX' : 'STARTA RACE';
-      this.el.lshare.textContent = info.pub ? 'Alla som trycker SPELA hamnar här' : `Kompisarna trycker GÅ MED I RUM och skriver ${info.room}`;
+      this.el.lstart.textContent = t(gp ? 'STARTA GRAND PRIX' : 'STARTA RACE');
+      this.el.lshare.textContent = info.pub ? t('Alla som trycker SPELA hamnar här') : t('Kompisarna trycker GÅ MED I RUM och skriver {rum}', { rum: info.room });
       this.el.lplayers.innerHTML = players.map(p => `<div class="lp${p.ready ? ' ready' : ''}${p.id === myId ? ' me' : ''}">
         <span class="chip" style="background:linear-gradient(135deg,${esc(p.c1)} 55%,${esc(p.c2)} 55%)">${esc(String(p.nr ?? ""))}</span>
-        <span class="nm">${esc(p.name)}${p.host ? ' <span class="host">värd</span>' : ''}<span class="gear">${(p.gear || []).map(g => GEAR[g]?.ikon || '').join('')}</span></span>
-        <span class="rd">${p.ready ? 'REDO ✓' : 'väntar…'}</span></div>`).join('');
+        <span class="nm">${esc(p.name)}${p.host ? ` <span class="host">${t('värd')}</span>` : ''}<span class="gear">${(p.gear || []).map(g => GEAR[g]?.ikon || '').join('')}</span></span>
+        <span class="rd">${t(p.ready ? 'REDO ✓' : 'väntar…')}</span></div>`).join('');
       this.el.lready.classList.toggle('on', !!mine?.ready);
-      this.el.lready.textContent = mine?.ready ? 'REDO ✓' : 'REDO';
+      this.el.lready.textContent = t(mine?.ready ? 'REDO ✓' : 'REDO');
       this.el.lstart.classList.toggle('hidden', !isHost);
     }
     const n = players.length;
     let tt;
-    if (info.readyT != null) tt = `Alla är redo — start om ${Math.max(1, Math.ceil(info.readyT))}`;
-    else if (info.pub && info.t > 0) tt = `Startar av sig själv om ${Math.ceil(info.t)} s`;
-    else if (isHost) tt = n > 1 ? (gp ? 'Tryck STARTA GRAND PRIX när alla är här' : 'Tryck STARTA RACE när alla är här') : 'Väntar på kompisar… eller starta direkt';
-    else tt = 'Väntar på att värden startar…';
+    if (info.readyT != null) tt = t('Alla är redo — start om {s}', { s: Math.max(1, Math.ceil(info.readyT)) });
+    else if (info.pub && info.t > 0) tt = t('Startar av sig själv om {s} s', { s: Math.ceil(info.t) });
+    else if (isHost) tt = t(n > 1 ? (gp ? 'Tryck STARTA GRAND PRIX när alla är här' : 'Tryck STARTA RACE när alla är här') : 'Väntar på kompisar… eller starta direkt');
+    else tt = t('Väntar på att värden startar…');
     if (this.el.ltimer.textContent !== tt) this.el.ltimer.textContent = tt;
   }
 
@@ -189,10 +196,10 @@ export class HUD {
     let html = '';
     if (racing && humans.length > 1) {
       const rows = humans.slice().sort((a, b) => (a.place || 99) - (b.place || 99)).map(c => {
-        const gap = c === me ? '' : (() => { const d = Math.round((c.prog || 0) - (me.prog || 0)); const km = Math.abs(d) >= 1000 ? (Math.abs(d) / 1000).toFixed(1).replace('.', ',') + ' km' : Math.abs(d) + ' m'; return (d >= 0 ? '+' : '−') + km; })();
-        return `<div class="m${c === me ? ' me' : ''}"><span class="chip" style="background:${esc(c.spec?.colors?.[0] || '#888')}"></span><span>${esc(c.name)}</span><span class="g">${c.finished ? 'I MÅL' : gap}</span><span class="p">${c.place || '–'}</span></div>`;
+        const gap = c === me ? '' : (() => { const d = Math.round((c.prog || 0) - (me.prog || 0)); const km = Math.abs(d) >= 1000 ? fmtDec(Math.abs(d) / 1000) + ' km' : Math.abs(d) + ' m'; return (d >= 0 ? '+' : '−') + km; })();
+        return `<div class="m${c === me ? ' me' : ''}"><span class="chip" style="background:${esc(c.spec?.colors?.[0] || '#888')}"></span><span>${esc(c.name)}</span><span class="g">${c.finished ? t('I MÅL') : gap}</span><span class="p">${c.place || '–'}</span></div>`;
       }).join('');
-      html = `<div class="mh">KOMPISAR</div>${rows}`;
+      html = `<div class="mh">${t('KOMPISAR')}</div>${rows}`;
     }
     if (this.matesKey !== html) { this.matesKey = html; this.el.mates.innerHTML = html; }
   }
@@ -200,19 +207,21 @@ export class HUD {
   // banval: värden får knappar, gästerna ser vilken bana det blir
   trackButtons(cur, canPick, laps) {
     const list = this.tracks || [];
-    if (!canPick) { const t = list.find(x => x.id === cur); return t ? `<span class="tcur">BANA: <b>${esc(t.namn)}</b> · ${laps} varv</span>` : ''; }
-    return list.map(t => `<button class="tbt${t.id === cur ? ' on' : ''}" data-track="${t.id}" title="${esc(t.besk)}">${esc(t.namn)}<i>${t.laps || 1} varv</i></button>`).join('');
+    if (!canPick) { const tr = list.find(x => x.id === cur); return tr ? `<span class="tcur">${t('BANA:')} <b>${esc(t(tr.namn))}</b> · ${varv(laps)}</span>` : ''; }
+    return list.map(tr => { const [ik, fg] = BANSTIL[tr.id] || ['🏁', '#57b5ff'];
+      return `<button class="tbt${tr.id === cur ? ' on' : ''}" data-track="${tr.id}" title="${esc(t(tr.besk))}" style="--tc:${fg}"><span class="te">${ik}</span><b>${esc(t(tr.namn))}</b><i>${varv(tr.laps || 1)}</i></button>`; }).join('');
   }
 
   drawMap(game) {
-    const c = this.mapCtx, T = game.track, cv = this.el.map;
-    const W = cv.width, H = cv.height;
+    const c = this.mapCtx, T = game.track, k = this.mapK;
+    const W = this.mapW, H = this.mapH;
     if (!this.mapBase) {
       const b = T.bounds, pad = 14;
       const sc = Math.min((W - pad * 2) / (b.maxX - b.minX), (H - pad * 2) / (b.maxZ - b.minZ));
       this.mapTf = (x, z) => [pad + (x - b.minX) * sc + ((W - pad * 2) - (b.maxX - b.minX) * sc) / 2, pad + (z - b.minZ) * sc + ((H - pad * 2) - (b.maxZ - b.minZ) * sc) / 2];
-      const off = document.createElement('canvas'); off.width = W; off.height = H;
+      const off = document.createElement('canvas'); off.width = Math.round(W * k); off.height = Math.round(H * k);
       const o = off.getContext('2d');
+      o.scale(k, k);
       o.strokeStyle = 'rgba(255,255,255,0.9)'; o.lineWidth = 5; o.lineJoin = 'round';
       o.beginPath();
       for (let i = 0; i <= T.N; i += 4) { const [x, y] = this.mapTf(T.px[i % T.N], T.pz[i % T.N]); i ? o.lineTo(x, y) : o.moveTo(x, y); }
@@ -222,7 +231,7 @@ export class HUD {
       this.mapBase = off;
     }
     c.clearRect(0, 0, W, H);
-    c.drawImage(this.mapBase, 0, 0);
+    c.drawImage(this.mapBase, 0, 0, W, H);
     for (const car of game.cars) {
       if (car.hidden) continue;
       const [x, y] = this.mapTf(car.veh.pos.x, car.veh.pos.z);
@@ -236,18 +245,25 @@ export class HUD {
     this.lastRes = results;
     const gp = game?.gp;
     const inGP = gp?.on && gp.order?.length && gp.stage !== 'lobby';
-    const rows = results.slice(0, inGP ? 10 : 20).map(r => `<tr class="${r.isPlayer ? 'me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.time != null ? fmt(r.time) : '—'}</td><td>${r.kos ? '💥'.repeat(Math.min(5, r.kos)) : ''}</td></tr>`).join('');
-    let html = `<h2>RESULTAT${inGP ? ' — ' + esc(game.track.namn) : ''}</h2><table><tr><th>#</th><th>Förare</th><th>Tid</th><th>Utslagna</th></tr>${rows}</table>`;
+    const rows = results.slice(0, inGP ? 10 : 20).map(r => `<tr class="${r.place <= 3 ? 'p' + r.place : ''}${r.isPlayer ? ' me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.time != null ? fmt(r.time) : '—'}</td><td>${r.kos ? '💥'.repeat(Math.min(5, r.kos)) : ''}</td></tr>`).join('');
+    let html = `<h2>${t('RESULTAT')}${inGP ? ' — ' + esc(t(game.track.namn)) : ''}</h2>${this.payout || ''}<table class="restab"><tr><th>#</th><th>${t('Förare')}</th><th>${t('Tid')}</th><th>${t('Utslagna')}</th></tr>${rows}</table>`;
     // Grand Prix-tabellen under racets resultat
     if (inGP) {
       const medal = ['🥇', '🥈', '🥉'];
-      const t = (gp.table || []).map((r, i) => `<tr class="${game.me && r.id === game.me.id ? 'me' : ''}"><td class="pl">${medal[i] || i + 1}</td><td>${esc(r.name)}</td><td><b>${r.pts}</b> p</td><td>${r.last ? '+' + r.last : ''}</td></tr>`).join('');
+      const tab = (gp.table || []).map((r, i) => `<tr class="${game.me && r.id === game.me.id ? 'me' : ''}"><td class="pl">${medal[i] || i + 1}</td><td>${esc(r.name)}</td><td><b>${r.pts}</b> p</td><td>${r.last ? '+' + r.last : ''}</td></tr>`).join('');
       const next = gp.order[gp.idx + 1];
-      const nx = next ? `Nästa: ${esc((TRACKS.find(x => x.id === next) || {}).namn || next)}` : '🏆 Sista banan klar — prisutdelning!';
-      html += `<div class="gpt"><h3>GRAND PRIX · efter bana ${gp.idx + 1} av ${gp.order.length}</h3><table>${t}</table><div class="nx">${nx}</div></div>`;
+      const nx = next ? t('Nästa: {n}', { n: esc(t((TRACKS.find(x => x.id === next) || {}).namn || next)) }) : t('🏆 Sista banan klar — prisutdelning!');
+      html += `<div class="gpt"><h3>${t('GRAND PRIX · efter bana {a} av {b}', { a: gp.idx + 1, b: gp.order.length })}</h3><table>${tab}</table><div class="nx">${nx}</div></div>`;
     }
     this.el.results.innerHTML = html;
     this.el.results.classList.remove('hidden');
+    this.tavla();
+  }
+  // resultat/prisutdelning syns → toasts göms (klass i stället för #hud:has(…): :has på #hud räknade om
+  // stilen för hela HUD:en vid varje textändring – halverade bildtakten med två spelare på samma dator)
+  tavla() {
+    const fin = this.gpF ||= document.getElementById('gpfinal');
+    this.el.hud.classList.toggle('tavla', !this.el.results.classList.contains('hidden') || (!!fin && !fin.classList.contains('hidden')));
   }
   // Grand Prix-läget ändrades (poäng kom efter resultatet): rita om
   gpChanged(game) {
@@ -259,7 +275,7 @@ export class HUD {
     const fin = this.gpF ||= document.getElementById('gpfinal'), badge = this.gpB ||= document.getElementById('gpb');
     const gp = game.gp, ph = game.race.phase;
     if (badge) {
-      const txt = gp?.on && gp.order?.length && (ph === 'grid' || ph === 'count' || ph === 'race') ? `🏆 GRAND PRIX · BANA ${gp.idx + 1}/${gp.order.length}` : '';
+      const txt = gp?.on && gp.order?.length && (ph === 'grid' || ph === 'count' || ph === 'race') ? t('🏆 GRAND PRIX · BANA {a}/{b}', { a: gp.idx + 1, b: gp.order.length }) : '';
       if (badge.textContent !== txt) { badge.textContent = txt; badge.classList.toggle('hidden', !txt); }
     }
     if (!fin) return;
@@ -269,15 +285,30 @@ export class HUD {
     if (key === this.finKey) return;
     this.finKey = key;
     fin.classList.toggle('hidden', !show);
+    this.tavla();
     if (!show) return;
     const medal = ['🥇', '🥈', '🥉'], T = gp.table;
-    const pod = [1, 0, 2].filter(i => T[i]).map(i => `<div>${medal[i]} ${esc(T[i].name)}<span>${T[i].pts} poäng · ${T[i].wins} segrar</span></div>`).join('');
+    const pod = [1, 0, 2].filter(i => T[i]).map(i => `<div>${medal[i]} ${esc(T[i].name)}<span>${t('{p} poäng · {w} segrar', { p: T[i].pts, w: T[i].wins })}</span></div>`).join('');
     const rest = T.slice(3).map((r, i) => `${i + 4}. ${esc(r.name)} ${r.pts} p`).join(' · ');
-    fin.innerHTML = `<h2>🏆 ${esc(T[0].name)} VANN GRAND PRIX!</h2><div class="pod">${pod}</div>${rest ? `<div class="rest">${rest}</div>` : ''}`;
+    fin.innerHTML = `<h2>${t('🏆 {n} VANN GRAND PRIX!', { n: esc(T[0].name) })}</h2><div class="pod">${pod}</div>${rest ? `<div class="rest">${rest}</div>` : ''}`;
   }
 
   hideResultsGP() { this.lastRes = null; }
-  hideResults() { this.el.results.classList.add('hidden'); this.lastRes = null; }
+  hideResults() { this.el.results.classList.add('hidden'); this.lastRes = null; this.payout = ''; this.tavla(); }
+  // utbetalningen efter racet (js/appui.js efterRace): överst i resultatet, under rubriken
+  setPayout(html) {
+    this.payout = html;
+    const r = this.el.results;
+    if (r.classList.contains('hidden')) return;
+    r.querySelector('.payout')?.remove();
+    r.querySelector('h2')?.insertAdjacentHTML('afterend', html);
+  }
 }
 
+// banvalet: ikon och temafärg per bana (kortens vänsterkant och ton)
+const BANSTIL = {
+  snoberget: ['🏔️', '#9fdcff'], hoppbacken: ['🎿', '#57b5ff'], vulkan: ['🌋', '#ff5a2a'], oken: ['🏜️', '#f2b54a'], stad: ['🌃', '#8f6bff'],
+  is: ['🧊', '#7fe9ff'], djungel: ['🌴', '#3fd46e'], mane: ['🌙', '#cfd3ee'], strand: ['🏖️', '#ffd84a'], host: ['🍂', '#ff8a2a'],
+  spoke: ['👻', '#9cff57'], godis: ['🍭', '#ff6ac1'], neon: ['🕹️', '#ff3df0'],
+};
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }

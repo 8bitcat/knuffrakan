@@ -17,9 +17,11 @@ import { TRACKS } from './track.js?v=35';
 import { SOUND_OPTS } from './sounds.js?v=35';
 import { newGP } from './gp.js?v=35';
 import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=35';
-import { MOBILE, TOUCH } from './mobile.js?v=35';
+import { MOBILE, TOUCH, Q } from './mobile.js?v=35';
 import { startaAppuppdatering } from './appuppdatering.js?v=35';
 import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=35';
+import { t, LANG, bytSprak } from './i18n.js?v=35';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
+import { startaSkroll } from './skroll.js?v=35';
 
 const PUBLIC = 'PUBLIK';
 
@@ -34,10 +36,11 @@ const bind = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
 // js/appuppdatering.js det nya paketet (window.__knuffAppUpdate), och spelaren ombeds starta om appen.
 const IS_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 function appUpdateNotice() {
-  const say = (t) => {
+  const say = (txt) => {
     const g = window.__game, el = document.getElementById('loadtxt'), b = document.getElementById('updbtn');
-    if (g?.hud) g.hud.toast(t, 'bad'); else if (el) el.textContent = t;
-    if (b) { b.textContent = '🔄 ' + t.toUpperCase(); b.classList.remove('hidden'); }
+    txt = t(txt);
+    if (g?.hud) g.hud.toast(txt, 'bad'); else if (el) el.textContent = txt;
+    if (b) { b.textContent = '🔄 ' + txt.toUpperCase(); b.classList.remove('hidden'); }
   };
   say('Ny version laddas ner – starta om appen');
   Promise.resolve(window.__knuffAppUpdate?.()).then((klar) => { if (klar) say('Ny version klar – starta om appen'); }).catch(() => {});
@@ -75,7 +78,7 @@ function reloadFresh() {
   return true;
 }
 const params = new URLSearchParams(location.search);
-const loadTxt = (t) => { $('loadtxt').textContent = t; };
+const loadTxt = (txt) => { $('loadtxt').textContent = t(txt); };
 
 function loadSpec() {
   try { const s = JSON.parse(localStorage.getItem('knuff_spec') || 'null'); if (s && s.colors) return s; } catch { /* trasig */ }
@@ -86,8 +89,12 @@ function loadSpec() {
 function saveSpec(s) { try { localStorage.setItem('knuff_spec', JSON.stringify(s)); } catch { /* privat läge */ } }
 
 async function boot() {
+  startaSkroll();           // «Dra för mer ▼» i paneler som går att skrolla (js/skroll.js)
   startaAppuppdatering();   // iPhone-appen: notifyAppReady inom 15 s + leta nytt spelpaket (gör inget på webben)
   $('ver').textContent = 'v' + VERSION;
+  // språkknappen SV/EN: det valda språket lyser, ett tryck byter och laddar om sidan (js/i18n.js)
+  for (const s of document.querySelectorAll('#langbtn [data-l]')) s.classList.toggle('on', s.dataset.l === LANG);
+  bind('langbtn', 'onclick', () => bytSprak());
   // logga i menyn
   const lc = logoCanvas(900, 264);
   $('menulogo').replaceChildren(lc);
@@ -98,7 +105,7 @@ async function boot() {
       new Promise(r => setTimeout(r, 4000)),
     ]);
   } catch { /* kör vidare */ }
-  $('menulogo').replaceChildren(logoCanvas(900, 264));
+  $('menulogo').replaceChildren(logoCanvas(900, 264, 1.7));   // ×1,7: skarp på Retina/iPhone
   loadTxt('Startar fysiken…');
   const RAPIER = (await import('@dimforge/rapier3d-compat')).default;
   await RAPIER.init();
@@ -148,10 +155,10 @@ async function boot() {
   };
   const tractorTip = () => {
     const T = VTYPES[spec.kind || 'stock'], tip = spec.kind === 'traktor' ? '🚜 Håll E (eller SKOPA) för att lyfta skopan — kör upp bakom någon och lyft!' : SPECIALS[T?.special]?.tips;
-    if (tip) hud.toast(tip, 'good');
+    if (tip) hud.toast(tip, 'good');   // (hud.toast översätter)
   };
   const readName = () => {
-    name = ($('namein').value || '').trim().slice(0, 16) || 'Spelare';
+    name = ($('namein').value || '').trim().slice(0, 16) || t('Spelare');
     try { localStorage.setItem('knuff_namn', name); } catch { /* ok */ }
     spec.driver = name;
     // titel efter hur många race man vunnit/kört
@@ -175,17 +182,17 @@ async function boot() {
     if (busy) return;
     busy = true;
     readName(); audio.start();
-    $('netstatus').textContent = 'Ansluter…';
+    $('netstatus').textContent = t('Ansluter…');
     let res = null;
-    try { res = await connectRoom(room, (s) => { $('netstatus').textContent = s; }); } catch (e) { console.warn(e); }
+    try { res = await connectRoom(room, (s) => { $('netstatus').textContent = t(s); }); } catch (e) { console.warn(e); }
     busy = false;
-    $('netstatus').textContent = res?.via === 'relay' ? 'Ansluten via relä' : '';
+    $('netstatus').textContent = res?.via === 'relay' ? t('Ansluten via relä') : '';
     game.via = res?.via || null;
-    const viaTxt = res?.via === 'relay' ? ' (via relä)' : '';
+    const viaTxt = res?.via === 'relay' ? t(' (via relä)') : '';
     if (!res?.role) {
-      const why = res?.fail === 'blocked' ? 'Rummet finns, men nätverket här stoppar anslutningen till den andra spelaren (vanligt på skolans wifi) — prova en mobils surfzon. Du kör med bottar så länge.'
+      const why = t(res?.fail === 'blocked' ? 'Rummet finns, men nätverket här stoppar anslutningen till den andra spelaren (vanligt på skolans wifi) — prova en mobils surfzon. Du kör med bottar så länge.'
         : res?.fail === 'noserver' ? 'Kommer inte åt spelservern — nätverket blockerar den. Du kör med bottar så länge.'
-        : 'Kunde inte ansluta — du kör med bottar.';
+        : 'Kunde inte ansluta — du kör med bottar.');
       hud.toast(why, 'bad'); $('netstatus').textContent = why;
       startLocal(); return;
     }
@@ -195,14 +202,14 @@ async function boot() {
       if (opts.gp) game.gp = newGP();
       // en gäst med nyare version: uppdatera (inte mitt i ett race) — gästen går med igen efteråt
       game.onNewerGuest = () => {
-        if (game.race.phase === 'race') { const b = $('updbtn'); if (b) { b.textContent = '🔄 EN KOMPIS HAR EN NYARE VERSION — TRYCK FÖR ATT UPPDATERA'; b.classList.remove('hidden'); } return; }
+        if (game.race.phase === 'race') { const b = $('updbtn'); if (b) { b.textContent = t('🔄 EN KOMPIS HAR EN NYARE VERSION — TRYCK FÖR ATT UPPDATERA'); b.classList.remove('hidden'); } return; }
         hud.toast('En kompis har en nyare version — uppdaterar…', 'bad');
         try { sessionStorage.setItem('knuff_auto', room); if (opts.gp) sessionStorage.setItem('knuff_autogp', '1'); } catch { /* ok */ }
         setTimeout(() => { if (!reloadFresh()) hud.toast('Kunde inte uppdatera — ladda om sidan om en minut', 'bad'); }, 900);
       };
       game.setTrack(trackChoice);
       startLocal();
-      hud.toast((room === PUBLIC ? 'Du är först här — andra kan gå med i lobbyn' : `Rum ${room} är skapat — kompisarna trycker GÅ MED I RUM och skriver ${room}`) + viaTxt, 'good');
+      hud.toast((room === PUBLIC ? t('Du är först här — andra kan gå med i lobbyn') : t('Rum {rum} är skapat — kompisarna trycker GÅ MED I RUM och skriver {rum}', { rum: room })) + viaTxt, 'good');
     } else {
       game.becomeClient();
       game.room = room; game.isPublic = room === PUBLIC;
@@ -221,7 +228,7 @@ async function boot() {
         setTimeout(() => location.reload(), 1500);
       };
       enterGame();
-      hud.toast((room === PUBLIC ? 'Du gick med i ett öppet race!' : `Du är med i rum ${room}!`) + viaTxt, 'good');
+      hud.toast((room === PUBLIC ? t('Du gick med i ett öppet race!') : t('Du är med i rum {rum}!', { rum: room })) + viaTxt, 'good');
     }
   };
   bind('play', 'onclick', () => startOnline(PUBLIC));
@@ -231,21 +238,21 @@ async function boot() {
   const cleanCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const openRoom = () => {
     $('roompop').classList.remove('hidden'); $('menu').classList.add('dim');
-    $('roomhint').textContent = '3–6 tecken · bara A–Z och 0–9'; $('roomhint').classList.remove('bad');
+    $('roomhint').textContent = t('3–6 tecken · bara A–Z och 0–9'); $('roomhint').classList.remove('bad');
     $('roomin').focus(); setTimeout(() => $('roomin').focus(), 50);   // direkt — annars försvann första bokstaven
   };
   const closeRoom = () => { $('roompop').classList.add('hidden'); $('menu').classList.remove('dim'); };
   const goRoom = () => {
     const code = cleanCode($('roomin').value);
-    if (code.length < 3) { $('roomhint').textContent = 'Koden behöver minst 3 tecken (A–Z, 0–9)'; $('roomhint').classList.add('bad'); $('roomin').focus(); return; }
+    if (code.length < 3) { $('roomhint').textContent = t('Koden behöver minst 3 tecken (A–Z, 0–9)'); $('roomhint').classList.add('bad'); $('roomin').focus(); return; }
     try { localStorage.setItem('knuff_rum', code); } catch { /* ok */ }
     closeRoom();
     startOnline(code);
   };
   $('roomin').addEventListener('input', () => {
     const el = $('roomin'), v = cleanCode(el.value);
-    if (el.value !== v) { el.value = v; $('roomhint').textContent = 'Bara A–Z och 0–9 går att använda'; $('roomhint').classList.add('bad'); }
-    else { $('roomhint').textContent = '3–6 tecken · bara A–Z och 0–9'; $('roomhint').classList.remove('bad'); }
+    if (el.value !== v) { el.value = v; $('roomhint').textContent = t('Bara A–Z och 0–9 går att använda'); $('roomhint').classList.add('bad'); }
+    else { $('roomhint').textContent = t('3–6 tecken · bara A–Z och 0–9'); $('roomhint').classList.remove('bad'); }
   });
   $('roomin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goRoom(); } if (e.key === 'Escape') closeRoom(); e.stopPropagation(); });
   try { $('roomin').value = cleanCode(localStorage.getItem('knuff_rum') || ''); } catch { /* ok */ }
@@ -269,33 +276,33 @@ async function boot() {
   };
   // tillbehör: en sak per plats inom budgeten
   let gtab = 'look';
-  const setTab = (t) => {
-    gtab = t;
-    $('glook').classList.toggle('hidden', t !== 'look');
-    $('ggear').classList.toggle('hidden', t !== 'gear');
-    for (const b of document.querySelectorAll('.gtabs button')) b.classList.toggle('on', b.dataset.tab === t);
-    $('grand').textContent = t === 'gear' ? '🎲 Slumpa grejer' : '🎲 Slumpa';
-    if (t === 'gear') renderGear();
+  const setTab = (tab) => {
+    gtab = tab;
+    $('glook').classList.toggle('hidden', tab !== 'look');
+    $('ggear').classList.toggle('hidden', tab !== 'gear');
+    for (const b of document.querySelectorAll('.gtabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+    $('grand').textContent = t(tab === 'gear' ? '🎲 Slumpa grejer' : '🎲 Slumpa');
+    if (tab === 'gear') renderGear();
   };
   const renderGear = () => {
     const mine = cleanGear(spec.gear, spec.kind), used = gearCost(mine, spec.kind);
     $('gbudbar').style.width = (used / BUDGET * 100).toFixed(0) + '%';
-    $('gbudtxt').textContent = `${BUDGET - used} kr kvar`;
+    $('gbudtxt').textContent = t('{n} kr kvar', { n: BUDGET - used });
     $('gslots').innerHTML = SLOTS.map(sl => {
       const cur = mine.find(x => GEAR[x].slot === sl.id);
-      if (blockedSlot(spec.kind, sl.id)) return `<div class="gslot"><label>${sl.namn}</label><div class="gfull">${spec.kind === 'plan' ? '🌀 Propellern sitter redan här — den skär i allt framför planet' : '🚜 Frontlastaren sitter redan här — den knuffar undan allt framför traktorn'}</div></div>`;
+      if (blockedSlot(spec.kind, sl.id)) return `<div class="gslot"><label>${t(sl.namn)}</label><div class="gfull">${t(spec.kind === 'plan' ? '🌀 Propellern sitter redan här — den skär i allt framför planet' : '🚜 Frontlastaren sitter redan här — den knuffar undan allt framför traktorn')}</div></div>`;
       const btns = GEAR_IDS.filter(id => GEAR[id].slot === sl.id).map(id => {
         const it = GEAR[id], on = mine.includes(id), afford = on || used - (cur ? GEAR[cur].pris : 0) + it.pris <= BUDGET;
-        return `<button data-gear="${id}" class="${on ? 'on' : ''}${afford ? '' : ' poor'}"><span class="gi">${it.ikon}</span>${it.namn}<em>${it.pris} kr</em></button>`;
+        return `<button data-gear="${id}" class="${on ? 'on' : ''}${afford ? '' : ' poor'}"><span class="gi">${it.ikon}</span>${t(it.namn)}<em>${t('{n} kr', { n: it.pris })}</em></button>`;
       }).join('');
-      return `<div class="gslot"><label>${sl.namn}</label><div class="opts">${btns}</div></div>`;
+      return `<div class="gslot"><label>${t(sl.namn)}</label><div class="opts">${btns}</div></div>`;
     }).join('');
   };
   const buildGarage = () => {
     const g = $('garage');
     const pal = PALETTES.map((p, i) => `<button class="sw" data-p="${i}" style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></button>`).join('');
     g.querySelector('#gpal').innerHTML = pal;
-    g.querySelector('#gpat').innerHTML = PATTERNS.map(p => `<button data-pat="${p}">${({ split: 'Delad', swoosh: 'Svep', stripes: 'Ränder', fade: 'Tona', flames: 'Flammor', shards: 'Skärvor', tech: 'Linjer', halves: 'Halvor' })[p]}</button>`).join('');
+    g.querySelector('#gpat').innerHTML = PATTERNS.map(p => `<button data-pat="${p}">${t(({ split: 'Delad', swoosh: 'Svep', stripes: 'Ränder', fade: 'Tona', flames: 'Flammor', shards: 'Skärvor', tech: 'Linjer', halves: 'Halvor' })[p])}</button>`).join('');
     const ritaKinds = () => { g.querySelector('#gkind').innerHTML = KINDS.map(kindKnapp).join(''); };
     ritaKinds();
     g.querySelector('#gshape').innerHTML = SHAPES.map((s, i) => `<button data-sh="${i}">${s.namn}</button>`).join('');
@@ -311,7 +318,7 @@ async function boot() {
         // skolbussen är gul från början (färgen går att byta)
         if (spec.kind === 'bus' && !spec.busColored) { spec.colors = ['#ffc21a', '#16161a', '#ffffff']; }
         if (spec.kind === 'brandbil' && !spec.fireColored) { spec.colors = ['#d8141c', '#ffd21f', '#ffffff']; }   // brandbilen är röd från början
-        if (VTYPES[spec.kind]?.besk) $('gdesc').textContent = `${VTYPES[spec.kind].namn}: ${VTYPES[spec.kind].besk}`;
+        if (VTYPES[spec.kind]?.besk) $('gdesc').textContent = `${t(VTYPES[spec.kind].namn)}: ${t(VTYPES[spec.kind].besk)}`;
         if (agdKind(spec.kind) === spec.kind) garageKind = spec.kind;
         kindValt(spec.kind, () => { garageKind = spec.kind; ritaKinds(); saveSpec(spec); });   // låst: köpraden (förhandsvisningen går alltid)
       }
@@ -321,20 +328,28 @@ async function boot() {
       if (b.dataset.tab) { setTab(b.dataset.tab); return; }
       if (b.dataset.gear) {
         const id = b.dataset.gear, it = GEAR[id], before = cleanGear(spec.gear, spec.kind), next = toggleGear(before, id, spec.kind);
-        if (next.join() === before.join() && !before.includes(id)) { $('gdesc').textContent = `💸 ${it.namn} kostar ${it.pris} kr — du har inte råd. Ta bort något först!`; return; }
+        if (next.join() === before.join() && !before.includes(id)) { $('gdesc').textContent = t('💸 {namn} kostar {pris} kr — du har inte råd. Ta bort något först!', { namn: t(it.namn), pris: it.pris }); return; }
         spec.gear = next;
-        $('gdesc').textContent = next.includes(id) ? `${it.ikon} ${it.namn}: ${it.besk}` : `${it.namn} borttagen.`;
+        $('gdesc').textContent = next.includes(id) ? `${it.ikon} ${t(it.namn)}: ${t(it.besk)}` : t('{namn} borttagen.', { namn: t(it.namn) });
         renderGear();
       }
-      if (b.id === 'grand' && gtab === 'gear') { let r = []; while (!r.length) r = randomGear(Math.random, spec.kind); spec.gear = r; $('gdesc').textContent = r.map(id => GEAR[id].ikon + ' ' + GEAR[id].namn).join(' · '); renderGear(); }
+      if (b.id === 'grand' && gtab === 'gear') { let r = []; while (!r.length) r = randomGear(Math.random, spec.kind); spec.gear = r; $('gdesc').textContent = r.map(id => GEAR[id].ikon + ' ' + t(GEAR[id].namn)).join(' · '); renderGear(); }
       else if (b.id === 'grand') { const r = randomSpec(Math.floor(Math.random() * 1e6), ''); Object.assign(spec, { colors: r.colors, pattern: r.pattern, sponsor: r.sponsor, shape: r.shape }); syncInputs(); }
       if (b.id === 'gdone') { closeGarage(); return; }
-      saveSpec(spec); renderShowcase();
+      saveSpec(spec); renderShowcase(); markGarage();
     };
     bind('gnum', 'oninput', () => { const n = Math.max(0, Math.min(99, parseInt($('gnum').value, 10) || 0)); spec.number = n; saveSpec(spec); renderShowcase(); });
     bind('gspon', 'onchange', () => { spec.sponsor = $('gspon').value; saveSpec(spec); renderShowcase(); });
   };
   const syncInputs = () => { $('gnum').value = spec.number; $('gspon').value = spec.sponsor; };
+  // garaget: det valda fordonet, färgen, mönstret och karossen lyser (lime ram)
+  function markGarage() {
+    const g = $('garage');
+    for (const b of g.querySelectorAll('[data-kind]')) b.classList.toggle('on', b.dataset.kind === spec.kind);
+    for (const b of g.querySelectorAll('[data-pat]')) b.classList.toggle('on', b.dataset.pat === spec.pattern);
+    for (const b of g.querySelectorAll('[data-sh]')) b.classList.toggle('on', +b.dataset.sh === +spec.shape);
+    for (const b of g.querySelectorAll('[data-p]')) { const p = PALETTES[+b.dataset.p]; b.classList.toggle('on', !!p && spec.colors?.[0] === p[0] && (spec.colors[1] === p[1] || spec.colors[1] === p[2])); }
+  }
   let garageKind = 'stock';
   const openGarage = (tab = 'look') => {
     garageKind = agdKind(spec.kind);
@@ -344,10 +359,10 @@ async function boot() {
     $('menu').classList.add('dim');
     setTab(typeof tab === 'string' ? tab : 'look');
     syncInputs();
-    renderShowcase();
+    renderShowcase(); markGarage();
   };
   function closeGarage() {
-    if (agdKind(spec.kind) !== spec.kind) { hud.toast(`🔒 ${VTYPES[spec.kind].namn} är inte köpt än — du kör ${VTYPES[garageKind].namn}`, 'bad'); spec.kind = garageKind; saveSpec(spec); }
+    if (agdKind(spec.kind) !== spec.kind) { hud.toast(t('🔒 {a} är inte köpt än — du kör {b}', { a: t(VTYPES[spec.kind].namn), b: t(VTYPES[garageKind].namn) }), 'bad'); spec.kind = garageKind; saveSpec(spec); }
     $('garage').classList.add('hidden');
     $('menu').classList.remove('dim');
     if (inGame) $('menu').classList.add('hidden'); // tillbaka till spelet, inte startmenyn
@@ -403,14 +418,14 @@ async function boot() {
   bind('sb-cam', 'onclick', () => game.cam.toggle());
   // ---------- Ljudlabbet ----------
   const lab = { open: false, kind: 'stock', on: false, gas: false, auto: false, v: 25, scrW: false, scrC: false };
-  const KIND_NAMN = Object.fromEntries(KINDS.map(k => [k, k === 'stock' ? 'NASCAR' : VTYPES[k].namn]));
-  const optBtns = (cat, attr) => SOUND_OPTS[cat].map(o => `<button data-${attr}="${o.id}" class="${audio.choice[cat] === o.id ? 'on' : ''}">${o.namn}</button>`).join('');
+  const KIND_NAMN = Object.fromEntries(KINDS.map(k => [k, k === 'stock' ? 'NASCAR' : t(VTYPES[k].namn)]));
+  const optBtns = (cat, attr) => SOUND_OPTS[cat].map(o => `<button data-${attr}="${o.id}" class="${audio.choice[cat] === o.id ? 'on' : ''}">${t(o.namn)}</button>`).join('');
   const renderLab = () => {
     $('lkind').innerHTML = Object.keys(KIND_NAMN).map(k => `<button data-lk="${k}" class="${lab.kind === k ? 'on' : ''}">${KIND_NAMN[k]}</button>`).join('');
     $('lmotor').innerHTML = optBtns(lab.kind, 'lm');
     $('lscrape').innerHTML = optBtns('scrape', 'ls');
     $('lcrash').innerHTML = optBtns('crash', 'lc');
-    $('lplay').textContent = lab.on ? '■ STÄNG AV' : '▶ STARTA MOTORN';
+    $('lplay').textContent = t(lab.on ? '■ STÄNG AV' : '▶ STARTA MOTORN');
     $('lplay').classList.toggle('on', lab.on);
   };
   const openLab = async () => {
@@ -460,15 +475,15 @@ async function boot() {
   };
 
   // ---------- Musik: Knuffrakan-låten eller en egen fil (MIDI/MP3) ----------
-  const syncMusBtn = () => { $('sb-mus').textContent = music.choice === 'av' ? 'MUSIK AV' : 'MUSIK PÅ'; };
+  const syncMusBtn = () => { $('sb-mus').textContent = t(music.choice === 'av' ? 'MUSIK AV' : 'MUSIK PÅ'); };
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const renderMusic = async () => {
     for (const b of document.querySelectorAll('#mval button')) b.classList.toggle('on', b.dataset.mus === music.choice);
     const L = await music.getList();
     const spel = SPELETS.map((t, i) => `<div class="mrow${music.choice === 'spel' && i === music.sIdx % SPELETS.length ? ' on' : ''}"><button class="small" data-ms="${i}">▶</button><span>🎵 ${escH(t.name)}</span></div>`).join('');
     const egna = L.map((f, i) => `<div class="mrow${music.choice === 'egen' && i === music.idx % L.length ? ' on' : ''}"><button class="small" data-mi="${i}">▶</button><span>${f.midi ? '🎹' : '📁'} ${escH(f.name)}</span><button class="small" data-mx="${i}">✕</button></div>`).join('');
-    $('mlist').innerHTML = `<div class="mhd">Spelets låtar</div>${spel}${L.length ? '<div class="mhd">Egna låtar (bara här)</div>' + egna : ''}`;
-    $('mname').textContent = L.length ? `${L.length} egna ${L.length === 1 ? 'låt' : 'låtar'}` : 'egna låtar: MP3 eller MIDI';
+    $('mlist').innerHTML = `<div class="mhd">${t('Spelets låtar')}</div>${spel}${L.length ? `<div class="mhd">${t('Egna låtar (bara här)')}</div>` + egna : ''}`;
+    $('mname').textContent = L.length ? (L.length === 1 ? t('1 egen låt') : t('{n} egna låtar', { n: L.length })) : t('egna låtar: MP3 eller MIDI');
     $('mvol').value = Math.round(music.vol * 100); $('mvolv').textContent = Math.round(music.vol * 100) + ' %';
     syncMusBtn();
   };
@@ -479,7 +494,7 @@ async function boot() {
     if (!files.length) return;
     await audio.start();
     const r = await music.addFiles(files);
-    if (r.bad.length) hud.toast(`Kunde inte spela ${r.bad.join(', ')} — prova en annan MP3- eller MIDI-fil`, 'bad');
+    if (r.bad.length) hud.toast(t('Kunde inte spela {f} — prova en annan MP3- eller MIDI-fil', { f: r.bad.join(', ') }), 'bad');
     renderMusic();
   };
   music.onTrack = (name) => { if (inGame) hud.toast(`🎵 ${name}`); if (!$('musik').classList.contains('hidden')) renderMusic(); };
@@ -511,7 +526,7 @@ async function boot() {
   syncMusBtn();
 
   const muteBtn = $('sb-mute');
-  const syncMute = () => { muteBtn.textContent = audio.muted ? 'LJUD AV' : 'LJUD PÅ'; };
+  const syncMute = () => { muteBtn.textContent = t(audio.muted ? 'LJUD AV' : 'LJUD PÅ'); };
   muteBtn.onclick = () => { audio.setMuted(!audio.muted); syncMute(); };
   syncMute();
 
@@ -606,22 +621,38 @@ async function boot() {
 
   // Automatiskt lägre kvalitet om datorn inte hänger med
   let lowT = 0, lowered = false;
-  // Mobilen: i steg (upplösning 1,5 → 1,25 → 1, sedan kortare sikt) så snart det går under ~45 fps i 3 s
-  let mobStep = 0;
+  // Mobilen: dynamisk upplösning (Carl 2026-12-10: «för dåligt upplöst»). Börjar skarpt (Q.pixelRatio, 2 på
+  // iPhone), sänks 0,25 åt gången när det går under 48 fps i 3 s (aldrig under 1,25 – sedan kortare sikt i stället)
+  // och höjs igen efter 6 s över 57 fps. En nivå som just var för tung prövas inte igen på en stund (30 s, 60 s …)
+  // så att den inte gungar upp och ner.
+  const PR_MAX = Q.pixelRatio, PR_MIN = Math.min(PR_MAX, 1.25);
+  let prNu = PR_MAX, hiT = 0;
+  const sparr = new Map();   // nivå → {till, paus}
+  const satt = (v) => { prNu = v; game.renderer.setPixelRatio(v); };
   if (MOBILE) setInterval(() => {
-    if (document.hidden || !game.me || mobStep >= 3) return;
-    if ((window.__fps || 60) < 45) lowT++; else lowT = 0;
-    if (lowT < 3) return;
-    lowT = 0; mobStep++;
-    const pr = game.renderer.getPixelRatio();
-    if (mobStep === 1 && pr > 1.25) game.renderer.setPixelRatio(1.25);
-    else if (mobStep <= 2 && pr > 1) game.renderer.setPixelRatio(1);
-    else { game.treeRange = Math.min(game.treeRange || 900, 650); mobStep = 3; }
+    if (document.hidden || !game.me) return;
+    const fps = window.__fps || 60, nu = performance.now();
+    if (fps < 48) { lowT++; hiT = 0; } else if (fps >= 57) { hiT++; lowT = 0; } else { lowT = 0; hiT = 0; }
+    if (lowT >= 3) {
+      lowT = 0;
+      if (prNu > PR_MIN + 0.01) {
+        const s = sparr.get(prNu) || { paus: 15000 };
+        s.paus = Math.min(s.paus * 2, 240000); s.till = nu + s.paus; sparr.set(prNu, s);
+        satt(Math.max(PR_MIN, prNu - 0.25));
+      } else game.treeRange = Math.min(game.treeRange || 900, 650);
+    } else if (hiT >= 6 && prNu < PR_MAX - 0.01) {
+      hiT = 0;
+      const upp = Math.min(PR_MAX, prNu + 0.25);
+      if ((sparr.get(upp)?.till || 0) < nu) satt(upp);
+    }
   }, 1000);
   setInterval(() => {
     if (MOBILE || lowered || document.hidden || !game.me) return;
     if ((window.__fps || 60) < 38) lowT++; else lowT = 0;
-    if (lowT >= 4) {
+    if (lowT >= 4 && game.renderer.getPixelRatio() > 1.5) {   // Retina: först bara lite lägre upplösning
+      lowT = 0;
+      game.renderer.setPixelRatio(1.5);
+    } else if (lowT >= 4) {
       lowered = true;
       game.renderer.setPixelRatio(1);
       game.renderer.shadowMap.enabled = false;
@@ -638,14 +669,14 @@ async function boot() {
     if (!nv) { try { sessionStorage.removeItem('knuff_upd'); } catch { /* ok */ } return; }
     if (!inGame && !busy) { loadTxt('Ny version — laddar om…'); reloadFresh(); return; }
     if (updBtn && updBtn.classList.contains('hidden')) {
-      updBtn.textContent = `🔄 NY VERSION v${nv.version} — TRYCK FÖR ATT UPPDATERA`;
+      updBtn.textContent = t('🔄 NY VERSION v{v} — TRYCK FÖR ATT UPPDATERA', { v: nv.version });
       updBtn.classList.remove('hidden');
     }
   };
   if (!params.has('auto') && !IS_APP) { pollUpdate(); setInterval(pollUpdate, 60000); }   // (appen: js/appuppdatering.js)
   initAppUI({
     hud, game,
-    namn: () => (name || $('namein').value || 'Spelare').trim().slice(0, 16),
+    namn: () => (name || $('namein').value || t('Spelare')).trim().slice(0, 16),
     rum: () => (game.room && game.room !== PUBLIC ? game.room : null),
     gaMed: (kod) => {
       if (!inGame) { readName(); startOnline(kod); return; }
@@ -673,5 +704,5 @@ function _pan(camera, p) {
 
 if (!staleHtml()) boot().catch((e) => {
   console.error(e);
-  loadTxt('Något gick fel: ' + e.message + ' — ladda om sidan med Ctrl+Shift+R');
+  $('loadtxt').textContent = t('Något gick fel: {e} — ladda om sidan med Ctrl+Shift+R', { e: e.message });
 });

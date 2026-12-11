@@ -4,10 +4,12 @@
 import { createRequire } from 'module';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
+// SPRAK=en kör spelet på engelska (webbläsarens språk), annars svenska
+const LOCALE = process.env.SPRAK === 'en' ? 'en-US' : 'sv-SE';
 const base = `http://localhost:${process.env.PORT || 8810}/`;
 const [W, H] = [+(process.env.VW || 844), +(process.env.VH || 390)];
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: LOCALE });
 const p = await ctx.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));

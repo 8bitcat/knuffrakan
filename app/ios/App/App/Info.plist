@@ -23,7 +23,7 @@
 		</dict>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>Knuffrakan</string>
+        <string>Backstreet Racing</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

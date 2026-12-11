@@ -7,6 +7,7 @@ import { CONF } from './config.js?v=35';
 import { F_GAP, F_BRIDGE, F_TUNNEL, F_RAMP, F_LAND, F_LAVA, F_RAIL, F_KLAFF, JUMP } from './track.js?v=35';
 import { themeOf } from './themes.js?v=35';
 import { Q } from './mobile.js?v=35';
+import { t, brand } from './i18n.js?v=35';
 
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -1003,30 +1004,36 @@ function trussTex() {
   return t;
 }
 
-export function logoCanvas(w = 1024, h = 300) {
+// k = upplösningsfaktor: samma bild, ritad i k× fler pixlar (menyloggan på Retina/iPhone).
+export function logoCanvas(w = 1024, h = 300, k = 1) {
   const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k);
   const c = cv.getContext('2d');
+  c.scale(k, k);
   c.clearRect(0, 0, w, h);
   c.textAlign = 'center';
   c.lineJoin = 'round';
-  // KNUFF — vitt på svart
-  c.font = `italic 900 ${h * 0.36}px "Exo 2", system-ui, sans-serif`;
-  const tw = c.measureText('KNUFF').width;
+  // KNUFF/RAKAN på svenska webben, BACKSTREET/RACING i appen och på engelska (js/i18n.js brand()).
+  // Längre ord krymps så att de ryms (BACKSTREET är dubbelt så långt som KNUFF).
+  const B = brand();
+  const fitFont = (txt, px, maxW) => { c.font = `italic 900 ${px}px "Exo 2", system-ui, sans-serif`; const m = c.measureText(txt).width; if (m > maxW) { px *= maxW / m; c.font = `italic 900 ${px}px "Exo 2", system-ui, sans-serif`; } return px; };
+  // övre ordet — vitt på svart
+  fitFont(B.a, h * 0.36, w - 130);
+  const tw = c.measureText(B.a).width;
   c.fillStyle = '#05060a';
   c.beginPath(); c.moveTo(w / 2 - tw / 2 - 40, h * 0.04); c.lineTo(w / 2 + tw / 2 + 50, h * 0.04); c.lineTo(w / 2 + tw / 2 + 30, h * 0.42); c.lineTo(w / 2 - tw / 2 - 60, h * 0.42); c.closePath(); c.fill();
   c.fillStyle = '#ffffff';
-  c.fillText('KNUFF', w / 2, h * 0.37);
-  // RAKAN — blå gradient med svart kant
-  c.font = `italic 900 ${h * 0.56}px "Exo 2", system-ui, sans-serif`;
+  c.fillText(B.a, w / 2, h * 0.37);
+  // nedre ordet — blå gradient med svart kant
+  fitFont(B.b, h * 0.56, w - h * 0.12);
   const g = c.createLinearGradient(0, h * 0.45, 0, h * 0.95);
   g.addColorStop(0, '#9fd8ff'); g.addColorStop(0.45, '#1e7bff'); g.addColorStop(1, '#0a2f9e');
   c.lineWidth = h * 0.06; c.strokeStyle = '#05060a';
-  c.strokeText('RAKAN', w / 2, h * 0.92);
+  c.strokeText(B.b, w / 2, h * 0.92);
   c.lineWidth = h * 0.015; c.strokeStyle = '#d8f0ff';
   c.fillStyle = g;
-  c.fillText('RAKAN', w / 2, h * 0.92);
-  c.strokeText('RAKAN', w / 2, h * 0.92);
+  c.fillText(B.b, w / 2, h * 0.92);
+  c.strokeText(B.b, w / 2, h * 0.92);
   return cv;
 }
 
@@ -1221,7 +1228,9 @@ function hazardTex() {
   t.wrapS = THREE.RepeatWrapping;
   return t;
 }
+// (texten slås upp i ordlistan här – alla skyltar på banan, även klaffbroarnas/tågets i events.js, går hit)
 function signTex(l1, l2, bg = '#ff9a1c') {
+  l1 = t(l1); l2 = t(l2);
   return canvasTex(256, 128, (c, w, h) => {
     c.fillStyle = '#16161a'; c.fillRect(0, 0, w, h);
     c.fillStyle = bg; c.fillRect(6, 6, w - 12, h - 12);
@@ -1668,9 +1677,12 @@ function buildingGeo(w, h, d) {
   return g;
 }
 function neonTex(word, col) {
+  word = t(word);
   return canvasTex(512, 160, (c, w, h) => {
     c.clearRect(0, 0, w, h);
-    c.font = 'italic 900 112px "Exo 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = 'italic 900 112px "Exo 2", sans-serif';
+    { const m = c.measureText(word).width; if (m > w - 60) c.font = `italic 900 ${Math.floor(112 * (w - 60) / m)}px "Exo 2", sans-serif`; }   // (längre ord på engelska)
+    c.textAlign = 'center'; c.textBaseline = 'middle';
     c.shadowColor = col; c.shadowBlur = 28; c.fillStyle = col;
     for (let k = 0; k < 3; k++) c.fillText(word, w / 2, h / 2 + 6);
     c.shadowBlur = 0; c.fillStyle = '#ffffff'; c.globalAlpha = 0.85; c.fillText(word, w / 2, h / 2 + 6);

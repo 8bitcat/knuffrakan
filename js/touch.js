@@ -5,6 +5,7 @@
 // Fingret får glida mellan knapparna (från broms till gas utan att lyfta), och inget av det här
 // zoomar, scrollar eller markerar text.
 import { TOUCH } from './mobile.js?v=35';
+import { t } from './i18n.js?v=35';
 
 const KEY = 'knuff_touch';
 export const TOUCH_DEF = { steer: 'stick', auto: false, big: false };
@@ -41,10 +42,10 @@ export class TouchPad {
     this.el.dataset.steer = s.steer;
     this.t.auto = TOUCH && !!s.auto;
     const g = this.btn.gas;
-    if (g) { g.textContent = s.auto ? 'AUTO' : 'GAS'; g.classList.toggle('auto', !!s.auto); }
+    if (g) { g.textContent = t(s.auto ? 'AUTO' : 'GAS'); g.classList.toggle('auto', !!s.auto); }
     if (s.steer === 'tilt') this.startTilt(); else this.stopTilt();
     const hint = this.$('thint');
-    if (hint) hint.textContent = s.steer === 'buttons' ? '' : s.steer === 'tilt' ? 'LUTA TELEFONEN FÖR ATT STYRA' : '◀  DRA FÖR ATT STYRA  ▶';
+    if (hint) hint.textContent = s.steer === 'buttons' ? '' : t(s.steer === 'tilt' ? 'LUTA TELEFONEN FÖR ATT STYRA' : '◀  DRA FÖR ATT STYRA  ▶');
     this.renderSettings();
   }
   set(k, v) { this.s[k] = v; saveSettings(this.s); this.apply(); }
@@ -57,10 +58,11 @@ export class TouchPad {
       b.classList.toggle('on', cur === v);
     }
     const note = this.$('ttiltnote');
-    if (note) note.textContent = this.tiltMsg || '';
+    if (note) note.textContent = t(this.tiltMsg || '');
   }
-  openSettings() { this.$('tsetpop')?.classList.remove('hidden'); this.renderSettings(); }
-  closeSettings() { this.$('tsetpop')?.classList.add('hidden'); }
+  // menyn tonas bort bakom rutan (som garaget och butiken), och kommer tillbaka när den stängs
+  openSettings() { const m = this.$('menu'); this.dimmed = !!m && !m.classList.contains('dim'); m?.classList.add('dim'); this.$('tsetpop')?.classList.remove('hidden'); this.renderSettings(); }
+  closeSettings() { this.$('tsetpop')?.classList.add('hidden'); if (this.dimmed) this.$('menu')?.classList.remove('dim'); this.dimmed = false; }
 
   // ---------- vänster: styrning ----------
   bindZone() {
@@ -228,7 +230,7 @@ export class TouchPad {
     for (const id of ['sb-mute', 'sb-mus']) {
       const b = this.$(id);
       if (!b) continue;
-      const upd = () => { b.dataset.off = /AV$/.test(b.textContent.trim()) ? '1' : '0'; };
+      const upd = () => { b.dataset.off = /(AV|OFF)$/.test(b.textContent.trim()) ? '1' : '0'; };   // LJUD AV / SOUND OFF
       new MutationObserver(upd).observe(b, { childList: true, characterData: true, subtree: true });
       upd();
     }

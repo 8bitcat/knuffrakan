@@ -17,21 +17,23 @@ export const TOUCH = MOBILE || (forced !== '0' && (coarse || 'ontouchstart' in w
 // Kvalitetsinställningar. Datorn: precis som förut. Mobilen: mål 60 fps på iPhone 13–16 och aldrig under 30,
 // under ~250 000 trianglar och ~250 draw calls i bild, och minnet långt under WKWebViews gräns (~1–1,5 GB).
 export const Q = MOBILE ? {
-  pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),   // 3× skärm → 1,5 (fyllnaden ÷4); sänks om det går trögt
+  // 3× skärm → 2 (Carl 2026-12-10: «för dåligt upplöst» med 1,5). Sänks i steg om det går trögt och höjs igen
+  // när det flyter (main.js), aldrig under 1,25.
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   shadows: false,          // skuggkartan ritar om allt en gång till — ersätts av billiga skuggfläckar under bilarna
   fogK: 1.45,              // tätare dis: döljer att träd och terräng tar slut tidigare
   treeK: 0.45,             // andel träd/rekvisita
   treeRange: 900,          // träd/rekvisita längre bort än så göms (ett 8 m träd är då ~3 px högt; höga hus
                            // syns minst 1,5 km; datorn 2300)
   terrainLod: true,        // grövre terräng långt från vägen, i bitar som kan gömmas (även fysiken)
-  liverySize: 512,         // lacken 512² i stället för 1024² (minne ÷4, repor laddas upp fortare)
+  liverySize: 768,         // lacken 768² i stället för 1024² (minne ×0,56; 512 såg suddigt ut)
   carLod: true,            // småsaker på bilar långt bort ritas inte
   lightMats: true,         // MeshPhysical (klarlack) → MeshStandard på bilarna
-  anisotropy: 2,
+  anisotropy: 4,           // vägen skarp på avstånd (billigt på Apples GPU:er)
   cityK: 0.5,              // stadens hus
   blobShadows: true,
 } : {
-  pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2),   // Retina-skärmar skarpa; sänks om datorn inte hänger med
   shadows: true, fogK: 1, treeK: 1, treeRange: 2300, terrainLod: false, liverySize: 1024, carLod: false,
   lightMats: false, anisotropy: 8, cityK: 1, blobShadows: false,
 };

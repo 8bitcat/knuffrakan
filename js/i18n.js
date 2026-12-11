@@ -29,12 +29,27 @@ function pickLang() {
 export const LANG = pickLang();
 export const EN_LANG = LANG === 'en';
 
+// Pekskärm (main.js sätter den ur mobile.js TOUCH): tangenterna i tipsen (E, F) byts mot knapparna på skärmen.
+// Görs hos den som visar texten, så en värd på datorn och en gäst på telefonen ser var sitt tips.
+let PEK = false;
+export function satPek(v) { PEK = !!v; }
+function pektext(s) {
+  return EN_LANG
+    ? s.replace(/\b(Press|Hold) E \(or ([^)]+)\)/g, (m, v, b) => `${v === 'Hold' ? 'Hold' : 'Tap'} ${b}`)
+      .replace(/\bPress E\b/g, 'Tap the special button').replace(/\bHold E\b/g, 'Hold the special button')
+      .replace(/\bpress F!/g, 'tap the weapon button!')
+    : s.replace(/\b(Tryck|Håll) E \(eller ([^)]+)\)/g, (m, v, b) => `${v === 'Håll' ? 'Håll in' : 'Tryck på'} ${b}`)
+      .replace(/\bTryck E\b/g, 'Tryck på specialknappen').replace(/\bHåll E\b/g, 'Håll in specialknappen')
+      .replace(/\btryck F!/g, 'tryck på vapenknappen!');
+}
+
 // Översätt en text (sträng = svensk nyckel, eller { k, p } från L()). Okända texter (spelarnamn m.m.) blir kvar.
 export function t(key, p) {
   if (key == null) return '';
   if (typeof key === 'object') return t(key.k, key.p);
   const s = String(key);
   let out = EN_LANG ? (DICT[s] ?? s) : s;
+  if (PEK) out = pektext(out);
   if (p) out = out.replace(/\{(\w+)\}/g, (m, n) => (n in p ? (p[n] != null && typeof p[n] === 'object' ? t(p[n]) : String(p[n])) : m));
   return out;
 }

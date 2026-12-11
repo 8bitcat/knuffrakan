@@ -20,8 +20,9 @@ import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomG
 import { MOBILE, TOUCH, Q } from './mobile.js?v=36';
 import { startaAppuppdatering } from './appuppdatering.js?v=36';
 import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=36';
-import { t, LANG, bytSprak } from './i18n.js?v=36';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
+import { t, LANG, bytSprak, satPek } from './i18n.js?v=36';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
 import { startaSkroll } from './skroll.js?v=36';
+satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
 const PUBLIC = 'PUBLIK';
 

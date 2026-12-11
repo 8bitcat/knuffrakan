@@ -18,7 +18,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6845650949';   // Knuffrakan
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // läggs till senare (spelets butik i riktig iPhone-storlek)
-const REVIEW = '';   // granskningsanteckningen skrivs när butiken finns i spelet (node app/tools/asc-iap.mjs not "…")
+const REVIEW = 'Tap SHOP in the main menu (first button under the track list). KR is the in-game currency used to unlock vehicles in the GARAGE; it is also earned in every race. Non-consumables (Starter Pack, Double Money, Full Garage) can be restored with RESTORE PURCHASES at the bottom of the shop. No account needed.';   // Carl 2026-12-11: ja till inskick
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {

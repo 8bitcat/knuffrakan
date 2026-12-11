@@ -63,5 +63,15 @@ https://8bitcat.github.io/knuffrakan/
 
 **Notes**
 ```
-Backstreet Racing is a 3D pack racing game. Play in landscape: steer on the left, gas and brake on the right, weapon and special move buttons next to them. PLAY starts a race at once (with everyone playing right now, otherwise with computer drivers). JOIN ROOM lets friends meet with the same code. No login or account is needed. The friend list uses a random friend code created on the device; push notifications are used for friend invitations and reminders, and permission is asked after the first race. In-app purchases: money for the garage, all vehicles, double money and a starter pack – everything can also be earned by racing.
+1) Screen recording: none attached. The app starts straight into the main menu (no login), so the flow is short: PLAY starts a race at once; JOIN ROOM lets friends race together with a shared code; GARAGE, SHOP and FRIENDS are buttons under the track list.
+
+2) Purpose and audience: Backstreet Racing is an arcade 3D pack racing game for everyone who likes cartoon-style car games (rated 12+ for cartoon weapons such as rockets and oil slicks). Play in landscape: drag on the left to steer, GAS and BRAKE on the right, plus a weapon button and a special-move button.
+
+3) How to use it: no account or login is needed. PLAY races everyone who is online right now, or computer drivers when nobody else is. Money (KR, an in-game currency) is earned in every race and unlocks vehicles in the GARAGE. In-app purchases are in SHOP: KR packs (consumable) and Starter Pack, Double Money and Full Garage (non-consumable, RESTORE PURCHASES at the bottom of the shop). Everything can also be earned by racing.
+
+4) External services: multiplayer uses WebRTC between players (the public PeerJS signaling service and STUN servers from Google and Cloudflare) with our own relay/friends server at knuffrakan.8bitcat.io (Cloudflare) as fallback. The friend list uses a random friend code created on the device. Push notifications (APNs) are used for friend invitations and reminders; permission is asked after the first race. No ads, no analytics SDKs, no third-party login.
+
+5) Regional differences: none. The game is in English and Swedish and follows the device language (SV/EN button in the menu). Not offered in China mainland.
+
+6) Regulated industry / third-party content: none. All vehicles, tracks, music and art are original (made by 8bitcat Productions). The music player can also play music files the user picks from their own device.
 ```

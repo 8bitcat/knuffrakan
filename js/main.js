@@ -24,6 +24,13 @@ import { t, LANG, bytSprak, satPek } from './i18n.js?v=37';   // svenska/engelsk
 import { startaSkroll } from './skroll.js?v=37';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
+// anonym statistik till stats.8bitcat.io (js/stats8.js): slumpat id, vilka dagar och stegen i js/appui.js efterRace.
+// befintlig = spelaren hade sparade framsteg innan statistiken fanns (knuff_prog/knuff_stats skrivs först efter start).
+try {
+  const fanns = (() => { try { return !!(localStorage.getItem('knuff_prog') || localStorage.getItem('knuff_stats')); } catch { return false; } })();
+  window.stats8?.start('backstreet-racing', { version: VERSION, befintlig: fanns });
+} catch { /* utan statistik */ }
+
 const PUBLIC = 'PUBLIK';
 
 const $ = (id) => document.getElementById(id);

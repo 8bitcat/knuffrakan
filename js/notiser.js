@@ -66,7 +66,12 @@ export async function fragaEnGang() {
   const s = P();
   if (s.notisFragad) return;
   s.notisFragad = true; spara();
-  try { if ((await ln.checkPermissions())?.display === 'prompt') await ln.requestPermissions(); } catch { /* ok */ }
+  try {
+    if ((await ln.checkPermissions())?.display === 'prompt') {
+      const r = await ln.requestPermissions();
+      window.stats8?.h(r?.display === 'granted' ? 'notis_ja' : 'notis_nej'); // statistik: svaret på iOS-frågan
+    }
+  } catch { /* ok */ }
   registreraPush();
 }
 async function registreraPush() {
@@ -82,11 +87,12 @@ async function registreraPush() {
 export function startaNotiser(oppna) {
   onOpen = oppna;
   const ln = LN(), pn = PN(), s = P();
-  if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => onOpen(e?.notification?.extra || {}));
+  const oppnadVia = () => { try { window.stats8?.h('notis_oppnad'); } catch { /* ok */ } }; // statistik
+  if (ln) ln.addListener?.('localNotificationActionPerformed', (e) => { oppnadVia(); onOpen(e?.notification?.extra || {}); });
   if (pn) {
     // (pushkoden skickas med spelets språk: servern skriver kompisnotiserna på det)
     pn.addListener?.('registration', (tok) => { if (tok?.value) { s.pushToken = tok.value; spara(); if (s.notis.vanner !== false) pushToken(tok.value, LANG); } });
-    pn.addListener?.('pushNotificationActionPerformed', (e) => onOpen(e?.notification?.data || {}));
+    pn.addListener?.('pushNotificationActionPerformed', (e) => { oppnadVia(); onOpen(e?.notification?.data || {}); });
     if (s.notisFragad) registreraPush();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) schemalagg(); else rensaLokala(); });

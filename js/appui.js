@@ -214,6 +214,7 @@ export function kindValt(k, ritaOm) {
   bar.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'gkopk' && kopFordon(k) === 'ok') {
+      st8('fordon_kopt');   // statistik: ett fordon köpt för KR
       H.hud.toast(t('🔓 {n} är din!', { n: namn }), 'good');
       bar.innerHTML = `<div class="gbok"><span>🔓</span><div><b>${t('Köpt!')}</b> ${t('{n} är din.', { n: esc(namn) })}<small>${t('Nytt saldo: {kr} KR', { kr: fmtKr(P().kr) })}</small></div></div>`;
       gbuyT = setTimeout(() => { if (bar.querySelector('.gbok')) bar.innerHTML = ''; }, 3200);
@@ -223,6 +224,8 @@ export function kindValt(k, ritaOm) {
     if (b.id === 'gkor') { e.stopPropagation(); $('gdone')?.click(); }   // tillbaka till menyn: SPELA
   };
 }
+
+const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ok */ } };
 
 // ---------- efter racet: utbetalningen överst i resultatet ----------
 export function efterRace(me) {
@@ -244,6 +247,11 @@ export function efterRace(me) {
   H.hud.setPayout?.(`<div class="payout"><div class="porad">${delar.map(([n, txt]) => `<span>+${fmtKr(n)} <small>${esc(txt)}</small></span>`).join('')}${mult.map(([n, txt]) => `<span class="pomult">${n} <small>${esc(txt)}</small></span>`).join('')}</div>
     <div class="posum"><span class="pot">${MYNT}+${fmtKr(r.kr)} KR</span><span class="pos">${t('Saldo')} <b>${fmtKr(s.kr)} KR</b></span></div>${mal ? `<div class="pomal">🔒 ${esc(mal)}</div>` : ''}</div>`);
   if (r.forstaVinst) VN.forstaVinst();
+  // statistik (js/stats8.js): första racet = introduktionen klar, tredje racet, första onlineracet, första vinsten
+  if (s.stat.race === 1) st8('intro_klar');
+  if (s.stat.race === 3) st8('lopp3_klar');
+  if (online && s.stat.online === 1) st8('online1_klar');
+  if (r.forstaVinst) st8('forsta_vinst');
   // vänner man körde med i det här racet (vänkoden följer med bilens spec)
   if (g.net) { const med = g.cars.filter((c) => c !== g.me && c.spec?.vanKod && VN.vanMed(c.spec.vanKod)).map((c) => c.spec.vanKod); if (med.length) VN.lopp(med); }
   fragaEnGang();

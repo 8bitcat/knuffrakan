@@ -10,8 +10,8 @@
 // Språket väljs en gång när sidan laddas: ?lang=sv|en (test, sparas inte) → localStorage knuff_lang → telefonens/
 // webbläsarens språk (sv* = svenska, allt annat = engelska). Knappen SV/EN i menyn sparar valet och laddar om sidan
 // (då byggs bottarnas namn, skyltarna ute på banan och loggan om på rätt språk).
-import { EN } from './lang_en.js?v=36';
-import { EN_SPEL } from './lang_en_spel.js?v=36';
+import { EN } from './lang_en.js?v=37';
+import { EN_SPEL } from './lang_en_spel.js?v=37';
 
 const DICT = Object.assign({}, EN, EN_SPEL);
 

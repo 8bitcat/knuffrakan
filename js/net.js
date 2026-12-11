@@ -1,10 +1,10 @@
 // Nätverk via PeerJS, värd-auktoritativt: värden kör all fysik, gästerna skickar
 // knapptryck (30 Hz) och får ögonblicksbilder (20 Hz) + händelser (smällar, vrak, resultat).
 import * as THREE from 'three';
-import { PROTO } from './config.js?v=36';
-import { Weapons } from './weapons.js?v=36';
-import { VTYPES } from './vtypes.js?v=36';
-import { t, L } from './i18n.js?v=36';
+import { PROTO } from './config.js?v=37';
+import { Weapons } from './weapons.js?v=37';
+import { VTYPES } from './vtypes.js?v=37';
+import { t, L } from './i18n.js?v=37';
 
 // Rummets id hos PeerJS. Versionen ingår INTE (då hamnade en kompis med en äldre flik i ett eget rum utan
 // att någon märkte det) — i stället jämförs versionen i 'hello' och den äldre laddar om sig själv.

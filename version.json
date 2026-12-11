@@ -1,7 +1,7 @@
 {
-  "version": "0.28.0",
-  "proto": 36,
-  "title": "Backstreet Racing: spelet på engelska, nya snyggare menyer, tydliga pengar och köp, skarpare grafik, skrollmarkeringar",
-  "zip": "app-paket/knuffrakan-0.28.0.zip",
-  "sha256": "1511543f92f40a0d0006f2530b25cd546e889db472543e98e59ec5e5653dcabc"
+  "version": "0.28.1",
+  "proto": 37,
+  "title": "Tipsen på telefonen säger vapenknappen och knappens namn i stället för tangenterna E och F",
+  "zip": "app-paket/knuffrakan-0.28.1.zip",
+  "sha256": "b55906f13ebd2edf9d468826180d3f6cf00687d1993c61cf7dc510a6a1f77549"
 }

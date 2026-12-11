@@ -1,27 +1,27 @@
 // Uppstart: laddning, meny, garage, spelloop.
 import * as THREE from 'three';
-import { CONF, VERSION, PROTO, TITLES } from './config.js?v=36';
-import { Game } from './game.js?v=36';
-import { Music, SPELETS } from './music.js?v=36';
-import { HUD } from './hud.js?v=36';
-import { GameAudio } from './audio.js?v=36';
-import { Input } from './input.js?v=36';
-import { SHAPES } from './carmodel.js?v=36';
-import { makeCarView } from './vehicles3d.js?v=36';
-import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=36';
-import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=36';
-import { logoCanvas } from './world.js?v=36';
-import { BotBrain } from './ai.js?v=36';
-import { connectRoom, NetHost, NetClient } from './net.js?v=36';
-import { TRACKS } from './track.js?v=36';
-import { SOUND_OPTS } from './sounds.js?v=36';
-import { newGP } from './gp.js?v=36';
-import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=36';
-import { MOBILE, TOUCH, Q } from './mobile.js?v=36';
-import { startaAppuppdatering } from './appuppdatering.js?v=36';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=36';
-import { t, LANG, bytSprak, satPek } from './i18n.js?v=36';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
-import { startaSkroll } from './skroll.js?v=36';
+import { CONF, VERSION, PROTO, TITLES } from './config.js?v=37';
+import { Game } from './game.js?v=37';
+import { Music, SPELETS } from './music.js?v=37';
+import { HUD } from './hud.js?v=37';
+import { GameAudio } from './audio.js?v=37';
+import { Input } from './input.js?v=37';
+import { SHAPES } from './carmodel.js?v=37';
+import { makeCarView } from './vehicles3d.js?v=37';
+import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=37';
+import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=37';
+import { logoCanvas } from './world.js?v=37';
+import { BotBrain } from './ai.js?v=37';
+import { connectRoom, NetHost, NetClient } from './net.js?v=37';
+import { TRACKS } from './track.js?v=37';
+import { SOUND_OPTS } from './sounds.js?v=37';
+import { newGP } from './gp.js?v=37';
+import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=37';
+import { MOBILE, TOUCH, Q } from './mobile.js?v=37';
+import { startaAppuppdatering } from './appuppdatering.js?v=37';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=37';
+import { t, LANG, bytSprak, satPek } from './i18n.js?v=37';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
+import { startaSkroll } from './skroll.js?v=37';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
 const PUBLIC = 'PUBLIK';

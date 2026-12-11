@@ -1,7 +1,7 @@
 // KNUFFRAKAN — global konfiguration.
 // PROTO bumpas vid varje släpp (nätkompatibilitet + cache-brytning).
-export const VERSION = '0.27.0';
-export const PROTO = 35;
+export const VERSION = '0.28.0';
+export const PROTO = 36;
 
 export const CONF = {
   DT: 1 / 60,

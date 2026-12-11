@@ -3,11 +3,11 @@
 // det finns en fysikvärld (värden).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CONF } from './config.js?v=35';
-import { F_GAP, F_BRIDGE, F_TUNNEL, F_RAMP, F_LAND, F_LAVA, F_RAIL, F_KLAFF, JUMP } from './track.js?v=35';
-import { themeOf } from './themes.js?v=35';
-import { Q } from './mobile.js?v=35';
-import { t, brand } from './i18n.js?v=35';
+import { CONF } from './config.js?v=36';
+import { F_GAP, F_BRIDGE, F_TUNNEL, F_RAMP, F_LAND, F_LAVA, F_RAIL, F_KLAFF, JUMP } from './track.js?v=36';
+import { themeOf } from './themes.js?v=36';
+import { Q } from './mobile.js?v=36';
+import { t, brand } from './i18n.js?v=36';
 
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };

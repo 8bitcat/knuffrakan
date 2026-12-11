@@ -1,7 +1,7 @@
 // Stockcar-karossen: en "loft" av tvärsnitt längs bilen med egna UV:er, så att
 // reklamlacken (livery) kan målas på en canvas. Plåten kan bucklas där den träffas.
 import * as THREE from 'three';
-import { physMat } from './mobile.js?v=35';
+import { physMat } from './mobile.js?v=36';
 
 export const CAR_L = 4.9;
 export const MODEL_Y = -0.55;   // markplanet i kroppens ram (origo = tyngdpunkten)

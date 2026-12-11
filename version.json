@@ -1,7 +1,7 @@
 {
-  "version": "0.27.0",
-  "proto": 35,
-  "title": "iPhone-appen: mobilläge, pekstyrning, relä, vänner och notiser",
-  "zip": "app-paket/knuffrakan-0.27.0.zip",
-  "sha256": "030a943e67cf07af0b10b1cc3337e7af0166836024065030b77b19de88162d6f"
+  "version": "0.28.0",
+  "proto": 36,
+  "title": "Backstreet Racing: spelet på engelska, nya snyggare menyer, tydliga pengar och köp, skarpare grafik, skrollmarkeringar",
+  "zip": "app-paket/knuffrakan-0.28.0.zip",
+  "sha256": "1511543f92f40a0d0006f2530b25cd546e889db472543e98e59ec5e5653dcabc"
 }

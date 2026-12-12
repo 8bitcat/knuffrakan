@@ -1,5 +1,5 @@
 // Tangentbord, handkontroll och pekskärm → { throttle, brake, steer, handbrake, loader }
-import { TouchPad } from './touch.js?v=37';
+import { TouchPad } from './touch.js?v=38';
 export class Input {
   constructor() {
     this.keys = new Set();

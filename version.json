@@ -1,7 +1,7 @@
 {
-  "version": "0.28.1",
-  "proto": 37,
-  "title": "Tipsen på telefonen säger vapenknappen och knappens namn i stället för tangenterna E och F",
-  "zip": "app-paket/knuffrakan-0.28.1.zip",
-  "sha256": "b55906f13ebd2edf9d468826180d3f6cf00687d1993c61cf7dc510a6a1f77549"
+  "version": "0.28.2",
+  "proto": 38,
+  "title": "Anonym statistik (stats.8bitcat.io)",
+  "zip": "app-paket/knuffrakan-0.28.2.zip",
+  "sha256": "0495cb16b0fd89aef383c81398cbf2eb77f318f3ae453ff6e35e7e54f62a5895"
 }

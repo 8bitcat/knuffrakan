@@ -1,27 +1,27 @@
 // Uppstart: laddning, meny, garage, spelloop.
 import * as THREE from 'three';
-import { CONF, VERSION, PROTO, TITLES } from './config.js?v=38';
-import { Game } from './game.js?v=38';
-import { Music, SPELETS } from './music.js?v=38';
-import { HUD } from './hud.js?v=38';
-import { GameAudio } from './audio.js?v=38';
-import { Input } from './input.js?v=38';
-import { SHAPES } from './carmodel.js?v=38';
-import { makeCarView } from './vehicles3d.js?v=38';
-import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=38';
-import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=38';
-import { logoCanvas } from './world.js?v=38';
-import { BotBrain } from './ai.js?v=38';
-import { connectRoom, NetHost, NetClient } from './net.js?v=38';
-import { TRACKS } from './track.js?v=38';
-import { SOUND_OPTS } from './sounds.js?v=38';
-import { newGP } from './gp.js?v=38';
-import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=38';
-import { MOBILE, TOUCH, Q } from './mobile.js?v=38';
-import { startaAppuppdatering } from './appuppdatering.js?v=38';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=38';
-import { t, LANG, bytSprak, satPek } from './i18n.js?v=38';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
-import { startaSkroll } from './skroll.js?v=38';
+import { CONF, VERSION, PROTO, TITLES } from './config.js?v=40';
+import { Game } from './game.js?v=40';
+import { Music, SPELETS } from './music.js?v=40';
+import { HUD } from './hud.js?v=40';
+import { GameAudio } from './audio.js?v=40';
+import { Input } from './input.js?v=40';
+import { SHAPES } from './carmodel.js?v=40';
+import { makeCarView } from './vehicles3d.js?v=40';
+import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=40';
+import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=40';
+import { logoCanvas } from './world.js?v=40';
+import { BotBrain } from './ai.js?v=40';
+import { connectRoom, NetHost, NetClient } from './net.js?v=40';
+import { TRACKS } from './track.js?v=40';
+import { SOUND_OPTS } from './sounds.js?v=40';
+import { newGP } from './gp.js?v=40';
+import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=40';
+import { MOBILE, TOUCH, Q } from './mobile.js?v=40';
+import { startaAppuppdatering } from './appuppdatering.js?v=40';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=40';
+import { t, LANG, bytSprak, satPek } from './i18n.js?v=40';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
+import { startaSkroll } from './skroll.js?v=40';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
 // anonym statistik till stats.8bitcat.io (js/stats8.js): slumpat id, vilka dagar och stegen i js/appui.js efterRace.
@@ -495,6 +495,8 @@ async function boot() {
     $('mvol').value = Math.round(music.vol * 100); $('mvolv').textContent = Math.round(music.vol * 100) + ' %';
     syncMusBtn();
   };
+  // pekskärm: ingen webbläsare, inget fönster att dra filer till och ingen N-tangent
+  if (TOUCH) $('mussub').textContent = t('Välj vad ni vill köra till. Egna låtar (MP3 eller MIDI) spelas bara hos dig och sparas på den här enheten — du kan välja flera på en gång.');
   const openMusic = async () => { await audio.start(); $('musik').classList.remove('hidden'); $('menu').classList.add('dim'); renderMusic(); };
   const closeMusic = () => { $('musik').classList.add('hidden'); $('menu').classList.remove('dim'); };
   const loadMusic = async (files) => {

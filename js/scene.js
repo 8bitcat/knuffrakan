@@ -1,6 +1,6 @@
 // Renderare, rosa himmel med moln, dis, ljus och jaktkamera.
 import * as THREE from 'three';
-import { Q } from './mobile.js?v=38';
+import { Q } from './mobile.js?v=40';
 
 export const SKY = {
   hor: 0xf7d9e4,    // horisonten (= diset)

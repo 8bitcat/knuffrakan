@@ -10,8 +10,8 @@
 // Språket väljs en gång när sidan laddas: ?lang=sv|en (test, sparas inte) → localStorage knuff_lang → telefonens/
 // webbläsarens språk (sv* = svenska, allt annat = engelska). Knappen SV/EN i menyn sparar valet och laddar om sidan
 // (då byggs bottarnas namn, skyltarna ute på banan och loggan om på rätt språk).
-import { EN } from './lang_en.js?v=38';
-import { EN_SPEL } from './lang_en_spel.js?v=38';
+import { EN } from './lang_en.js?v=40';
+import { EN_SPEL } from './lang_en_spel.js?v=40';
 
 const DICT = Object.assign({}, EN, EN_SPEL);
 
@@ -37,10 +37,12 @@ function pektext(s) {
   return EN_LANG
     ? s.replace(/\b(Press|Hold) E \(or ([^)]+)\)/g, (m, v, b) => `${v === 'Hold' ? 'Hold' : 'Tap'} ${b}`)
       .replace(/\bPress E\b/g, 'Tap the special button').replace(/\bHold E\b/g, 'Hold the special button')
-      .replace(/\bpress F!/g, 'tap the weapon button!')
+      .replace(/\bpress F!/g, 'tap the weapon button!').replace(/^Press R!$/, 'Tap here!')
+      .replace(/reload the page with Ctrl\+Shift\+R|reload the page/g, 'restart the game')
     : s.replace(/\b(Tryck|Håll) E \(eller ([^)]+)\)/g, (m, v, b) => `${v === 'Håll' ? 'Håll in' : 'Tryck på'} ${b}`)
       .replace(/\bTryck E\b/g, 'Tryck på specialknappen').replace(/\bHåll E\b/g, 'Håll in specialknappen')
-      .replace(/\btryck F!/g, 'tryck på vapenknappen!');
+      .replace(/\btryck F!/g, 'tryck på vapenknappen!').replace(/^Tryck R!$/, 'Tryck här!')
+      .replace(/ladda om sidan med Ctrl\+Shift\+R|ladda om sidan/g, 'starta om spelet');
 }
 
 // Översätt en text (sträng = svensk nyckel, eller { k, p } från L()). Okända texter (spelarnamn m.m.) blir kvar.

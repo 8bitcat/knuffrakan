@@ -1,7 +1,7 @@
 {
-  "version": "0.28.2",
-  "proto": 38,
-  "title": "Anonym statistik (stats.8bitcat.io)",
-  "zip": "app-paket/knuffrakan-0.28.2.zip",
-  "sha256": "0495cb16b0fd89aef383c81398cbf2eb77f318f3ae453ff6e35e7e54f62a5895"
+  "version": "0.28.3",
+  "proto": 40,
+  "title": "Mobilen visar inga datorkontroller: bil på taket «Tryck här!», musiktexten utan webbläsare/fönster/N-tangent, felmeddelandet «starta om spelet»",
+  "zip": "app-paket/knuffrakan-0.28.3.zip",
+  "sha256": "a9a5c77d404765d5021a8f8cddcf8fdef5fa1abfeaaeb3b3592906cf9e598c9f"
 }

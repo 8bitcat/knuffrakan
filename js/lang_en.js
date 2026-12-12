@@ -89,6 +89,8 @@ export const EN = {
   'Laddar typsnitt…': 'Loading fonts…',
   'Startar fysiken…': 'Starting physics…',
   'Bygger banan…': 'Building the track…',
+  'Välj vad ni vill köra till. Egna låtar (MP3 eller MIDI) spelas bara hos dig och sparas på den här enheten — du kan välja flera på en gång.':
+    'Pick what you want to race to. Your own songs (MP3 or MIDI) only play for you and are saved on this device — you can pick several at once.',
   'Ny version — laddar om…': 'New version — reloading…',
   'Ny version laddas ner – starta om appen': 'Downloading new version – restart the app',
   'Ny version klar – starta om appen': 'New version ready – restart the app',

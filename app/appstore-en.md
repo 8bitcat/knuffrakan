@@ -69,7 +69,7 @@ https://8bitcat.github.io/knuffrakan/
 
 3) How to use it: no account or login is needed. PLAY races everyone who is online right now, or computer drivers when nobody else is. Money (KR, an in-game currency) is earned in every race and unlocks vehicles in the GARAGE. In-app purchases are in SHOP: KR packs (consumable) and Starter Pack, Double Money and Full Garage (non-consumable, RESTORE PURCHASES at the bottom of the shop). Everything can also be earned by racing.
 
-4) External services: multiplayer uses WebRTC between players (the public PeerJS signaling service and STUN servers from Google and Cloudflare) with our own relay/friends server at knuffrakan.8bitcat.io (Cloudflare) as fallback. The friend list uses a random friend code created on the device. Push notifications (APNs) are used for friend invitations and reminders; permission is asked after the first race. No ads, no analytics SDKs, no third-party login.
+4) External services: multiplayer uses WebRTC between players (the public PeerJS signaling service and STUN servers from Google and Cloudflare) with our own relay/friends server at knuffrakan.8bitcat.io (Cloudflare) as fallback. The friend list uses a random friend code created on the device. Push notifications (APNs) are used for friend invitations and reminders; permission is asked after the first race. Anonymous usage statistics (a random install ID, days played and game steps reached; no name, Apple ID, advertising ID or location) are sent to our own server stats.8bitcat.io. No ads, no third-party analytics SDKs, no third-party login.
 
 5) Regional differences: none. The game is in English and Swedish and follows the device language (SV/EN button in the menu). Not offered in China mainland.
 

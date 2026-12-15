@@ -55,7 +55,8 @@ export class GameAudio {
     if (this.loading.has(name)) return this.loading.get(name);
     const p = (async () => {
       const r = await fetch('audio/' + name + '.mp3');
-      if (!r.ok) throw new Error(name);
+      // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
+      if ((!r.ok && r.status !== 0)) throw new Error(name);
       const b = await this.ctx.decodeAudioData(await r.arrayBuffer());
       this.buf[name] = LOOP_FILES.has(name) || /_(lo|mid|hi|top|loop)\d*$/.test(name) || name.startsWith('scr_') ? makeLoop(this.ctx, b) : b;
       return this.buf[name];

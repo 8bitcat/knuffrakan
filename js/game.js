@@ -1,26 +1,26 @@
 // Spelet: fysikvärlden, bilarna, racet, effekterna och renderingen.
 import * as THREE from 'three';
-import { CONF, BOT_NAMES, TITLES } from './config.js?v=40';
-import { buildTrack, trackDef, F_GAP, F_TUNNEL, F_LAVA } from './track.js?v=40';
-import { themeOf } from './themes.js?v=40';
-import { LAVA_IN } from './world.js?v=40';
-import { buildWorld, gridSlots } from './world.js?v=40';
-import { createScene, ChaseCam } from './scene.js?v=40';
-import { makeCarView } from './vehicles3d.js?v=40';
-import { typeOf } from './vtypes.js?v=40';
-import { randomGear, cleanGear, mountOf, loaderPose } from './gear.js?v=40';
-import { makeLivery, randomSpec } from './livery.js?v=40';
-import { Vehicle, CP } from './vehicle.js?v=40';
-import { BotBrain } from './ai.js?v=40';
-import { Race } from './race.js?v=40';
-import { FX, Trails } from './fx.js?v=40';
-import { NameTag, SpeedPlate } from './tags.js?v=40';
-import { RemoteVeh, carInfo } from './net.js?v=40';
-import { Weapons } from './weapons.js?v=40';
-import { TrackEvents } from './events.js?v=40';
-import { newGP, shuffledTracks, award, Podium } from './gp.js?v=40';
-import { Q, carLod, BlobShadows } from './mobile.js?v=40';
-import { t, L, ordning, EN_LANG } from './i18n.js?v=40';
+import { CONF, BOT_NAMES, TITLES } from './config.js?v=41';
+import { buildTrack, trackDef, F_GAP, F_TUNNEL, F_LAVA } from './track.js?v=41';
+import { themeOf } from './themes.js?v=41';
+import { LAVA_IN } from './world.js?v=41';
+import { buildWorld, gridSlots } from './world.js?v=41';
+import { createScene, ChaseCam } from './scene.js?v=41';
+import { makeCarView } from './vehicles3d.js?v=41';
+import { typeOf } from './vtypes.js?v=41';
+import { randomGear, cleanGear, mountOf, loaderPose } from './gear.js?v=41';
+import { makeLivery, randomSpec } from './livery.js?v=41';
+import { Vehicle, CP } from './vehicle.js?v=41';
+import { BotBrain } from './ai.js?v=41';
+import { Race } from './race.js?v=41';
+import { FX, Trails } from './fx.js?v=41';
+import { NameTag, SpeedPlate } from './tags.js?v=41';
+import { RemoteVeh, carInfo } from './net.js?v=41';
+import { Weapons } from './weapons.js?v=41';
+import { TrackEvents } from './events.js?v=41';
+import { newGP, shuffledTracks, award, Podium } from './gp.js?v=41';
+import { Q, carLod, BlobShadows } from './mobile.js?v=41';
+import { t, L, ordning, EN_LANG } from './i18n.js?v=41';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
 const HEAL0 = new THREE.Color(0x7dff9a), HEAL1 = new THREE.Color(0xffffff);   // ambulansens lagning (gröna gnistor)

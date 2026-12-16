@@ -8,12 +8,12 @@
 //   RIKTIGA PENGAR (App Store): ljusa knappar med priset och etiketten «Riktiga pengar» (.rpris)
 // Saldot (#kbadge) syns i menyn, garaget och butiken, räknas upp/ner när det ändras och visar «+450 KR» som flygtext.
 // Ekonomin (js/prog.js) är orörd – här ändras bara hur den visas.
-import { VTYPES } from './vtypes.js?v=40';
-import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla } from './prog.js?v=40';
-import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=40';
-import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=40';
-import * as VN from './vanner.js?v=40';
-import { t, brand, fmtDec } from './i18n.js?v=40';
+import { VTYPES } from './vtypes.js?v=41';
+import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla } from './prog.js?v=41';
+import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=41';
+import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=41';
+import * as VN from './vanner.js?v=41';
+import { t, brand, fmtDec } from './i18n.js?v=41';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

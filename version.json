@@ -1,7 +1,7 @@
 {
-  "version": "0.28.3",
-  "proto": 40,
-  "title": "Mobilen visar inga datorkontroller: bil på taket «Tryck här!», musiktexten utan webbläsare/fönster/N-tangent, felmeddelandet «starta om spelet»",
-  "zip": "app-paket/knuffrakan-0.28.3.zip",
-  "sha256": "a9a5c77d404765d5021a8f8cddcf8fdef5fa1abfeaaeb3b3592906cf9e598c9f"
+  "version": "0.28.4",
+  "proto": 41,
+  "title": "Ljudet spelas nu på iPhone",
+  "zip": "app-paket/knuffrakan-0.28.4.zip",
+  "sha256": "88be04164f99d6179d2d7a1ca2af4597258ddf76990172095cdab28cdcb7b9c5"
 }

@@ -159,7 +159,7 @@ async function info() {
 
 async function version() {
   const app = await appen(), v = await versionAv(app);
-  await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { copyright: TEXT.copyright, releaseType: 'MANUAL' } } });
+  await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { copyright: TEXT.copyright, releaseType: 'AFTER_APPROVAL' } } });
   console.log(`✓ ${v.attributes.versionString}: copyright, manuell release`);
   const lok = await alla(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
   for (const [loc, T] of Object.entries(SPRAK)) {
@@ -377,7 +377,7 @@ async function nyversion() {
   const alla_ = await alla(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`);
   const f = alla_.find((x) => x.attributes.versionString === vs);
   if (f) { console.log(`- ${vs} finns redan (${f.attributes.appStoreState || f.attributes.appVersionState})`); return; }
-  await call('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: vs, copyright: TEXT.copyright, releaseType: 'MANUAL' }, relationships: { app: rel('apps', app.id) } } });
+  await call('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: vs, copyright: TEXT.copyright, releaseType: 'AFTER_APPROVAL' }, relationships: { app: rel('apps', app.id) } } });
   console.log(`✓ ${app.attributes.name} ${vs} skapad (PREPARE_FOR_SUBMISSION)`);
 }
 // släpp en godkänd version (PENDING_DEVELOPER_RELEASE) till App Store – körs BARA när Carl sagt till

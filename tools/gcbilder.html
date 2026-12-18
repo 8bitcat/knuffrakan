@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../css/fonts.css"></head><body style="margin:0;background:#111">
+<script>
+// Game Center-prestationernas bilder (512×512) i spelets stil: mörk glasruta, neonring i spelets färger, ikon och en kort rad.
+const A = [
+  ['forsta_lopp', '🏁', '#1e7bff', '#9fd8ff', '1'], ['forsta_vinst', '🥇', '#ffb81c', '#fff1a8', '1'],
+  ['vinster10', '🏆', '#ffb81c', '#fff1a8', '10'], ['vinster50', '👑', '#ff5caa', '#ffd23f', '50'],
+  ['online1', '🌍', '#2bd9a0', '#c4ff3a', ''], ['vrak_lopp5', '💥', '#ff4a2b', '#ffd23f', '5'],
+  ['vrak100', '🔨', '#ff4a2b', '#ff9fd0', '100'], ['streak7', '🔥', '#ff7a1a', '#ffe14a', '7'],
+  ['fordon10', '🚗', '#7a5cff', '#9fd8ff', '10'], ['garaget', '🏎️', '#c4ff3a', '#2bd9a0', '19'],
+];
+(async () => {
+  await Promise.race([document.fonts.load('italic 900 80px "Exo 2"'), new Promise(r => setTimeout(r, 3000))]);
+  const ut = {};
+  for (const [id, ikon, c1, c2, nr] of A) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+    const bg = g.createRadialGradient(256, 200, 40, 256, 256, 380); bg.addColorStop(0, '#2b2f6b'); bg.addColorStop(1, '#0b0c24');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
+    // diagonala fartränder
+    g.save(); g.globalAlpha = 0.18; g.fillStyle = c1;
+    for (let i = -4; i < 8; i++) { g.beginPath(); g.moveTo(i * 90, 512); g.lineTo(i * 90 + 40, 512); g.lineTo(i * 90 + 300, 0); g.lineTo(i * 90 + 260, 0); g.fill(); }
+    g.restore();
+    // ringen
+    const rg = g.createLinearGradient(80, 80, 432, 432); rg.addColorStop(0, c2); rg.addColorStop(1, c1);
+    g.shadowColor = c1; g.shadowBlur = 40; g.lineWidth = 26; g.strokeStyle = rg;
+    g.beginPath(); g.arc(256, 246, 168, 0, Math.PI * 2); g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = 'rgba(8,10,30,0.85)'; g.beginPath(); g.arc(256, 246, 155, 0, Math.PI * 2); g.fill();
+    g.font = '170px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(ikon, 256, nr ? 226 : 256);
+    if (nr) {
+      g.font = 'italic 900 92px "Exo 2", sans-serif'; g.lineWidth = 14; g.strokeStyle = '#05060a'; g.strokeText(nr, 256, 352);
+      const tg = g.createLinearGradient(0, 310, 0, 400); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, c2); g.fillStyle = tg; g.fillText(nr, 256, 352);
+    }
+    ut[id] = cv.toDataURL('image/png');
+    document.body.appendChild(Object.assign(new Image(), { src: ut[id], width: 170 }));
+  }
+  window.__bilder = ut;
+})();
+</script></body></html>

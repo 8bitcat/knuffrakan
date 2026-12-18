@@ -1,7 +1,7 @@
-// Händelser i App Store (In-App Events) för Kurvkungen via API (1.2, bonus 11/E5). Händelsen syns på produktsidan och i
+// Händelser i App Store (In-App Events) för Backstreet Racing / Crash Racing (kopierad från Kurvkungen) via API (1.2, bonus 11/E5). Händelsen syns på produktsidan och i
 // sökresultaten och kan lyftas av Apple på fliken Spel – på alla språk som har en text här. Samma upplägg som Smartphone
 // Empire (mobilfabriken/app/tools/asc-event.mjs). Spelets egen sida av händelsen: js/handelse.js (samma datum).
-// Länken kurvkungen://mars öppnar GP-stegen (js/main.js parseLink).
+// Länken knuffrakan://cupen öppnar händelsens ruta (js/main.js, appUrlOpen).
 // Nyckeln (94H7H2CY53, App Manager) läses bara för att signera anropen – skrivs aldrig ut.
 //   node app/tools/asc-event.mjs koll                  bara texternas längd (inget anrop)
 //   node app/tools/asc-event.mjs lage                  händelserna och deras läge
@@ -14,7 +14,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
-const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6845627013';
+const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6845650949';
 const APPMAPP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const key = fs.readFileSync('C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8', 'utf8');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -58,51 +58,27 @@ const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ 
 export const SPRAK = ['en-US', 'sv', 'de-DE', 'fr-FR', 'es-ES', 'it', 'pt-BR', 'nl-NL', 'no', 'da', 'fi', 'pl', 'tr', 'id', 'cs'];
 // text per språk: [namn ≤30, kort ≤50, lång ≤120]
 export const EVENTS = {
-  // Marsveckan lanserar utbyggnaden Mars (tre banor, MARS GP och RÖDA PLANETENS GP). I spelet: en gåva per dag och dagens
-  // uppdrag (vinn på en Marsbana → 1 500 KR och 15 guld). Svensk tid 22 dec 00:00 – 5 jan 23:59.
-  marsveckan: {
-    ref: 'Mars Week 2026', lank: 'kurvkungen://mars', badge: 'MAJOR_UPDATE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
-    publish: '2026-12-19T08:00:00Z', start: '2026-12-21T23:00:00Z', slut: '2027-01-05T22:59:00Z',
+  // Nyårscupen (1.1 + självuppdatering): en gåva per dag (1 000 KR), dagens uppdrag (2 000 KR) och sponsorn NYÅRSCUPEN efter
+  // 5 klara dagar. Svensk tid 27 dec 00:00 – 10 jan 23:59. Spelets sida: js/handelse.js + handelse.json.
+  nyarscupen: {
+    ref: 'New Year Cup 2026', lank: 'knuffrakan://cupen', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-19T08:00:00Z', start: '2026-12-26T23:00:00Z', slut: '2027-01-10T22:59:00Z',
     text: {
-      'en-US': ['Mars Week', 'Race the new Mars world in low gravity', 'Three new Mars tracks, two new Grand Prix and a gift every day. Win on Mars each day for extra credits and gold.'],
-      sv: ['Marsveckan', 'Kör den nya Marsvärlden i låg gravitation', 'Tre nya Marsbanor, två nya Grand Prix och en gåva varje dag. Vinn på Mars varje dag för extra KR och guld.'],
-      'de-DE': ['Mars-Woche', 'Rase durch die neue Mars-Welt', 'Drei neue Mars-Strecken, zwei neue Grand Prix und jeden Tag ein Geschenk. Gewinne täglich auf dem Mars für Extra-Gold.'],
-      'fr-FR': ['La semaine de Mars', 'Pilote sur Mars en faible gravité', 'Trois circuits sur Mars, deux nouveaux Grands Prix et un cadeau par jour. Gagne sur Mars chaque jour pour plus d\'or.'],
-      'es-ES': ['La semana de Marte', 'Corre en Marte con baja gravedad', 'Tres circuitos en Marte, dos Grandes Premios nuevos y un regalo diario. Gana en Marte cada día y consigue oro extra.'],
-      it: ['La settimana di Marte', 'Corri su Marte in bassa gravità', 'Tre nuovi circuiti su Marte, due nuovi Gran Premi e un regalo al giorno. Vinci su Marte ogni giorno per oro extra.'],
-      'pt-BR': ['Semana de Marte', 'Corra em Marte com baixa gravidade', 'Três pistas em Marte, dois Grandes Prêmios novos e um presente por dia. Vença em Marte todo dia e ganhe ouro extra.'],
-      'nl-NL': ['Marsweek', 'Race op Mars met lage zwaartekracht', 'Drie nieuwe circuits op Mars, twee nieuwe Grand Prix en elke dag een cadeau. Win elke dag op Mars voor extra goud.'],
-      no: ['Marsuka', 'Kjør på Mars med lav tyngdekraft', 'Tre nye baner på Mars, to nye Grand Prix og en gave hver dag. Vinn på Mars hver dag for ekstra gull.'],
-      da: ['Marsugen', 'Kør på Mars med lav tyngdekraft', 'Tre nye baner på Mars, to nye Grand Prix og en gave hver dag. Vind på Mars hver dag for ekstra guld.'],
-      fi: ['Marsviikko', 'Kaahaa Marsissa matalassa painovoimassa', 'Kolme uutta rataa Marsissa, kaksi uutta Grand Prixia ja lahja joka päivä. Voita Marsissa päivittäin lisäkultaa.'],
-      pl: ['Tydzień Marsa', 'Ścigaj się na Marsie w niskiej grawitacji', 'Trzy nowe tory na Marsie, dwa nowe Grand Prix i prezent co dzień. Wygrywaj na Marsie codziennie po dodatkowe złoto.'],
-      tr: ['Mars Haftası', 'Düşük yerçekiminde Mars\'ta yarış', 'Mars\'ta üç yeni pist, iki yeni Grand Prix ve her gün bir hediye. Her gün Mars\'ta kazan, ekstra altın topla.'],
-      id: ['Pekan Mars', 'Balapan di Mars dengan gravitasi rendah', 'Tiga trek baru di Mars, dua Grand Prix baru, dan hadiah tiap hari. Menang di Mars setiap hari untuk emas ekstra.'],
-      cs: ['Týden Marsu', 'Závoď na Marsu v nízké gravitaci', 'Tři nové tratě na Marsu, dvě nové Grand Prix a dárek každý den. Vyhraj každý den na Marsu a získej zlato navíc.'],
-    },
-  },
-  // Vinterveckan (s6): vintervärlden (Snöbyn, Isjön, Norrskensleden, VINTERNS GP och NORRSKENETS GP). I spelet: en gåva per
-  // dag och dagens uppdrag (vinn på en vinterbana → 1 500 KR och 15 guld). Svensk tid 1 feb 00:00 – 14 feb 23:59.
-  // Skickas in först när vintern ligger i den släppta appen (OTA 0.10.5 / 1.4), annars finns innehållet inte för granskaren.
-  vinterveckan: {
-    ref: 'Winter Week 2027', lank: 'kurvkungen://gp', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
-    publish: '2027-01-18T08:00:00Z', start: '2027-01-31T23:00:00Z', slut: '2027-02-14T22:59:00Z',
-    text: {
-      'en-US': ['Winter Week', 'Race on snow and ice under the northern lights', 'Three snowy tracks, two winter Grand Prix and a gift every day. Win in the winter world each day for extra gold.'],
-      sv: ['Vinterveckan', 'Kör på snö och is under norrskenet', 'Tre snöiga banor, två vinter-GP och en gåva varje dag. Vinn i vintervärlden varje dag för extra KR och guld.'],
-      'de-DE': ['Winterwoche', 'Rase auf Schnee und Eis unterm Polarlicht', 'Drei verschneite Strecken, zwei Winter-Grand-Prix und jeden Tag ein Geschenk. Gewinne täglich im Winter für Extra-Gold.'],
-      'fr-FR': ["La semaine d'hiver", 'Pilote sur neige et glace sous les aurores', "Trois circuits enneigés, deux Grands Prix d'hiver et un cadeau par jour. Gagne en hiver chaque jour pour plus d'or."],
-      'es-ES': ['La semana de invierno', 'Corre sobre nieve y hielo bajo la aurora', 'Tres circuitos nevados, dos Grandes Premios de invierno y un regalo diario. Gana en invierno cada día y suma oro.'],
-      it: ["La settimana d'inverno", "Corri su neve e ghiaccio sotto l'aurora", "Tre circuiti innevati, due Gran Premi d'inverno e un regalo al giorno. Vinci in inverno ogni giorno per oro extra."],
-      'pt-BR': ['Semana de Inverno', 'Corra na neve e no gelo sob a aurora', 'Três pistas nevadas, dois Grandes Prêmios de inverno e um presente por dia. Vença no inverno todo dia e ganhe ouro.'],
-      'nl-NL': ['Winterweek', 'Race op sneeuw en ijs onder het noorderlicht', 'Drie besneeuwde circuits, twee winter-Grand Prix en elke dag een cadeau. Win elke dag in de winter voor extra goud.'],
-      no: ['Vinteruka', 'Kjør på snø og is under nordlyset', 'Tre snødekte baner, to vinter-Grand Prix og en gave hver dag. Vinn i vinterverdenen hver dag for ekstra gull.'],
-      da: ['Vinterugen', 'Kør på sne og is under nordlyset', 'Tre snedækkede baner, to vinter-Grand Prix og en gave hver dag. Vind i vinterverdenen hver dag for ekstra guld.'],
-      fi: ['Talviviikko', 'Kaahaa lumella ja jäällä revontulten alla', 'Kolme lumista rataa, kaksi talven Grand Prixia ja lahja joka päivä. Voita talvimaailmassa päivittäin lisäkultaa.'],
-      pl: ['Tydzień Zimy', 'Ścigaj się po śniegu i lodzie pod zorzą', 'Trzy zaśnieżone tory, dwa zimowe Grand Prix i prezent co dzień. Wygrywaj zimą codziennie po dodatkowe złoto.'],
-      tr: ['Kış Haftası', 'Kutup ışıkları altında karda ve buzda yarış', 'Üç karlı pist, iki kış Grand Prix ve her gün bir hediye. Her gün kış dünyasında kazan, ekstra altın topla.'],
-      id: ['Pekan Musim Dingin', 'Balapan di salju dan es di bawah aurora', 'Tiga trek bersalju, dua Grand Prix musim dingin, dan hadiah tiap hari. Menang tiap hari untuk emas ekstra.'],
-      cs: ['Zimní týden', 'Závoď na sněhu a ledu pod polární září', 'Tři zasněžené tratě, dvě zimní Grand Prix a dárek každý den. Vyhraj každý den v zimním světě a získej zlato navíc.'],
+      'en-US': ['New Year Cup', 'A daily gift and a sponsor to win', 'Race every day from 27 Dec to 10 Jan: claim a free gift, finish the daily mission and win a sponsor for your car.'],
+      sv: ['Nyårscupen', 'En gåva varje dag och en sponsor att vinna', 'Kör varje dag 27 dec–10 jan: hämta dagens gåva, klara dagens uppdrag och vinn en egen sponsor till din bil.'],
+      'de-DE': ['Neujahrs-Cup', 'Täglich ein Geschenk und ein Sponsor', 'Fahre vom 27.12. bis 10.1. jeden Tag: hol dein Geschenk, schaff die Tagesmission und gewinn einen Sponsor.'],
+      'fr-FR': ['Coupe du Nouvel An', 'Un cadeau par jour et un sponsor à gagner', 'Du 27 déc. au 10 janv. : récupère ton cadeau, réussis la mission du jour et gagne un sponsor pour ta voiture.'],
+      'es-ES': ['Copa de Año Nuevo', 'Un regalo diario y un patrocinador', 'Del 27 dic. al 10 ene.: recoge tu regalo, supera la misión del día y gana un patrocinador para tu coche.'],
+      it: ['Coppa di Capodanno', 'Un regalo al giorno e uno sponsor', 'Dal 27 dic. al 10 gen.: ritira il regalo, completa la missione del giorno e vinci uno sponsor per la tua auto.'],
+      'pt-BR': ['Copa de Ano-Novo', 'Um presente por dia e um patrocinador', 'De 27/12 a 10/1: pegue seu presente, cumpra a missão do dia e ganhe um patrocinador para o seu carro.'],
+      'nl-NL': ['Nieuwjaarscup', 'Elke dag een cadeau en een sponsor', 'Van 27 dec. tot 10 jan.: haal je cadeau, voltooi de dagmissie en win een sponsor voor je auto.'],
+      no: ['Nyttårscupen', 'En gave hver dag og en sponsor å vinne', 'Kjør hver dag 27. des.–10. jan.: hent dagens gave, klar dagens oppdrag og vinn en egen sponsor til bilen.'],
+      da: ['Nytårscuppen', 'En gave hver dag og en sponsor at vinde', 'Kør hver dag 27. dec.–10. jan.: hent dagens gave, klar dagens mission og vind en sponsor til din bil.'],
+      fi: ['Uudenvuoden cup', 'Lahja joka päivä ja sponsori voitettavana', 'Aja joka päivä 27.12.–10.1.: hae päivän lahja, suorita päivän tehtävä ja voita autollesi oma sponsori.'],
+      pl: ['Puchar Nowego Roku', 'Prezent co dzień i sponsor do wygrania', 'Od 27 gru do 10 sty: odbierz prezent, wykonaj misję dnia i wygraj sponsora dla swojego auta.'],
+      tr: ['Yılbaşı Kupası', 'Her gün hediye ve kazanılacak sponsor', '27 Aralık-10 Ocak: her gün hediyeni al, günlük görevi tamamla ve araban için bir sponsor kazan.'],
+      id: ['Piala Tahun Baru', 'Hadiah harian dan sponsor untuk dimenangkan', '27 Des–10 Jan: ambil hadiah harian, selesaikan misi hari ini, dan menangkan sponsor untuk mobilmu.'],
+      cs: ['Novoroční pohár', 'Dárek každý den a sponzor k výhře', 'Od 27. 12. do 10. 1.: vyzvedni si dárek, splň denní úkol a vyhraj sponzora pro své auto.'],
     },
   },
 };

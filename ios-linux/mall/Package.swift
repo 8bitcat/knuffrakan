@@ -1,6 +1,6 @@
 // swift-tools-version: 5.9
 // Mall: appen som SwiftPM-app (forbered.sh fyller i namnet efter varianten, variant.sh) för xtool (bygge utan Mac, i WSL).
-// Samma beroenden som app/ios/App/CapApp-SPM/Package.swift (Capacitor 8.6.2 + Kurvkungens åtta plugins); plugins/
+// Samma beroenden som app/ios/App/CapApp-SPM/Package.swift (Capacitor 8.6.2 + Knuffrakans åtta plugins); plugins/
 // fylls av ios-linux/forbered.sh med kopior ur app/node_modules.
 import PackageDescription
 
@@ -20,8 +20,8 @@ let package = Package(
         .package(name: "CapgoNativePurchases", path: "plugins/native-purchases"),
         // 1.2: iOS delningsruta (flerspel8.dela, tornet 2026-12-15)
         .package(name: "CapacitorShare", path: "plugins/share"),
-        // 1.2: Game Center, lokal plugin i app/plugins/kurvkungen-gamecenter (forbered.sh kopierar den hit)
-        .package(name: "KurvkungenGamecenter", path: "plugins/kurvkungen-gamecenter"),
+        // 1.2: Game Center, lokal plugin i app/plugins/knuffrakan-gamecenter (forbered.sh kopierar den hit)
+        .package(name: "KnuffrakanGamecenter", path: "plugins/knuffrakan-gamecenter"),
     ],
     targets: [
         .target(
@@ -36,7 +36,7 @@ let package = Package(
                 .product(name: "CapgoCapacitorUpdater", package: "CapgoCapacitorUpdater"),
                 .product(name: "CapgoNativePurchases", package: "CapgoNativePurchases"),
                 .product(name: "CapacitorShare", package: "CapacitorShare"),
-                .product(name: "KurvkungenGamecenter", package: "KurvkungenGamecenter"),
+                .product(name: "KnuffrakanGamecenter", package: "KnuffrakanGamecenter"),
             ]
         ),
     ]

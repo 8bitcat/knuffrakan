@@ -3,7 +3,7 @@ import UIKit
 import GameKit
 import Capacitor
 
-// Game Center för Kurvkungen (1.2). JS når den som window.Capacitor.Plugins.GameCenter (js/gamecenter.js).
+// Game Center för Backstreet Racing (1.1). JS når den som window.Capacitor.Plugins.GameCenter (js/gamecenter.js).
 //   login()                         tyst inloggning: sätter GKLocalPlayer.authenticateHandler en gång. Apple visar själv
 //                                   sin banner («Välkommen tillbaka»). Vill Apple visa en inloggningsruta sparas den och
 //                                   visas först när spelaren själv öppnar Game Center (show), aldrig vid start.

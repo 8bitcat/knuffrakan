@@ -1,15 +1,15 @@
 // swift-tools-version: 5.9
-// Lokal Capacitor-plugin för Game Center (Kurvkungen 1.2). Paketnamnet och produkten måste heta
-// KurvkungenGamecenter: det är namnet som cap sync räknar fram ur npm-namnet kurvkungen-gamecenter
+// Lokal Capacitor-plugin för Game Center (Backstreet Racing 1.1). Paketnamnet och produkten måste heta
+// KnuffrakanGamecenter: det är namnet som cap sync räknar fram ur npm-namnet knuffrakan-gamecenter
 // (CapApp-SPM/Package.swift) och som ios-linux/mall/Package.swift använder.
 import PackageDescription
 
 let package = Package(
-    name: "KurvkungenGamecenter",
+    name: "KnuffrakanGamecenter",
     platforms: [.iOS(.v15)],
     products: [
         .library(
-            name: "KurvkungenGamecenter",
+            name: "KnuffrakanGamecenter",
             targets: ["GameCenterPlugin"])
     ],
     dependencies: [

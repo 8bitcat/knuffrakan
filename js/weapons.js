@@ -1,4 +1,4 @@
-// Vapen och vapenlådor. Kör igenom en låda → ett slumpat vapen (som i Mario Kart: ju längre bak,
+// Vapen och vapenlådor. Kör igenom en låda → ett slumpat vapen (som i klassiska kartspel: ju längre bak,
 // desto bättre). F skjuter. Värden räknar allt — träffar, skada, projektiler — och gästerna ritar
 // efter ögonblicksbilderna: varje bil har vapen + "skjuter" i sin rad, projektilerna ligger sist i
 // bilden, och lådor/explosioner/chockvågor kommer som händelser.

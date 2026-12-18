@@ -1,32 +1,32 @@
 // Uppstart: laddning, meny, garage, spelloop.
 import * as THREE from 'three';
-import { CONF, VERSION, PROTO, TITLES } from './config.js?v=42';
-import { Game } from './game.js?v=42';
-import { Music, SPELETS } from './music.js?v=42';
-import { HUD } from './hud.js?v=42';
-import { GameAudio } from './audio.js?v=42';
-import { Input } from './input.js?v=42';
-import { SHAPES } from './carmodel.js?v=42';
-import { makeCarView } from './vehicles3d.js?v=42';
-import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=42';
-import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=42';
-import { logoCanvas } from './world.js?v=42';
-import { BotBrain } from './ai.js?v=42';
-import { connectRoom, NetHost, NetClient } from './net.js?v=42';
-import { TRACKS } from './track.js?v=42';
-import { SOUND_OPTS } from './sounds.js?v=42';
-import { newGP } from './gp.js?v=42';
-import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=42';
-import { MOBILE, TOUCH, Q } from './mobile.js?v=42';
-import { startaAppuppdatering } from './appuppdatering.js?v=42';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=42';
-import { t, satPek, satAppVersion, brand } from './i18n.js?v=42';   // 15 språk (laddas tidigt: översätter index.html direkt)
-import { initMer } from './mer.js?v=42';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
-import { startaGuide } from './guide.js?v=42';   // 📖 guiden första gången (1.1)
-import { gcLogin } from './gamecenter.js?v=42';
-import { extraSponsorer, visaHandelse } from './handelse.js?v=42';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
-import { P as prog } from './prog.js?v=42';
-import { startaSkroll } from './skroll.js?v=42';
+import { CONF, VERSION, PROTO, TITLES } from './config.js?v=43';
+import { Game } from './game.js?v=43';
+import { Music, SPELETS } from './music.js?v=43';
+import { HUD } from './hud.js?v=43';
+import { GameAudio } from './audio.js?v=43';
+import { Input } from './input.js?v=43';
+import { SHAPES } from './carmodel.js?v=43';
+import { makeCarView } from './vehicles3d.js?v=43';
+import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=43';
+import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=43';
+import { logoCanvas } from './world.js?v=43';
+import { BotBrain } from './ai.js?v=43';
+import { connectRoom, NetHost, NetClient } from './net.js?v=43';
+import { TRACKS } from './track.js?v=43';
+import { SOUND_OPTS } from './sounds.js?v=43';
+import { newGP } from './gp.js?v=43';
+import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=43';
+import { MOBILE, TOUCH, Q } from './mobile.js?v=43';
+import { startaAppuppdatering } from './appuppdatering.js?v=43';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=43';
+import { t, satPek, satAppVersion, brand } from './i18n.js?v=43';   // 15 språk (laddas tidigt: översätter index.html direkt)
+import { initMer } from './mer.js?v=43';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
+import { startaGuide } from './guide.js?v=43';   // 📖 guiden första gången (1.1)
+import { gcLogin } from './gamecenter.js?v=43';
+import { extraSponsorer, visaHandelse } from './handelse.js?v=43';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
+import { P as prog } from './prog.js?v=43';
+import { startaSkroll } from './skroll.js?v=43';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
 // anonym statistik till stats.8bitcat.io (js/stats8.js): slumpat id, vilka dagar och stegen i js/appui.js efterRace.

@@ -2,10 +2,10 @@
 // group, model, wheels[{holder, spin, base}], setWheel, rest, dent, uvNear, livery, resetDamage, dispose, T.
 // Modellens y = 0 är marken, fronten åt -z.
 import * as THREE from 'three';
-import { physMat } from './mobile.js?v=42';
-import { VTYPES } from './vtypes.js?v=42';
-import { LOADER } from './gear.js?v=42';
-import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=42';
+import { physMat } from './mobile.js?v=43';
+import { VTYPES } from './vtypes.js?v=43';
+import { LOADER } from './gear.js?v=43';
+import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=43';
 
 // text på fordonen: längre ord (engelska) krymps så att de ryms
 function fillFit(g, txt, x, y, maxW) {

@@ -1,13 +1,13 @@
 // Utseendet för skolbussen och bigfooten (stockcaren finns i carmodel.js).
 // Samma gränssnitt som CarView: group, setWheel, dent, uvNear, livery, resetDamage, dispose, rest.
 import * as THREE from 'three';
-import { physMat, lightenView } from './mobile.js?v=42';
-import { CarView, SHAPES } from './carmodel.js?v=42';
-import { makeLivery } from './livery.js?v=42';
-import { VTYPES, typeOf } from './vtypes.js?v=42';
-import { addGear } from './gearview.js?v=42';
-import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=42';
-import { FormelView, TraktorView, GlassView, RullstolView, ElrullstolView, PlanView, GokartView, BrandbilView, StridsvagnView, UfoView, V2View, PolisView, AmbulansView, ValtView, SpokbilView, HeliView } from './vehicles3d2.js?v=42';
+import { physMat, lightenView } from './mobile.js?v=43';
+import { CarView, SHAPES } from './carmodel.js?v=43';
+import { makeLivery } from './livery.js?v=43';
+import { VTYPES, typeOf } from './vtypes.js?v=43';
+import { addGear } from './gearview.js?v=43';
+import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=43';
+import { FormelView, TraktorView, GlassView, RullstolView, ElrullstolView, PlanView, GokartView, BrandbilView, StridsvagnView, UfoView, V2View, PolisView, AmbulansView, ValtView, SpokbilView, HeliView } from './vehicles3d2.js?v=43';
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

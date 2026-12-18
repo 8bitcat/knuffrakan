@@ -8,16 +8,16 @@
 //   RIKTIGA PENGAR (App Store): ljusa knappar med priset och etiketten «Riktiga pengar» (.rpris)
 // Saldot (#kbadge) syns i menyn, garaget och butiken, räknas upp/ner när det ändras och visar «+450 KR» som flygtext.
 // Ekonomin (js/prog.js) är orörd – här ändras bara hur den visas.
-import { VTYPES } from './vtypes.js?v=42';
-import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla } from './prog.js?v=42';
-import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=42';
-import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=42';
-import * as VN from './vanner.js?v=42';
-import { t, brand, fmtDec } from './i18n.js?v=42';
-import { gcScore, gcAchieve } from './gamecenter.js?v=42';   // Game Center (1.1): topplistor och prestationer
-import { betygOgonblick } from './betyg.js?v=42';             // betygsfrågan i glada ögonblick (1.1)
-import { guideAktiv } from './guide.js?v=42';
-import { handelseEfterRace, initHandelse } from './handelse.js?v=42';   // 🎆 händelsen i spelet (1.1)
+import { VTYPES } from './vtypes.js?v=43';
+import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla } from './prog.js?v=43';
+import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=43';
+import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=43';
+import * as VN from './vanner.js?v=43';
+import { t, brand, fmtDec } from './i18n.js?v=43';
+import { gcScore, gcAchieve } from './gamecenter.js?v=43';   // Game Center (1.1): topplistor och prestationer
+import { betygOgonblick } from './betyg.js?v=43';             // betygsfrågan i glada ögonblick (1.1)
+import { guideAktiv } from './guide.js?v=43';
+import { handelseEfterRace, initHandelse } from './handelse.js?v=43';   // 🎆 händelsen i spelet (1.1)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

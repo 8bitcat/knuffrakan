@@ -5,12 +5,12 @@
 // «Fler spel» visar alla våra andra spel som är ute i App Store (js/flerspel8.js oförändrad, listan från
 // appar.8bitcat.io), med ikon och namn. Utan nät: reservlistan js/flerspel-lista.js och ikonerna i img/flerspel/.
 // Ett tryck öppnar App Store. Ingen belöning för att installera ett annat spel – rutan är en ren länk.
-import { panel, oppna, stang } from './appui.js?v=42';
-import { t, LANGS, LANG, bytSprak, IS_APP } from './i18n.js?v=42';
-import { gcShow, gcState } from './gamecenter.js?v=42';
-import { betygsatt } from './betyg.js?v=42';
-import { startaGuide } from './guide.js?v=42';
-import { FLERSPEL_RESERV } from './flerspel-lista.js?v=42';
+import { panel, oppna, stang } from './appui.js?v=43';
+import { t, LANGS, LANG, bytSprak, IS_APP } from './i18n.js?v=43';
+import { gcShow, gcState } from './gamecenter.js?v=43';
+import { betygsatt } from './betyg.js?v=43';
+import { startaGuide } from './guide.js?v=43';
+import { FLERSPEL_RESERV } from './flerspel-lista.js?v=43';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -5,10 +5,10 @@
 //   servern knuffrakan.8bitcat.io – här registreras bara pushkoden och tas emot vad ett tryck på notisen ska öppna.
 // Regler: högst 2 lokala per dag, inga 21–08, lov frågas efter första racet (inte vid start), varje slag kan
 // stängas av i inställningarna, efter 14 dagar utan att appen öppnats kommer inget mer.
-import { P, spara, streakNu, bonusIdag, vanligTimme, harFordon, prisFor, PRIS, DAILY, fmtKr } from './prog.js?v=42';
-import { VTYPES } from './vtypes.js?v=42';
-import { pushToken } from './vanner.js?v=42';
-import { t, LANG, brand } from './i18n.js?v=42';
+import { P, spara, streakNu, bonusIdag, vanligTimme, harFordon, prisFor, PRIS, DAILY, fmtKr } from './prog.js?v=43';
+import { VTYPES } from './vtypes.js?v=43';
+import { pushToken } from './vanner.js?v=43';
+import { t, LANG, brand } from './i18n.js?v=43';
 
 const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
 const LN = () => plugins().LocalNotifications || null;

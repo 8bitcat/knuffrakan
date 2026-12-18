@@ -108,6 +108,9 @@ export function raceKlart({ plats, antal = 20, vrak = 0, online = false }) {
   if (s.kop.dubbla) { rader.push([t('Dubbla pengar'), sum]); sum *= 2; }
   s.kr += sum;
   s.stat.race++; if (plats === 1) s.stat.vinster++; if (online) s.stat.online++; s.stat.vrak += vrak;
+  // veckans vinster (Game Centers veckotopplista, js/gamecenter.js): nollas vid ny vecka
+  if (s.stat.vv?.v !== veckaNr()) s.stat.vv = { v: veckaNr(), n: 0 };
+  if (plats === 1) s.stat.vv.n++;
   rakna(s, dagNu());
   spara();
   return { kr: sum, rader, forstaVinst: plats === 1 && s.stat.vinster === 1 };

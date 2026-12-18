@@ -1,0 +1,19 @@
+{
+  "name": "kurvkungen-gamecenter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game Center (GameKit) for Kurvkungen: silent sign-in, leaderboard scores, achievements and the Game Center screen. Local Capacitor 8 plugin, Swift Package Manager only (no CocoaPods, no Android).",
+  "license": "UNLICENSED",
+  "files": [
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^8.0.0"
+  }
+}

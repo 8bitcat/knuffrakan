@@ -7,7 +7,7 @@
 // Ordning: välkommen → GARAGE → ett fordon → KLAR → SPELA → (ute på banan) GAS → styra → vapen/special/R → klart.
 // På datorn (ingen pekskärm) förklaras tangenterna i stället för GAS och styrningen.
 // Statistik (js/stats8.js): guide_start, guide_klar, guide_hoppad.
-import { t, brand } from './i18n.js?v=41';
+import { t, brand } from './i18n.js?v=42';
 
 const NYCKEL = 'knuff_guide';
 const $ = (s) => document.querySelector(s);

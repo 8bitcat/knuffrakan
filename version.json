@@ -1,7 +1,7 @@
 {
-  "version": "0.28.4",
-  "proto": 41,
-  "title": "Ljudet spelas nu på iPhone",
-  "zip": "app-paket/knuffrakan-0.28.4.zip",
-  "sha256": "88be04164f99d6179d2d7a1ca2af4597258ddf76990172095cdab28cdcb7b9c5"
+  "version": "0.29.0",
+  "proto": 42,
+  "title": "15 språk, guide, inställningar, Fler spel och Nyårscupen",
+  "zip": "app-paket/knuffrakan-0.29.0.zip",
+  "sha256": "a4a89a31f5cd20801e8a43bfe9a0eef1fac1754e38faf9cba768069ae9bb464c"
 }

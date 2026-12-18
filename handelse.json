@@ -1,0 +1,6 @@
+{
+  "_om": "Händelserna i Backstreet Racing / Crash Racing (js/handelse.js läser filen vid start, grundregel G4). Ändra datum eller belopp här och pusha – inget bygge behövs. Samma datum som In-App Event i App Store (app/event.json).",
+  "handelser": [
+    { "id": "nyarscupen", "namn": "NYÅRSCUPEN", "kort": "CUPEN", "ikon": "🎆", "start": "2026-12-27", "slut": "2027-01-10", "gava": 1000, "kr": 2000, "mal": 5, "pris": 10000, "sponsor": "NYÅRSCUPEN" }
+  ]
+}

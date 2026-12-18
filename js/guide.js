@@ -4,7 +4,7 @@
 // Steg som bara förklarar något har «Nästa». «Hoppa över» finns alltid, och guiden öppnas igen under ⚙️ (js/mer.js).
 //
 // Visas av sig själv för en ny spelare (inga lopp körda, guiden inte klar). Befintliga spelare får den inte påtvingad.
-// Ordning: välkommen → GARAGE → ett fordon → KLAR → SPELA → (ute på banan) GAS → styra → vapen/special/R → klart.
+// Ordning (6 steg): välkommen + GARAGE → ett fordon → KLAR → SPELA → (ute på banan) GAS → styra + vapen/special/R.
 // På datorn (ingen pekskärm) förklaras tangenterna i stället för GAS och styrningen.
 // Statistik (js/stats8.js): guide_start, guide_klar, guide_hoppad.
 import { t, brand } from './i18n.js?v=43';
@@ -15,10 +15,12 @@ const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ok */ } };
 const synlig = (el) => { if (!el || el.closest('.hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden'; };
 
 // stegen: mal = knappen som ska tryckas (då går guiden vidare av trycket), annars «Nästa»
+// Högst 6 steg (grundregel 1c: 3–6 korta steg). Texterna är de redan översatta meningarna, ihopslagna två och två.
 function steg(pek) {
+  const valkommen = () => t('Välkommen till {spel}! 20 bilar kör ihop – och ju längre bak du ligger, desto fortare går du. Knuffa dig fram till täten!', { spel: brand().title });
+  const vapen = () => t(pek ? 'Kör genom ?-lådorna och tryck på VAPEN. Fordonets specialknapp ger en egen förmåga. Fastnar du: tryck på R.' : 'Kör genom ?-lådorna och tryck F för vapnet. E är fordonets specialförmåga. Fastnar du: tryck R.');
   const s = [
-    { text: () => t('Välkommen till {spel}! 20 bilar kör ihop – och ju längre bak du ligger, desto fortare går du. Knuffa dig fram till täten!', { spel: brand().title }) },
-    { mal: '#garagebtn', text: () => t('Tryck på GARAGE – där väljer du fordon och färger.') },
+    { mal: '#garagebtn', text: () => valkommen() + ' ' + t('Tryck på GARAGE – där väljer du fordon och färger.') },
     { mal: '#gkind [data-kind="bus"]', text: () => t('Tryck på Skolbussen – den knuffar undan nästan allt. Fler fordon låser du upp för KR som du tjänar i loppen.'), vanta: '#garage:not(.hidden)' },
     { mal: '#gdone', text: () => t('Snyggt! Tryck på KLAR.') },
     { mal: '#play', text: () => t('Tryck på SPELA – du kör direkt mot alla som är online, och bottar fyller ut fältet.') },
@@ -26,15 +28,14 @@ function steg(pek) {
   if (pek) {
     s.push(
       { mal: '#tg', ner: true, text: () => t('Håll in GAS för att köra.'), vanta: '#touch:not(.hidden)' },
-      { mal: '#tzone', ner: true, text: () => t('Dra med vänster tumme åt sidorna för att styra.') },
+      { mal: '#tzone', ner: true, text: () => t('Dra med vänster tumme åt sidorna för att styra.') + ' ' + vapen(), sist: true },
     );
   } else {
-    s.push({ text: () => t('W eller ↑ gasar, A och D styr, mellanslag är handbromsen.'), vanta: '#hud:not(.hidden)' });
+    s.push(
+      { text: () => t('W eller ↑ gasar, A och D styr, mellanslag är handbromsen.'), vanta: '#hud:not(.hidden)' },
+      { text: () => vapen() + ' ' + t('Varje lopp ger KR. Lås upp nya fordon i GARAGET och kom tillbaka varje dag – dagens bonus 🎁 växer. Lycka till!'), sist: true },
+    );
   }
-  s.push(
-    { text: () => t(pek ? 'Kör genom ?-lådorna och tryck på VAPEN. Fordonets specialknapp ger en egen förmåga. Fastnar du: tryck på R.' : 'Kör genom ?-lådorna och tryck F för vapnet. E är fordonets specialförmåga. Fastnar du: tryck R.') },
-    { text: () => t('Varje lopp ger KR. Lås upp nya fordon i GARAGET och kom tillbaka varje dag – dagens bonus 🎁 växer. Lycka till!'), sist: true },
-  );
   return s;
 }
 

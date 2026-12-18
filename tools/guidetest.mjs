@@ -22,29 +22,23 @@ const txt = async () => p.evaluate(() => document.querySelector('#guide .gtxt')?
 const tumme = async (sel) => { const b = await p.locator(sel).first().boundingBox(); if (!b) throw new Error('syns inte: ' + sel); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
 console.log('steg', await steg(), await txt()); await shot('1');
 if (!(await steg())) fel.push('guiden startade inte');
-// nedtoningen ska stoppa tryck utanför knappen: tryck på SPELA när guiden vill ha Nästa → inget race
-await p.click('#guide .gnasta'); await p.waitForTimeout(400);
-console.log('steg', await steg(), await txt()); await shot('2-garage');
+// nedtoningen ska stoppa tryck utanför knappen: tryck på SPELA när guiden pekar på GARAGE → inget race
 await tumme('#play'); await p.waitForTimeout(400);
 if (await p.evaluate(() => !document.getElementById('menu').classList.contains('hidden')) === false) fel.push('nedtoningen släppte igenom SPELA');
-if ((await steg()) !== '2 / 9') fel.push('steg 2 väntat, fick ' + await steg());
+if ((await steg()) !== '1 / 6') fel.push('steg 1 / 6 väntat, fick ' + await steg());
 await tumme('#garagebtn'); await p.waitForTimeout(900);
-console.log('steg', await steg(), await txt()); await shot('3-fordon');
+console.log('steg', await steg(), await txt()); await shot('2-fordon');
 await tumme('#gkind [data-kind="bus"]'); await p.waitForTimeout(600);
-console.log('steg', await steg(), await txt()); await shot('4-klar');
+console.log('steg', await steg(), await txt()); await shot('3-klar');
 await tumme('#gdone'); await p.waitForTimeout(700);
-console.log('steg', await steg(), await txt()); await shot('5-spela');
+console.log('steg', await steg(), await txt()); await shot('4-spela');
 await tumme('#play');
 await p.waitForFunction(() => window.__game?.me, null, { timeout: 60000 });
 await p.waitForTimeout(2500);
-console.log('steg', await steg(), await txt()); await shot('6-gas');
+console.log('steg', await steg(), await txt()); await shot('5-gas');
 await tumme('#tg'); await p.waitForTimeout(1200);
-console.log('steg', await steg(), await txt()); await shot('7-styr');
+console.log('steg', await steg(), await txt()); await shot('6-styr');
 await tumme('#tzone'); await p.waitForTimeout(1200);
-console.log('steg', await steg(), await txt()); await shot('8-vapen');
-await p.click('#guide .gnasta'); await p.waitForTimeout(400);
-console.log('steg', await steg(), await txt()); await shot('9-sist');
-await p.click('#guide .gnasta'); await p.waitForTimeout(400);
 if (await steg()) fel.push('guiden stängdes inte');
 console.log('guide i localStorage:', await p.evaluate(() => localStorage.getItem('knuff_guide')));
 // menyn igen: ⚙️, språk, Fler spel, händelsen

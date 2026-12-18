@@ -3,7 +3,7 @@
 1.0 (bygge 2) ligger hos Apple (WAITING_FOR_REVIEW, AFTER_APPROVAL) och dras inte tillbaka. 1.1 kan skapas
 först när 1.0 är godkänd. Allt annat är klart:
 
-- Bygge **1.1 (3)** är VALID och ligger i TestFlight (IN_BETA_TESTING, Carl INSTALLED).
+- Bygge **1.1 (4)** (guiden 6 steg) laddas upp 18 dec kväll; 1.1 (3) har den gamla guiden med 9 steg. Koppla 4.
 - Game Center: 3 topplistor och 10 prestationer i ASC (15 språk, bilder). De granskas första gången ihop med 1.1.
 - In-App Event «Nyårscupen» (nyarscupen) skapad med 15 språk + kort/sida. Ska med i samma inskick som 1.1.
 - Texterna: app/appstore-en.md, app/appstore.md och app/store/sprak/<locale>.md (13 språk). Namnet blir
@@ -17,7 +17,7 @@ node app/tools/asc-app.mjs info          # nytt namn/undertitel på alla språk 
 node app/tools/asc-app.mjs version       # beskrivning, nyckelord, promo, What's New – alla 15 språk
 node app/tools/asc-app.mjs bilder
 node app/tools/asc-app.mjs granskning    # Notes om guiden, Game Center, Fler spel, betyg, händelsen
-node app/tools/asc-app.mjs bygge         # kopplar bygge 3
+node app/tools/asc-app.mjs bygge         # kopplar senaste bygget (4)
 node app/tools/asc-gamecenter.mjs version --version 1.1
 node app/tools/asc-gamecenter.mjs inskick --version 1.1
 node app/tools/asc-event.mjs skicka nyarscupen --submission <id från inskicket>

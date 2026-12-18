@@ -11,7 +11,6 @@ export const EN = {
 
   // ---------- index.html: text och knappar ----------
   'Laddar…': 'Loading…',
-  'KNUFFRAKAN': 'BACKSTREET RACING',
   'Musik — egna låtar eller Knuffrakan-låten': 'Music — your own songs or the theme song',
   'Ditt namn': 'Your name',
   'KOD': 'CODE',

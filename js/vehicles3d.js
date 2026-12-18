@@ -6,7 +6,7 @@ import { CarView, SHAPES } from './carmodel.js?v=41';
 import { makeLivery } from './livery.js?v=41';
 import { VTYPES, typeOf } from './vtypes.js?v=41';
 import { addGear } from './gearview.js?v=41';
-import { t, EN_LANG, IS_APP } from './i18n.js?v=41';
+import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=41';
 import { FormelView, TraktorView, GlassView, RullstolView, ElrullstolView, PlanView, GokartView, BrandbilView, StridsvagnView, UfoView, V2View, PolisView, AmbulansView, ValtView, SpokbilView, HeliView } from './vehicles3d2.js?v=41';
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -58,7 +58,7 @@ export class BusView {
       g.fillStyle = ink; g.font = 'italic 900 50px "Exo 2", sans-serif';
       g.fillText(t('SKOLBUSS'), 470, 178);
       // spelets namn: KNUFFRAKAN på svenska webben, Backstreet Racing i appen och på engelska
-      g.font = '800 22px Montserrat, sans-serif'; g.fillText(IS_APP || EN_LANG ? t('BACKSTREET-SKOLAN') : 'KNUFFRAKANS SKOLA', 470, 230);
+      g.font = '800 22px Montserrat, sans-serif'; g.fillText(IS_APP || EN_LANG ? t('{namn}-SKOLAN', { namn: brand().a }) : 'KNUFFRAKANS SKOLA', 470, 230);
       g.font = 'italic 900 56px "Exo 2", sans-serif'; g.fillText(String(spec.number ?? ''), frontIsRight ? 120 : 904, 180);
       this.canvases.push(c);
       return c;

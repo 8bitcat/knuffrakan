@@ -153,13 +153,13 @@ input[type=range] { accent-color: var(--lime); }
 .keys b { color: var(--lime); }
 #ver { font-size: 11px; opacity: 0.6; text-shadow: 0 1px 2px #000; }
 /* musik + språk: runda glasknappar uppe till höger */
-#musbtn, #langbtn { position: fixed; z-index: 21; right: calc(16px + env(safe-area-inset-right)); width: 54px; height: 54px; padding: 0; border-radius: 50%;
+#musbtn, #langbtn, #setbtn { position: fixed; z-index: 21; right: calc(16px + env(safe-area-inset-right)); width: 54px; height: 54px; padding: 0; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 #musbtn { top: calc(16px + env(safe-area-inset-top)); font-size: 24px; font-style: normal; }
 #langbtn { top: calc(80px + env(safe-area-inset-top)); gap: 0; font-size: 14px; line-height: 1.1; }
-#langbtn span { opacity: 0.45; }
-#langbtn span.on { opacity: 1; color: var(--lime); }
-#menu.dim #musbtn, #menu.dim #langbtn { display: none; }
+#langbtn .lkod { color: var(--lime); font-size: 16px; }
+#setbtn { top: calc(144px + env(safe-area-inset-top)); font-size: 22px; font-style: normal; }
+#menu.dim #musbtn, #menu.dim #langbtn, #menu.dim #setbtn { display: none; }
 
 /* banvalet: kort med temafärg (--tc) och ikon, i menyn och i lobbyn */
 .tracks { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -552,7 +552,8 @@ body.touchui .pnl, body.touchui .mside { -webkit-backdrop-filter: blur(10px) sat
   .row2 { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 5px; }
   .row2 .chk { min-height: 50px; font-size: 10.5px; padding: 5px 2px; gap: 2px; }
   .row2 .chk::before { font-size: 19px; }
-  #musbtn, #langbtn { width: 46px; height: 46px; right: calc(12px + env(safe-area-inset-right)); }
+  #musbtn, #langbtn, #setbtn { width: 46px; height: 46px; right: calc(12px + env(safe-area-inset-right)); }
+  #setbtn { top: calc(116px + env(safe-area-inset-top)); font-size: 19px; }
   #musbtn { top: calc(8px + env(safe-area-inset-top)); font-size: 20px; }
   #langbtn { top: calc(62px + env(safe-area-inset-top)); font-size: 12px; }
   .pnl > h2 { font-size: 22px; padding: 10px var(--pad) 8px; margin-bottom: 8px; }

@@ -26,20 +26,29 @@
   <div class="ltitle">KNUFFRAKAN</div>
   <div id="loadtxt">Laddar…</div>
 </div>
-<!-- språk + namn direkt, innan modulerna hunnit laddas (samma regel som js/i18n.js): appen heter alltid Backstreet Racing -->
+<!-- språk + namn direkt, innan modulerna hunnit laddas (samma regel som js/i18n.js: 15 språk; appen heter Backstreet Racing
+     i 1.0 och Crash Racing från 1.1, knuff_appver sätts av main.js; webben KNUFFRAKAN på svenska, annars Crash Racing) -->
 <script>(function () { try {
-  var q = new URLSearchParams(location.search).get('lang'), s = null; try { s = localStorage.getItem('knuff_lang'); } catch (e) {}
-  var l = q === 'sv' || q === 'en' ? q : s === 'sv' || s === 'en' ? s : /^sv/i.test((navigator.languages && navigator.languages[0]) || navigator.language || 'sv') ? 'sv' : 'en';
+  var ids = ['en','sv','de','fr','es','it','pt','nl','nb','da','fi','pl','tr','id','cs'];
+  var norm = function (x) { x = String(x || '').toLowerCase().split(/[-_]/)[0]; return x === 'no' || x === 'nn' ? 'nb' : x === 'in' ? 'id' : x; };
+  var l = norm(new URLSearchParams(location.search).get('lang')), s = null; try { s = localStorage.getItem('knuff_lang'); } catch (e) {}
+  if (ids.indexOf(l) < 0) l = ids.indexOf(s) >= 0 ? s : null;
+  if (!l) { var n = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; for (var i = 0; i < n.length && !l; i++) if (ids.indexOf(norm(n[i])) >= 0) l = norm(n[i]); }
+  l = l || 'en';
   var app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  var av = 0; try { av = parseFloat(localStorage.getItem('knuff_appver') || '0') || 0; } catch (e) {}
   document.documentElement.lang = l;
-  if (l === 'en' || app) { document.title = 'Backstreet Racing'; document.querySelector('#loading .ltitle').textContent = 'BACKSTREET RACING'; }
-  if (l === 'en') document.getElementById('loadtxt').textContent = 'Loading…';
+  var namn = app && av < 1.1 ? 'Backstreet Racing' : (app || l !== 'sv') ? 'Crash Racing' : null;
+  if (namn) { document.title = namn; document.querySelector('#loading .ltitle').textContent = namn.toUpperCase(); }
+  var ladd = { en: 'Loading…', de: 'Wird geladen…', fr: 'Chargement…', es: 'Cargando…', it: 'Caricamento…', pt: 'Carregando…', nl: 'Laden…', nb: 'Laster…', da: 'Indlæser…', fi: 'Ladataan…', pl: 'Ładowanie…', tr: 'Yükleniyor…', id: 'Memuat…', cs: 'Načítání…' };
+  if (ladd[l]) document.getElementById('loadtxt').textContent = ladd[l];
 } catch (e) {} })();</script>
 
 <div id="menu" class="hidden">
   <div class="mcard">
     <button id="musbtn" class="chk icon" title="Musik — egna låtar eller Knuffrakan-låten">🎵</button>
-    <button id="langbtn" class="chk icon" title="Språk / Language"><span data-l="sv">SV</span><span data-l="en">EN</span></button>
+    <button id="langbtn" class="chk icon" title="Språk / Language"><span class="lkod">SV</span></button>
+    <button id="setbtn" class="chk icon" title="Inställningar">⚙️</button>
     <div class="mhero">
       <div id="menulogo"></div>
       <p class="tag" data-t="tag">Packracing i 300 km/h genom snöbergen. Ju längre bak du ligger, desto fortare går du — knuffa dig fram!</p>
@@ -203,6 +212,7 @@
 </div>
 
 <script src="js/stats8.js?v=41"></script>
+<script src="js/flerspel8.js?v=41"></script>
 <script type="module" src="js/main.js?v=41"></script>
 </body>
 </html>

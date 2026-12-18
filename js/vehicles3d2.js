@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { physMat } from './mobile.js?v=41';
 import { VTYPES } from './vtypes.js?v=41';
 import { LOADER } from './gear.js?v=41';
-import { t, EN_LANG, IS_APP } from './i18n.js?v=41';
+import { t, EN_LANG, IS_APP, brand } from './i18n.js?v=41';
 
 // text på fordonen: längre ord (engelska) krymps så att de ryms
 function fillFit(g, txt, x, y, maxW) {
@@ -180,7 +180,7 @@ export class FormelView extends SimpleView {
     const nose = this.decal(numC, 0.3, 0.3, 0, 0.44, -1.45, '+z'); nose.rotation.set(-Math.PI / 2 + 0.17, 0, 0);
     const spC = cv(512, 128), sg = spC.getContext('2d');
     sg.fillStyle = lum(c0) > 0.55 ? '#111' : '#fff'; sg.font = 'italic 900 78px "Exo 2", sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
-    sg.fillText(String(spec.sponsor || (IS_APP || EN_LANG ? 'BACKSTREET' : 'KNUFFRAKAN')).slice(0, 12), 256, 66);
+    sg.fillText(String(spec.sponsor || (IS_APP || EN_LANG ? brand().a : 'KNUFFRAKAN')).slice(0, 12), 256, 66);
     for (const s of [-1, 1]) this.decal(spC, 1.05, 0.26, s * 0.715, 0.32, 0.45, s > 0 ? '+x' : '-x');
     this.nitroF = this.nitroKit([[-0.2, 0.4, 2.08, 0.09], [0.2, 0.4, 2.08, 0.09]]);
   }
@@ -298,7 +298,7 @@ export class GlassView extends SimpleView {
       g.fillStyle = ink; g.font = 'italic 900 150px "Exo 2", sans-serif';
       const tx = mirror ? 640 : 730;
       fillFit(g, t('GLASS'), tx, 140, g.measureText('GLASS').width * 1.05);   // (lika bred som GLASS – annars hamnar texten under markisen)
-      g.font = '800 34px Montserrat, sans-serif'; g.fillStyle = c1; fillFit(g, IS_APP || EN_LANG ? t('BACKSTREETS GLASSBIL') : 'KNUFFRAKANS GLASSBIL', tx, 236, 600);
+      g.font = '800 34px Montserrat, sans-serif'; g.fillStyle = c1; fillFit(g, IS_APP || EN_LANG ? t('{namn}-GLASSBIL', { namn: brand().a }) : 'KNUFFRAKANS GLASSBIL', tx, 236, 600);
       // glassar
       const cone = (x, y, col, col2) => {
         g.fillStyle = '#d9a05b'; g.beginPath(); g.moveTo(x - 30, y); g.lineTo(x + 30, y); g.lineTo(x, y + 90); g.fill();

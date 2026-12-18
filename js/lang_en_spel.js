@@ -234,10 +234,10 @@ export const EN_SPEL = {
 
   // ---------- text på fordonen (vehicles3d.js, vehicles3d2.js) ----------
   'SKOLBUSS': 'SCHOOL BUS',
-  'BACKSTREET-SKOLAN': 'BACKSTREET SCHOOL',
+  '{namn}-SKOLAN': '{namn} SCHOOL',
   'SKOLA': 'SCHOOL',
   'STOPP': 'STOP',
-  'BACKSTREETS GLASSBIL': 'BACKSTREET ICE CREAM',
+  '{namn}-GLASSBIL': '{namn} ICE CREAM',
   'SAKTA – BARN': 'SLOW – KIDS',
   'RÄDDNINGSTJÄNST': 'FIRE RESCUE',
   'POLIS': 'POLICE',

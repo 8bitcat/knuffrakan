@@ -8,7 +8,7 @@
 import { P, spara, streakNu, bonusIdag, vanligTimme, harFordon, prisFor, PRIS, DAILY, fmtKr } from './prog.js?v=41';
 import { VTYPES } from './vtypes.js?v=41';
 import { pushToken } from './vanner.js?v=41';
-import { t, LANG } from './i18n.js?v=41';
+import { t, LANG, brand } from './i18n.js?v=41';
 
 const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
 const LN = () => plugins().LocalNotifications || null;
@@ -43,7 +43,7 @@ export function plan(nu = Date.now()) {
     ut.push({ id: IDS.tillbaka7, prio: 4, t: kl(7, 17), body: t('Klungan saknar dig. Dagens bonus väntar i garaget.'), data: { open: 'bonus' } });
     ut.push({ id: IDS.tillbaka14, prio: 5, t: kl(14, 17), body: t('Bilen står kvar i garaget. Ett race?'), data: { open: 'meny' } });
   }
-  for (const n of ut) { n.t = tillaten(n.t); n.title = 'Backstreet Racing'; }   // notiser finns bara i appen, och appen heter så
+  for (const n of ut) { n.t = tillaten(n.t); n.title = brand().title; }   // notiser finns bara i appen: appens namn (Backstreet Racing i 1.0, Crash Racing från 1.1)
   const perDag = new Map(), behall = [];
   for (const n of ut.sort((a, b) => a.prio - b.prio)) { const d = new Date(n.t).toDateString(), c = perDag.get(d) || 0; if (c < 2) { perDag.set(d, c + 1); behall.push(n); } }
   return behall.filter((n) => n.t > nu && n.t < nu + 15 * DAY).sort((a, b) => a.t - b.t);

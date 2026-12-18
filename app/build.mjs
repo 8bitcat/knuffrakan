@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 const APP = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(APP, '..'), WWW = path.join(APP, 'www');
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
-for (const f of ['index.html', 'css', 'js', 'audio']) {
+for (const f of ['index.html', 'css', 'js', 'audio', 'img']) {
   if (!fs.existsSync(path.join(ROOT, f))) throw new Error(`saknas i spelet: ${f}`);
   fs.cpSync(path.join(ROOT, f), path.join(WWW, f), { recursive: true, filter: (src) => !src.includes(`${path.sep}musik`) });
 }

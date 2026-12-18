@@ -14,6 +14,10 @@ import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=41'
 import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=41';
 import * as VN from './vanner.js?v=41';
 import { t, brand, fmtDec } from './i18n.js?v=41';
+import { gcScore, gcAchieve } from './gamecenter.js?v=41';   // Game Center (1.1): topplistor och prestationer
+import { betygOgonblick } from './betyg.js?v=41';             // betygsfrågan i glada ögonblick (1.1)
+import { guideAktiv } from './guide.js?v=41';
+import { handelseEfterRace, initHandelse } from './handelse.js?v=41';   // 🎆 händelsen i spelet (1.1)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,7 +31,7 @@ const FIKON = { stock: '🚗', bus: '🚌', bigfoot: '🛻', formel: '🏎️', 
   brandbil: '🚒', stridsvagn: '🪖', ufo: '🛸', v2: '🚀', polis: '🚓', ambulans: '🚑', valt: '🚧', spokbil: '👻', heli: '🚁' };
 
 // ---------- små byggstenar ----------
-function panel(id, titel) {
+export function panel(id, titel) {
   let el = $(id);
   if (el) return el;
   el = document.createElement('div');
@@ -37,8 +41,8 @@ function panel(id, titel) {
   document.body.appendChild(el);
   return el;
 }
-function oppna(id) { $(id).classList.remove('hidden'); $('menu').classList.add('dim'); }
-function stang(id) { $(id).classList.add('hidden'); if (!document.querySelector('.apop:not(.hidden), #garage:not(.hidden), #roompop:not(.hidden)')) $('menu').classList.remove('dim'); uppdateraBadge(); }
+export function oppna(id) { $(id).classList.remove('hidden'); $('menu').classList.add('dim'); }
+export function stang(id) { $(id).classList.add('hidden'); if (!document.querySelector('.apop:not(.hidden), #garage:not(.hidden), #roompop:not(.hidden)')) $('menu').classList.remove('dim'); uppdateraBadge(); }
 
 // ---------- saldot (KR-märket): räknas upp/ner och visar skillnaden som flygtext ----------
 let visatKr = null, raknaId = 0;
@@ -94,7 +98,7 @@ const VISA = {
 };
 const FICK = { start: 'Formelbil, polisbil och brandbil är dina, och 5 000 KR har lagts till.', allafordon: 'Alla fordon är dina nu – öppna garaget!', dubbla: 'Dubbla pengar är på: alla race och bonusar ger ×2.' };
 let butikOk = null;   // senaste lyckade köpet (visas som bekräftelse överst)
-function visaButik() {
+export function visaButik() {
   const el = panel('butik', 'BUTIK');
   const s = P(), app = kanKopa();
   const kort = (k) => {
@@ -144,7 +148,7 @@ async function visaVanner(ladda = true) {
   const rita = () => {
     const s = P();
     el.querySelector('.abody').innerHTML = `
-      <div class="vmin"><span>${t('Din vänkod:')}</span> <b class="vkod">${esc(VN.V.kod || '…')}</b> ${navigator.share ? `<button class="small" id="vdela">${t('DELA')}</button>` : ''}</div>
+      <div class="vmin"><span>${t('Din vänkod:')}</span> <b class="vkod">${esc(VN.V.kod || '…')}</b> <button class="small" id="vdela">${t('DELA')}</button></div>
       <div class="lctl vlagg"><input id="vin" maxlength="6" placeholder="${t('Kompisens kod')}" autocomplete="off"><button class="small" id="vlagg">${t('LÄGG TILL')}</button></div>
       <p id="vmsg" class="lsub">${VN.V.online === false && VN.V.fel ? esc(t(VN.V.fel)) : ''}</p>
       <div id="vlista">${VN.V.vanner.length ? VN.V.vanner.map(vanRad).join('') : `<p class="lsub">${t('Inga vänner än. Byt koder med kompisarna – då ser ni när de spelar och kan bjuda in varandra.')}</p>`}</div>
@@ -159,7 +163,12 @@ async function visaVanner(ladda = true) {
       const v = await VN.laggTill(el.querySelector('#vin').value);
       if (v) { H.hud.toast(t('👥 {n} är din vän nu', { n: v.namn }), 'good'); fragaEnGang(); rita(); } else msg().textContent = t(VN.V.fel || 'Hittade ingen med den koden');
     }
-    if (b.id === 'vdela') navigator.share({ title: brand().title, text: t('Kör {spel} med mig! Min vänkod är {kod}.', { spel: brand().title, kod: VN.V.kod }), url: VN.inbjudanLank(H.rum()) }).catch(() => {});
+    // dela den riktiga App Store-länken (grundregel 9), vänkoden står i texten (js/flerspel8.js)
+    if (b.id === 'vdela') {
+      const txt = t('Kör {spel} med mig! Min vänkod är {kod}.', { spel: brand().title, kod: VN.V.kod });
+      if (window.flerspel8?.dela) window.flerspel8.dela({ id: '6845650949', text: txt, titel: brand().title }).then((r) => { if (r === 'kopierad') msg().textContent = t('Länken är kopierad'); });
+      else navigator.share?.({ title: brand().title, text: txt, url: 'https://apps.apple.com/app/id6845650949' }).catch(() => {});
+    }
     if (b.dataset.ga) { stang('vanner'); H.gaMed(b.dataset.ga); }
     if (b.dataset.bjud) {
       let rum = H.rum();
@@ -215,6 +224,7 @@ export function kindValt(k, ritaOm) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'gkopk' && kopFordon(k) === 'ok') {
       st8('fordon_kopt');   // statistik: ett fordon köpt för KR
+      framstegGC(); betygOgonblick('fordon', { ny: (P().stat.race || 0) < 3 });   // en upplåsning är ett glatt ögonblick
       H.hud.toast(t('🔓 {n} är din!', { n: namn }), 'good');
       bar.innerHTML = `<div class="gbok"><span>🔓</span><div><b>${t('Köpt!')}</b> ${t('{n} är din.', { n: esc(namn) })}<small>${t('Nytt saldo: {kr} KR', { kr: fmtKr(P().kr) })}</small></div></div>`;
       gbuyT = setTimeout(() => { if (bar.querySelector('.gbok')) bar.innerHTML = ''; }, 3200);
@@ -226,6 +236,26 @@ export function kindValt(k, ritaOm) {
 }
 
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ok */ } };
+
+// Game Center: topplistorna och prestationerna ur sparfilen (efter varje lopp och varje fordonsköp). No-op på webben.
+export function framstegGC(vrakNu = 0) {
+  try {
+    const s = P(), v = s.stat.vinster || 0, n = s.agda.length;
+    if (v > 0) gcScore('vinster', v);
+    if (s.stat.vrak > 0) gcScore('vrak', s.stat.vrak);
+    if (s.stat.vv?.n > 0) gcScore('vinstvecka', s.stat.vv.n);
+    if (s.stat.race > 0) gcAchieve('forsta_lopp');
+    if (v > 0) gcAchieve('forsta_vinst');
+    if (v > 0) gcAchieve('vinster10', Math.min(100, v * 10));
+    if (v > 0) gcAchieve('vinster50', Math.min(100, v * 2));
+    if (s.stat.online > 0) gcAchieve('online1');
+    if (vrakNu >= 5) gcAchieve('vrak_lopp5');
+    if (s.stat.vrak > 0) gcAchieve('vrak100', Math.min(100, s.stat.vrak));
+    const st = streakNu().n; if (st > 0) gcAchieve('streak7', Math.min(100, Math.round(st / 7 * 100)));
+    gcAchieve('fordon10', Math.min(100, n * 10));
+    gcAchieve('garaget', Math.min(100, Math.round(n / 19 * 100)));
+  } catch { /* aldrig något fel för Game Centers skull */ }
+}
 
 // ---------- efter racet: utbetalningen överst i resultatet ----------
 export function efterRace(me) {
@@ -254,6 +284,10 @@ export function efterRace(me) {
   if (r.forstaVinst) st8('forsta_vinst');
   // vänner man körde med i det här racet (vänkoden följer med bilens spec)
   if (g.net) { const med = g.cars.filter((c) => c !== g.me && c.spec?.vanKod && VN.vanMed(c.spec.vanKod)).map((c) => c.spec.vanKod); if (med.length) VN.lopp(med); }
+  // Game Center, betygsfrågan (bara efter en seger, aldrig för en helt ny spelare) och händelsens dagliga uppdrag
+  framstegGC(vrak);
+  if (me.place === 1) betygOgonblick('vinst', { ny: s.stat.race < 3 });
+  try { handelseEfterRace({ plats: me.place, vrak, online, toast: (x) => H.hud.toast(x, 'good') }); } catch (e) { console.warn('händelsen', e); }
   fragaEnGang();
   uppdateraBadge();
 }
@@ -281,7 +315,8 @@ export function initAppUI(h) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(tomBrevlada, 2500); uppdateraBadge(); } });
   // dagens bonus dyker upp själv i menyn (inte i automatiska tester, utom med ?bonus=1)
   const q = new URLSearchParams(location.search), testa = navigator.webdriver && !q.has('bonus');
-  setTimeout(() => { if (!$('menu').classList.contains('hidden') && !q.has('auto') && !testa) visaBonus(); }, 900);
+  setTimeout(() => { if (!$('menu').classList.contains('hidden') && !q.has('auto') && !testa && !guideAktiv()) visaBonus(); }, 1600);
+  initHandelse({ hud: H.hud, panel, oppna, stang, uppdateraBadge });
   // menyn syns igen (efter racet, ur garaget …): visa saldot direkt och räkna därifrån
   new MutationObserver(() => uppdateraBadge()).observe($('menu'), { attributes: true, attributeFilter: ['class'] });
 }

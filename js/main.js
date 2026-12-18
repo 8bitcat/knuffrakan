@@ -20,7 +20,12 @@ import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomG
 import { MOBILE, TOUCH, Q } from './mobile.js?v=41';
 import { startaAppuppdatering } from './appuppdatering.js?v=41';
 import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=41';
-import { t, LANG, bytSprak, satPek } from './i18n.js?v=41';   // svenska/engelska (laddas tidigt: översätter index.html direkt)
+import { t, satPek, satAppVersion, brand } from './i18n.js?v=41';   // 15 språk (laddas tidigt: översätter index.html direkt)
+import { initMer } from './mer.js?v=41';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
+import { startaGuide } from './guide.js?v=41';   // 📖 guiden första gången (1.1)
+import { gcLogin } from './gamecenter.js?v=41';
+import { extraSponsorer, visaHandelse } from './handelse.js?v=41';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
+import { P as prog } from './prog.js?v=41';
 import { startaSkroll } from './skroll.js?v=41';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
@@ -100,9 +105,16 @@ async function boot() {
   startaSkroll();           // «Dra för mer ▼» i paneler som går att skrolla (js/skroll.js)
   startaAppuppdatering();   // iPhone-appen: notifyAppReady inom 15 s + leta nytt spelpaket (gör inget på webben)
   $('ver').textContent = 'v' + VERSION;
-  // språkknappen SV/EN: det valda språket lyser, ett tryck byter och laddar om sidan (js/i18n.js)
-  for (const s of document.querySelectorAll('#langbtn [data-l]')) s.classList.toggle('on', s.dataset.l === LANG);
-  bind('langbtn', 'onclick', () => bytSprak());
+  // appens egen version (1.1+ visar namnet Crash Racing, js/i18n.js brand) – före loggan ritas, högst 0,5 s
+  if (IS_APP) {
+    try {
+      const inf = await Promise.race([window.Capacitor?.Plugins?.App?.getInfo?.(), new Promise((r) => setTimeout(r, 500))]);
+      if (inf?.version) { satAppVersion(inf.version); document.title = brand().title; const lt = document.querySelector('#loading .ltitle'); if (lt) lt.textContent = brand().one; }
+    } catch { /* gamla värdet */ }
+    gcLogin();   // tyst Game Center-inloggning, spelet väntar aldrig på den
+  }
+  // språkkoden + ⚙️ (js/mer.js)
+  initMer({ pek: TOUCH });
   // logga i menyn
   const lc = logoCanvas(900, 264);
   $('menulogo').replaceChildren(lc);
@@ -314,7 +326,7 @@ async function boot() {
     const ritaKinds = () => { g.querySelector('#gkind').innerHTML = KINDS.map(kindKnapp).join(''); };
     ritaKinds();
     g.querySelector('#gshape').innerHTML = SHAPES.map((s, i) => `<button data-sh="${i}">${s.namn}</button>`).join('');
-    g.querySelector('#gspon').innerHTML = SPONSORS.map(s => `<option>${s}</option>`).join('');
+    g.querySelector('#gspon').innerHTML = [...SPONSORS, ...extraSponsorer()].map(s => `<option>${s}</option>`).join('');
     g.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -696,11 +708,20 @@ async function boot() {
     oppnaGarage: () => { if (!inGame) openGarage('look'); },
     vanKod: (k) => { if (k && spec.vanKod !== k) { spec.vanKod = k; saveSpec(spec); } },
   });
+  // djuplänken knuffrakan://cupen (App Store-händelsen) öppnar händelsens ruta i menyn
+  try {
+    const AppP = window.Capacitor?.Plugins?.App;
+    const lank = (u) => { if (/cupen|handelse/i.test(String(u || '')) && !inGame) setTimeout(visaHandelse, 800); };
+    AppP?.addListener?.('appUrlOpen', (d) => lank(d?.url));
+    AppP?.getLaunchUrl?.().then((d) => lank(d?.url)).catch(() => {});
+  } catch { /* webben */ }
   // automatisk start: tester (?auto), eller återanslutning efter att värden försvann
   let rejoin = null;
   try { rejoin = sessionStorage.getItem('knuff_auto'); sessionStorage.removeItem('knuff_auto'); } catch { /* ok */ }
   let rejoinGp = false;
   try { rejoinGp = sessionStorage.getItem('knuff_autogp') === '1'; sessionStorage.removeItem('knuff_autogp'); } catch { /* ok */ }
+  // 📖 guiden för en ny spelare (inga lopp körda): startar i menyn, fortsätter ute på banan (js/guide.js)
+  if (!rejoin) setTimeout(() => { if (!inGame) startaGuide({ pek: TOUCH, auto: true, ny: (prog().stat.race || 0) === 0 }); }, 1200);
   if (rejoin) setTimeout(() => startOnline(rejoin, rejoinGp ? { gp: true } : {}), 300);
   else if (params.has('auto')) setTimeout(() => (params.has('online') ? startOnline(params.get('room') || PUBLIC) : startSolo()), 300);
 }

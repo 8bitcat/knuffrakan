@@ -219,3 +219,63 @@
 @media (prefers-reduced-motion: reduce) {
   .skrollhint.pa, #kbadge .bn, #kbadge.puls, .kfly, .bok, .gbok { animation: none; }
 }
+
+/* ---------- 📖 guiden (js/guide.js): nedtonat runt knappen, lysande ring, pil och en ruta i spelets glasstil ---------- */
+#guide { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+#guide .gd { position: fixed; background: rgba(4, 6, 22, 0.66); pointer-events: auto; touch-action: none; }
+#guide .gd-full { position: fixed; inset: 0; background: rgba(4, 6, 22, 0.66); pointer-events: auto; display: none; }
+#guide.fri .gd-full { display: block; }
+#guide.fri .gd { display: none; }
+#guide.vanta .gd, #guide.vanta .gd-full, #guide.vanta .gring, #guide.vanta .gpil { display: none !important; }
+#guide .gring { position: fixed; border-radius: 16px; box-shadow: 0 0 0 3px var(--lime), 0 0 26px 6px rgba(198, 255, 58, 0.75); animation: gpuls 1.1s ease-in-out infinite; pointer-events: none; }
+#guide .gpil { position: fixed; font-size: 36px; line-height: 40px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6)); animation: gstuds 0.8s ease-in-out infinite alternate; pointer-events: none; }
+#guide .gbub { position: fixed; pointer-events: auto; padding: 12px 14px 10px; border-radius: 18px; color: #fff;
+  background: linear-gradient(180deg, rgba(40, 44, 96, 0.97), rgba(18, 20, 48, 0.97)); border: 2px solid rgba(120, 170, 255, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+#guide .gnr { font: italic 900 12px "Exo 2", sans-serif; letter-spacing: 1.5px; color: var(--lime); }
+#guide .gtxt { margin: 4px 0 10px; font: 700 15px/1.35 Montserrat, sans-serif; }
+#guide .gknapp { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+#guide .gknapp .small { min-height: 44px; opacity: 0.85; }
+#guide .gknapp .big { min-height: 46px; padding: 0 24px; font-size: 20px; }
+#guide .gknapp .hidden { display: none; }
+@keyframes gpuls { 50% { box-shadow: 0 0 0 4px #fff, 0 0 38px 12px rgba(198, 255, 58, 0.95); } }
+@keyframes gstuds { to { transform: translateY(8px); } }
+
+/* ---------- ⚙️ inställningar, språklistan och Fler spel (js/mer.js) ---------- */
+.instlista { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.instlista .chk { min-height: 54px; font-size: 14px; justify-content: flex-start; gap: 8px; padding: 6px 12px; text-align: left; }
+.instlista .chk span { font-size: 22px; }
+.instrubrik { margin: 14px 0 6px; font: italic 900 14px "Exo 2", sans-serif; letter-spacing: 1.5px; color: var(--txt2); text-transform: uppercase; }
+.sprakval { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.sprakval button { min-height: 46px; font: 800 14px Montserrat, sans-serif; }
+.sprakval button.on { border-color: var(--lime); color: var(--lime); box-shadow: 0 0 0 2px var(--lime) inset; }
+.fsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.fsapp { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px; border-radius: 14px; border: 1px solid rgba(120, 170, 255, 0.25);
+  background: rgba(10, 12, 32, 0.55); color: #fff; font: 700 11px/1.2 Montserrat, sans-serif; text-align: center; min-height: 44px; }
+.fsapp img, .fsapp .fsik { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); object-fit: cover; background: #223; }
+.fsapp .fsik { display: grid; place-content: center; font-size: 30px; }
+.fsapp small { color: var(--txt2); font-weight: 600; font-size: 10px; }
+
+/* ---------- 🎆 händelsen (js/handelse.js): knappen 🎆 CUPEN i menyn och rutan ---------- */
+#hbtn { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 10px; padding: 5px 14px; border-radius: 14px; color: #fff; text-align: left;
+  border: 2px solid rgba(255, 92, 170, 0.8); background: linear-gradient(90deg, rgba(255, 92, 170, 0.4), rgba(120, 60, 255, 0.28)), rgba(16, 18, 40, 0.8); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+#hbtn .hbik { font-size: 26px; line-height: 1; }
+#hbtn .hbt { display: flex; flex-direction: column; line-height: 1.1; }
+#hbtn .hbt b { font: italic 900 17px "Exo 2", sans-serif; letter-spacing: 1px; }
+#hbtn .hbt small { font: 700 12px Montserrat, sans-serif; color: #ffe2f1; }
+#hbtn.hnytt { animation: hglod 1.4s ease-in-out infinite; }
+#hbtn .hprick { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 0 2px #fff; }
+@keyframes hglod { 50% { box-shadow: 0 0 0 2px #ff5caa, 0 0 22px rgba(255, 92, 170, 0.8); } }
+@media (max-height: 500px) { #hbtn { min-height: 44px; margin-top: 6px; padding: 3px 12px; } #hbtn .hbt b { font-size: 15px; } #hbtn .hbik { font-size: 22px; } }
+#hpop .hdatum { margin: 0 0 10px; font: 800 13px Montserrat, sans-serif; color: var(--lime); }
+#hpop .hbig { font-size: 56px; text-align: center; margin: 4px 0; }
+#hpop .hrad { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(10, 12, 32, 0.55); border: 1px solid rgba(120, 170, 255, 0.22); }
+#hpop .hrad > div { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 800 15px Montserrat, sans-serif; }
+#hpop .hrad small { font: 600 12px/1.3 Montserrat, sans-serif; color: var(--txt2); }
+#hpop .hik { font-size: 28px; }
+#hpop .hok { font-size: 24px; color: var(--lime); padding: 0 8px; }
+#hpop .hrad .big { min-height: 46px; padding: 0 16px; font-size: 17px; }
+#hpop .hsaml { padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(255, 92, 170, 0.18), rgba(120, 60, 255, 0.1)); border: 1px solid rgba(255, 92, 170, 0.45); font: 800 14px Montserrat, sans-serif; }
+#hpop .hsaml small { display: block; margin-top: 6px; font: 600 12px/1.3 Montserrat, sans-serif; color: var(--txt2); }
+#hpop .hbar { height: 12px; margin-top: 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+#hpop .hbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5caa, #ffd23f); border-radius: 6px; }

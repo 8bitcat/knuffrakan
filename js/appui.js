@@ -300,7 +300,7 @@ export function efterRace(me) {
     }
   }
   H.hud.setPayout?.(`<div class="payout"><div class="porad">${delar.map(([n, txt]) => `<span>+${fmtKr(n)} <small>${esc(txt)}</small></span>`).join('')}${mult.map(([n, txt]) => `<span class="pomult">${n} <small>${esc(txt)}</small></span>`).join('')}</div>
-    <div class="posum"><span class="pot">${MYNT}+${fmtKr(r.kr)} KR</span><span class="pos">${t('Saldo')} <b>${fmtKr(s.kr)} KR</b></span></div>${mal ? `<div class="pomal">🔒 ${esc(mal)}</div>` : ''}${kopRad}</div>`);
+    <div class="posum"><span class="pot">${MYNT}+<i class="ptal" data-kr="${r.kr}">${fmtKr(r.kr)}</i> KR</span><span class="pos">${t('Saldo')} <b><i class="ptal" data-kr="${s.kr}" data-fran="${s.kr - r.kr}">${fmtKr(s.kr)}</i> KR</b></span></div>${mal ? `<div class="pomal">🔒 ${esc(mal)}</div>` : ''}${kopRad}</div>`);
   if (r.forstaVinst) VN.forstaVinst();
   // statistik (js/stats8.js): första racet = introduktionen klar, tredje racet, första onlineracet, första vinsten
   if (s.stat.race === 1) st8('intro_klar');

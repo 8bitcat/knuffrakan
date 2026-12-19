@@ -3,7 +3,7 @@ import { GEAR } from './gear.js?v=45';
 import { WEAPONS, WIDS } from './weapons.js?v=45';
 import { TRACKS } from './track.js?v=45';
 import { SPECIAL_KNAPP } from './vtypes.js?v=45';
-import { t, fmtDec, ordning } from './i18n.js?v=45';
+import { t, fmtDec, ordning, fmtTal } from './i18n.js?v=45';
 // HUD: placering, varv/tid, meddelanden, resultat, minikarta.
 const $ = (id) => document.getElementById(id);
 const varv = (n) => (n === 1 ? t('1 varv') : t('{n} varv', { n }));
@@ -281,7 +281,7 @@ export class HUD {
     this.lastRes = results;
     const gp = game?.gp;
     const inGP = gp?.on && gp.order?.length && gp.stage !== 'lobby';
-    const rows = results.slice(0, inGP ? 10 : 20).map(r => `<tr class="${r.place <= 3 ? 'p' + r.place : ''}${r.isPlayer ? ' me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.time != null ? fmt(r.time) : '—'}</td><td>${r.kos ? '💥'.repeat(Math.min(5, r.kos)) : ''}</td></tr>`).join('');
+    const rows = results.slice(0, inGP ? 10 : 20).map((r, i) => `<tr style="--i:${i}" class="${r.place <= 3 ? 'p' + r.place : ''}${r.isPlayer ? ' me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.time != null ? fmt(r.time) : '—'}</td><td>${r.kos ? '💥'.repeat(Math.min(5, r.kos)) : ''}</td></tr>`).join('');
     // knapparna efter loppet (rapporten 19 dec, u1): KÖR IGEN (bara den som styr loppet), GARAGE och MENY.
     // main.js sätter hud.onResKnapp. Den egna placeringen står i rubriken, så den syns utan att dra.
     const mig = results.find(r => r.isPlayer);
@@ -296,7 +296,11 @@ export class HUD {
       const nx = next ? t('Nästa: {n}', { n: esc(t((TRACKS.find(x => x.id === next) || {}).namn || next)) }) : t('🏆 Sista banan klar — prisutdelning!');
       html += `<div class="gpt"><h3>${t('GRAND PRIX · efter bana {a} av {b}', { a: gp.idx + 1, b: gp.order.length })}</h3><table>${tab}</table><div class="nx">${nx}</div></div>`;
     }
+    // a4: rutan glider in och raderna kommer en i taget – bara första gången, inte när GP-poängen ritar om
+    const ny = this.el.results.classList.contains('hidden');
     this.el.results.innerHTML = html;
+    if (ny) { const el = this.el.results; el.classList.remove('inglid'); void el.offsetWidth; el.classList.add('inglid'); clearTimeout(this.glidT); this.glidT = setTimeout(() => el.classList.remove('inglid'), 3500); }
+    this.raknaKr();
     if (!this.el.results.onclick) this.el.results.onclick = (e) => { const b = e.target.closest('[data-rk]'); if (b) this.onResKnapp?.(b.dataset.rk); };
     this.el.results.classList.remove('hidden');
     this.tavla();
@@ -344,6 +348,41 @@ export class HUD {
     if (r.classList.contains('hidden')) return;
     r.querySelector('.payout')?.remove();
     r.querySelector('h2')?.insertAdjacentHTML('afterend', html);
+    this.raknaKr();
+  }
+  // a4: vinsten räknas upp, myntet flyger till saldot och saldot räknas upp när det landar. En gång per lopp.
+  raknaKr() {
+    const r = this.el.results, pot = r.querySelector('.pot .ptal[data-kr]'), sal = r.querySelector('.pos .ptal[data-kr]');
+    if (!pot || !sal || r.classList.contains('hidden')) return;
+    const nyckel = pot.dataset.kr + '/' + sal.dataset.kr;
+    const kr = +pot.dataset.kr, slut = +sal.dataset.kr, fran = +sal.dataset.fran;
+    if (this.raknat === nyckel || matchMedia('(prefers-reduced-motion: reduce)').matches) { pot.textContent = fmtTal(kr); sal.textContent = fmtTal(slut); return; }
+    this.raknat = nyckel;
+    const T0 = performance.now(), upp = 900, start = 350, flyg = 650;
+    const ease = (x) => 1 - (1 - x) ** 3;
+    pot.textContent = '0'; sal.textContent = fmtTal(fran);
+    let flog = false;
+    const steg = (now) => {
+      const p = this.el.results.querySelector('.pot .ptal'), b = this.el.results.querySelector('.pos .ptal');
+      if (!p || !b || this.raknat !== nyckel) return;
+      const x = Math.min(1, Math.max(0, (now - T0 - start) / upp));
+      p.textContent = fmtTal(kr * ease(x));
+      if (x >= 1 && !flog) { flog = true; this.flygMynt(p, b, flyg); }
+      if (flog) { const y = Math.min(1, Math.max(0, (now - T0 - start - upp - flyg * 0.7) / 500)); b.textContent = fmtTal(fran + (slut - fran) * ease(y)); if (y >= 1) { b.parentElement.classList.add('poppa'); return; } }
+      requestAnimationFrame(steg);
+    };
+    requestAnimationFrame(steg);
+  }
+  flygMynt(fran, till, ms) {
+    const a = fran.getBoundingClientRect(), b = till.getBoundingClientRect();
+    for (let k = 0; k < 6; k++) {
+      const m = document.createElement('i'); m.className = 'mynt flygmynt';
+      m.style.cssText = `left:${a.left + a.width / 2}px;top:${a.top + a.height / 2}px`;
+      document.body.appendChild(m);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      m.animate([{ transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 40 - k * 6}px)) scale(1.1)`, opacity: 1, offset: 0.5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.7)`, opacity: 0.9 }],
+        { duration: ms, delay: k * 60, easing: 'ease-in', fill: 'both' }).onfinish = () => m.remove();
+    }
   }
 }
 

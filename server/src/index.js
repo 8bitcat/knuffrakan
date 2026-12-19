@@ -3,7 +3,7 @@
 // för första GP, och ett binärt relä som klarar spelets ögonblicksbilder (20 bilar × 28 flyttal, 20 ggr/s).
 //
 //   POST /registrera, /token, /van/lagg-till, /van/ta-bort, /van/lista, /inne, /bjud, /lopp, /present, /brevlada,
-//        /forsta-vinst                                     → Durable Objecten «Hub» (en enda, SQLite)
+//        /forsta-vinst, /liga, /liga/lopp, /spoke/spara, /spoke/lista, /spoke/hamta → Durable Objecten «Hub» (SQLite)
 //   wss  /rum/<KOD>?roll=vard|gast                         → en Durable Object «Rum» per rumskod (reläet)
 //   POST /test/stada {nyckel, koder:[kod]}                 → tar bort testspelare (bara med hemligheten TEST_NYCKEL)
 //   GET  /                                                 → «ok» (för curl och övervakning)
@@ -43,6 +43,8 @@ const veckaSv = (t = Date.now()) => {
   return { vecka: `${y}-V${String(w).padStart(2, '0')}`, dagarKvar: 7 - dow };
 };
 const DIVISIONER = 4, LIGA_MAX_POANG = 60, LIGA_VISA = 10;
+// spöklopp (s8): bästa tiden per bana och spelare, med varvet som spöket kör
+const BANA_RE = /^[a-z]{2,12}$/, SPOKE_MAX = 60000, SPOKE_MIN_MS = 15000, SPOKE_MAX_MS = 20 * 60000;
 const igar = (dag) => new Date(Date.parse(dag + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
 const natt = (t = Date.now()) => { const h = +fmtTim.format(new Date(t)); return h >= 21 || h < 8; };   // ingen push 21–08 (utom bjud/vän)
 
@@ -55,6 +57,7 @@ const TEXT = {
     en: (n, b, r) => `${n} invites you to a race on ${b} – come and push some cars! Room ${r}.`,
   },
   present: { sv: (n) => `${n} skickade 300 KR. Skicka tillbaka och få 300 själv.`, en: (n) => `${n} sent you 300 KR. Send some back and get 300 yourself.` },
+  spoke: { sv: (n, b, s) => `👻 ${n} slog din tid på ${b} med ${s} s. Ta tillbaka rekordet!`, en: (n, b, s) => `👻 ${n} beat your time on ${b} by ${s} s. Take the record back!` },
 };
 const text = (typ, lang, ...a) => (TEXT[typ][lang] || TEXT[typ].en)(...a);
 
@@ -129,7 +132,7 @@ export default {
   },
 };
 const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort', '/van/lista', '/inne', '/bjud', '/lopp', '/present',
-  '/brevlada', '/forsta-vinst', '/liga', '/liga/lopp']);
+  '/brevlada', '/forsta-vinst', '/liga', '/liga/lopp', '/spoke/spara', '/spoke/lista', '/spoke/hamta']);
 
 // ---------- Hubben: allt som sparas, i SQLite ----------
 // spelare  kod (vänkod), h = sha256(hemlig), namn, vervad_av, belonade (värvningar som gett KR), vinst (första vunna
@@ -141,6 +144,7 @@ const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort'
 // bjudlogg (kod, t, n)
 // liga     kod → div (0 brons … 3 diamant), senast (veckan som sist räknades ihop), utfall (-1 ner, 0, 1 upp), plats, kr
 // ligapoang (vecka, kod) → div, poang, lopp, namn       meta  k → v (ligavecka = veckan som pågår)
+// spoken   (kod, bana) → tid (ms), data (varvet, kodat av spelet), spec (bilens utseende, JSON), t
 const fel = (text, status = 400) => ({ status, body: { ok: false, fel: text } });
 const ok = (data = {}, push = []) => ({ status: 200, body: { ok: true, ...data }, push });
 
@@ -165,6 +169,7 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS ligapoang (vecka TEXT NOT NULL, kod TEXT NOT NULL, div INTEGER NOT NULL, poang INTEGER NOT NULL, lopp INTEGER NOT NULL, namn TEXT, PRIMARY KEY (vecka, kod));
       CREATE INDEX IF NOT EXISTS ligapoang_div ON ligapoang (vecka, div, poang);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS spoken (kod TEXT NOT NULL, bana TEXT NOT NULL, tid INTEGER NOT NULL, data TEXT NOT NULL, spec TEXT, t INTEGER NOT NULL, PRIMARY KEY (kod, bana));
     `);
   }
 
@@ -368,6 +373,40 @@ export class Hub extends DurableObject {
           vecka, mig, div, p, jag.namn);
         return ok({ liga: this.ligaLage(mig, nu, pre), fick: p });
       }
+      case '/spoke/spara': {
+        // en ny bästa tid på banan: sparas bara om den är bättre. Vänner som hade en bättre tid än min förra
+        // (eller som jag inte hade någon tid mot) men sämre än den nya får en notis.
+        const bana = String(d.bana || ''), tid = Math.round(+d.tid || 0), data = String(d.data || '');
+        if (!BANA_RE.test(bana) || !(tid >= SPOKE_MIN_MS && tid <= SPOKE_MAX_MS) || !data || data.length > SPOKE_MAX) return fel('ogiltig tid');
+        let spec = null;
+        try { const o = JSON.parse(String(d.spec || 'null')); if (o && typeof o === 'object') spec = JSON.stringify({ kind: ren(o.kind, 16), colors: Array.isArray(o.colors) ? o.colors.slice(0, 3).map((c) => ren(c, 9)) : undefined, pattern: ren(o.pattern, 12), number: Math.max(0, Math.min(99, +o.number || 0)), shape: Math.max(0, Math.min(5, +o.shape || 0)) }); } catch { /* utan utseende */ }
+        const fore = this.rad('SELECT tid FROM spoken WHERE kod = ? AND bana = ?', mig, bana);
+        if (fore && fore.tid <= tid) return ok({ battre: false, tid: fore.tid, slog: [] });
+        this.sql.exec('INSERT INTO spoken (kod, bana, tid, data, spec, t) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(kod, bana) DO UPDATE SET tid = excluded.tid, data = excluded.data, spec = excluded.spec, t = excluded.t',
+          mig, bana, tid, data, spec, nu);
+        const forr = fore?.tid ?? Infinity;
+        const slagna = this.rader(`SELECT s.kod, s.tid, p.namn FROM spoken s JOIN vanner v ON v.a = ? AND v.b = s.kod JOIN spelare p ON p.kod = s.kod WHERE s.bana = ? AND s.tid > ? AND s.tid <= ?`, mig, bana, tid, forr === Infinity ? SPOKE_MAX_MS : forr);
+        const bn = { sv: ren(d.banaSv, 24) || bana, en: ren(d.banaEn, 24) || bana };
+        const push = natt(nu) ? [] : slagna.flatMap((x) => this.push(x.kod, 'spoke', mig, { bana }, (l) => text('spoke', l, jag.namn, l === 'sv' ? bn.sv : bn.en, ((x.tid - tid) / 1000).toFixed(1).replace('.', l === 'sv' ? ',' : '.'))));
+        return ok({ battre: true, tid, slog: slagna.map((x) => ({ namn: x.namn, tid: x.tid })) }, push);
+      }
+      case '/spoke/lista': {
+        // vännernas och min tid på banan, snabbast först
+        const bana = String(d.bana || '');
+        if (!BANA_RE.test(bana)) return fel('okänd bana');
+        const r = this.rader(`SELECT s.kod, s.tid, p.namn FROM spoken s JOIN spelare p ON p.kod = s.kod WHERE s.bana = ? AND (s.kod = ? OR s.kod IN (SELECT b FROM vanner WHERE a = ?)) ORDER BY s.tid ASC LIMIT 50`, bana, mig, mig);
+        return ok({ tider: r.map((x) => ({ kod: x.kod, namn: x.namn, tid: x.tid, jag: x.kod === mig })) });
+      }
+      case '/spoke/hamta': {
+        // ett spöke: bara mitt eget eller en väns
+        const bana = String(d.bana || ''), kod = kodRen(d.kod);
+        if (!BANA_RE.test(bana) || !KOD_RE.test(kod)) return fel('okänd bana');
+        if (kod !== mig && !this.arVanner(mig, kod)) return fel('inte vänner', 403);
+        const x = this.rad('SELECT s.tid, s.data, s.spec, p.namn FROM spoken s JOIN spelare p ON p.kod = s.kod WHERE s.kod = ? AND s.bana = ?', kod, bana);
+        if (!x) return fel('ingen tid', 404);
+        let spec = null; try { spec = JSON.parse(x.spec || 'null'); } catch { /* ok */ }
+        return ok({ spoke: { kod, namn: x.namn, tid: x.tid, data: x.data, spec } });
+      }
       case '/forsta-vinst': {
         // första vunna racet: är spelaren värvad får både värvaren och spelaren KR (en gång, högst 10 per värvare)
         if (jag.vinst) return ok();
@@ -393,7 +432,7 @@ export class Hub extends DurableObject {
     if (!koder.length) return { borttagna: 0 };
     const q = koder.map(() => '?').join(', ');
     const n = this.rad(`SELECT COUNT(*) AS n FROM spelare WHERE kod IN (${q})`, ...koder).n;
-    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'liga', 'ligapoang', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
+    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'liga', 'ligapoang', 'spoken', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
     this.sql.exec(`DELETE FROM brevlada WHERE fran IN (${q})`, ...koder);
     for (const tab of ['vanner', 'par']) this.sql.exec(`DELETE FROM ${tab} WHERE a IN (${q}) OR b IN (${q})`, ...koder, ...koder);
     this.sql.exec(`DELETE FROM sparr WHERE fran IN (${q}) OR till IN (${q})`, ...koder, ...koder);

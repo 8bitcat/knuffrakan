@@ -29,6 +29,9 @@ import { extraSponsorer, visaHandelse } from './handelse.js?v=49';   // 🎆 hä
 import { P as prog, LACKER, agdaLacker, fmtKr } from './prog.js?v=49';
 import { TRIM, TRIM_PRIS, TRIM_MAX, minTrim, kopTrim } from './trim.js?v=49';
 import { ligaEfterLopp, ligaRad, raknas as ligaRaknas, visaLiga } from './liga.js?v=49';
+import { EN_SPEL } from './lang_en_spel.js?v=49';
+import { EN } from './lang_en.js?v=49';
+import { Inspelning, Spoke, sparaTid, spokeRad, visaSpoke } from './spoke.js?v=49';
 import { dekalEfterLopp, dekalToast, geDekal, agdaDekaler, visaSamlingar } from './dekaler.js?v=49';
 import { DEKAL } from './dekaltab.js?v=49';
 import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=49';
@@ -155,7 +158,7 @@ async function boot() {
   const game = new Game(RAPIER, $('game'), { hud, audio, input, track: trackChoice });
   window.__game = game;
   // s1: Snabblopp (1 varv) är standard på telefonen; det allra första loppet är alltid ett varv
-  game.snabbVal = () => { if ((prog().stat.race || 0) === 0) return true; let v = null; try { v = localStorage.getItem('knuff_snabb'); } catch { /* ok */ } return v == null ? TOUCH : v === '1'; };
+  game.snabbVal = () => { if (game.spoke || (prog().stat.race || 0) === 0) return true; let v = null; try { v = localStorage.getItem('knuff_snabb'); } catch { /* ok */ } return v == null ? TOUCH : v === '1'; };
   game.snabb = game.snabbVal();
   game.setupBots(CONF.BOTS);
   if (params.has('nogear')) for (const c of game.cars) game.setSpec(c, { ...c.spec, gear: [] });   // test: bottar utan tillbehör
@@ -187,6 +190,14 @@ async function boot() {
       if (u.klara.length) uppdateraBadge();
       dagPrick();
     } catch (e) { console.warn('uppdrag', e); }
+    // s8: spöklopp – ny bästa tid sparas och skickas; vänner jag slog får en notis
+    const sp = game.spoke;
+    if (sp && !game.net && game.me?.finished) {
+      const tid = Math.round(game.me.finishT * 1000), tr = game.track.def;
+      sparaTid({ bana: tr.id, banaSv: tr.namn, banaEn: EN_SPEL[tr.namn] || EN[tr.namn] || tr.namn, tid, data: sp.rec.koda(), spec })
+        .then((r) => { if (game.spoke === sp) hud.setKarriar(spokeRad({ ...r, tid }, sp.mot)); })
+        .catch((e) => console.warn('spöke', e));
+    }
     // s2: karriären – stjärnor, KR och nästa lopp i cupen
     const k = game.karriar;
     // s5: veckoligan – onlinelopp med minst en annan människa ger poäng (svaret kommer efter en stund)
@@ -235,7 +246,32 @@ async function boot() {
   const startSolo = () => { if (busy) return; slutaKarriar(); readName(); audio.start(); game.setTrack(trackChoice); startLocal(); };
   // s3: dagens utmaning – ett lopp mot bottarna på dagens bana med dagens regel (js/dagens.js)
   const dagPrick = () => $('dagbtn')?.classList.toggle('prick', dagensPrick());
-  const slutaDagens = () => { if (!game.dagens) return; game.dagens = null; game.dagSkada = 1; hud.setKarriar(''); };
+  // s8: spöklopp – ett varv ensam mot en väns (eller ditt eget) bästa varv (js/spoke.js); bottarna kommer tillbaka efteråt
+  const slutaSpoke = () => {
+    if (!game.spoke) return;
+    game.spoke.spoke?.dispose(); game.spoke = null; hud.setKarriar('');
+    const n = CONF.BOTS + 1 - game.cars.length;
+    if (n > 0 && !game.net) game.setupBots(n);
+  };
+  const startaSpoke = (mot) => {
+    if (busy) return; slutaKarriar(); readName(); audio.start();
+    game.setTrack(trackChoice);
+    for (const c of game.cars.filter((c) => !c.isPlayer && !c.remote)) game.removeCar(c);
+    game.spoke = { mot, rec: new Inspelning(), spoke: mot ? new Spoke(game.scene, mot.data, mot.spec) : null };
+    startLocal();
+    try { window.stats8?.h('spoke_start', { plats: mot ? (mot.kod ? 'van' : 'egen') : 'ny' }); } catch { /* ok */ }
+  };
+  const oppnaSpoke = () => {
+    const tr = TRACKS.find((x) => x.id === trackChoice) || TRACKS[0];
+    visaSpoke({ bana: tr.id, banaNamn: tr.namn, starta: startaSpoke, byt: () => { $('mtrack')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); hud.toast(t('👻 Välj bana i listan och tryck på SPÖKLOPP igen'), 'good'); } });
+  };
+  game.onFrame = () => {
+    const s = game.spoke; if (!s || !game.me) return;
+    const r = game.race, tt = r.phase === 'race' ? r.raceT : 0;
+    s.spoke?.frame(tt);
+    if (r.phase === 'race' && !game.me.finished) s.rec.frame(r.raceT, game.me.view.group);
+  };
+  const slutaDagens = () => { slutaSpoke(); if (!game.dagens) return; game.dagens = null; game.dagSkada = 1; hud.setKarriar(''); };
   const startaDagens = ({ regel, bana }) => {
     if (busy) return; slutaKarriar(); readName(); audio.start();
     game.dagens = { regel }; game.dagSkada = regel.id === 'skada' ? 2 : 1;
@@ -253,6 +289,7 @@ async function boot() {
   window.__karriar = startaKarriar;   // testverktygen
   // när resultatet är slut: nästa lopp i cupen, eller tillbaka till karriären efter det sista
   game.foreNastaLopp = () => {
+    if (game.spoke) { game.spoke.rec = new Inspelning(); hud.setKarriar(''); return false; }   // s8: KÖR IGEN mot samma spöke
     const k = game.karriar; if (!k || game.net) return false;
     if (!k.res || k.res.sista) { slutaKarriar(); tillMenyn(); visaKarriar(startaKarriar); return true; }
     k.idx++; k.res = null; hud.igenTxt = null; hud.setKarriar('');
@@ -262,6 +299,7 @@ async function boot() {
   // Online: gå med i rummet, finns ingen värd blir man värd
   const startOnline = async (room, opts = {}) => {
     if (busy) return;
+    slutaKarriar();   // (karriären, dagens och spökloppet gäller bara ensam)
     busy = true;
     readName(); audio.start();
     $('netstatus').textContent = t('Ansluter…');
@@ -889,6 +927,7 @@ async function boot() {
       location.reload();
     },
     oppnaGarage: () => { if (!inGame) openGarage('look'); },
+    spoke: () => { if (!inGame) oppnaSpoke(); },
     vanKod: (k) => { if (k && spec.vanKod !== k) { spec.vanKod = k; saveSpec(spec); } },
   });
   // djuplänken knuffrakan://cupen (App Store-händelsen) öppnar händelsens ruta i menyn

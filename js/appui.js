@@ -157,6 +157,7 @@ async function visaVanner(ladda = true) {
   const rita = () => {
     const s = P();
     el.querySelector('.abody').innerHTML = `
+      <button class="big vspoke" id="vspoke">👻 ${t('SPÖKLOPP')}<small>${t('Kör mot vännernas bästa tid')}</small></button>
       <div class="vmin"><span>${t('Din vänkod:')}</span> <b class="vkod">${esc(VN.V.kod || '…')}</b> <button class="small" id="vdela">${t('DELA')}</button></div>
       <div class="lctl vlagg"><input id="vin" maxlength="6" placeholder="${t('Kompisens kod')}" autocomplete="off"><button class="small" id="vlagg">${t('LÄGG TILL')}</button></div>
       <p id="vmsg" class="lsub">${VN.V.online === false && VN.V.fel ? esc(t(VN.V.fel)) : ''}</p>
@@ -179,6 +180,7 @@ async function visaVanner(ladda = true) {
       else navigator.share?.({ title: brand().title, text: txt, url: 'https://apps.apple.com/app/id6845650949' }).catch(() => {});
     }
     if (b.dataset.ga) { stang('vanner'); H.gaMed(b.dataset.ga); }
+    if (b.id === 'vspoke') { stang('vanner'); H.spoke?.(); }
     if (b.dataset.bjud) {
       let rum = H.rum();
       if (!rum) { rum = 'K' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X'); }

@@ -1628,6 +1628,7 @@ export class Game {
     }
     this.events?.frame(dt);
     this.skrot?.frame(dt);
+    this.onFrame?.(dt);
     this.world3d.update?.(dt, this.time, this.camera.position, this.fx, (p) => {
       const near = this.me ? Math.max(0, 1 - this.me.veh.pos.distanceTo(p) / 260) : 0.4;
       if (near > 0.05) this.audio?.blast?.(near * 0.8);

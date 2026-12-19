@@ -84,6 +84,10 @@ export const forstaVinst = () => api('/forsta-vinst');
 // s5: veckoligan (server/API.md)
 export const liga = () => api('/liga');
 export const ligaLopp = (poang) => api('/liga/lopp', { poang });
+// s8: spöklopp
+export const spokeSpara = (d) => api('/spoke/spara', d, 15000);
+export const spokeLista = (bana) => api('/spoke/lista', { bana });
+export const spokeHamta = (bana, kod) => api('/spoke/hamta', { bana, kod }, 15000);
 // telefonens APNs-token; tom token = stäng av notiserna (servern glömmer alla telefoner för spelaren)
 export const pushToken = (token, lang = 'sv') => api('/token', { token: token || '', lang });
 export const vanMed = (kod) => V.vanner.find((v) => v.kod === kod);

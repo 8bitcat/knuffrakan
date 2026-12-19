@@ -448,3 +448,13 @@ body.touchui .row2 #mtouch { display: none; }
 .dek i { position: absolute; right: -4px; bottom: -4px; padding: 0 4px; border-radius: 6px; background: #ffc72c; color: #1b1400; font: 900 10px Montserrat, sans-serif; font-style: normal; }
 .dlack { display: flex; align-items: center; gap: 8px; font: 700 12px Montserrat, sans-serif; color: var(--txt2); }
 .dlack .sw { width: 22px; height: 22px; border-radius: 6px; flex: none; }
+/* s8: SPÖKLOPP – knappen i Vänner, panelen och raden i resultatet */
+.vspoke { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 0 0 10px; min-height: 56px; }
+.vspoke small { font: 600 12px Montserrat, sans-serif; font-style: normal; opacity: 0.85; }
+.sbana { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font: 700 14px Montserrat, sans-serif; }
+.srad { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; margin-bottom: 6px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.06); }
+.srad.jag { background: rgba(120, 200, 255, 0.14); }
+.srad .snamn { font: 800 15px Montserrat, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srad .stid { font: italic 900 18px "Exo 2", sans-serif; color: #ffc72c; }
+.srad .big { min-height: 44px; font-size: 16px; padding: 6px 14px; }
+.sres { border-color: rgba(184, 240, 255, 0.7); background: rgba(184, 240, 255, 0.08); }

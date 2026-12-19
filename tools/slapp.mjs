@@ -22,5 +22,8 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, stdio: 'inherit' });
 git('add', '-A');
 git('commit', '-q', '-m', `chore(release): ${V}${title ? ' – ' + title : ''}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`);
 git('tag', `v${V}`);
-git('push', '-q'); git('push', '-q', 'origin', `v${V}`);
+// repot ägs av 8bitcat: pusha med 8bitcats token för just det här kommandot (gh:s aktiva konto är ofta carlpalsson
+// för QISY, och ett globalt byte stör andra sessioner). Token skrivs aldrig ut.
+const H = ['-c', 'credential.helper=', '-c', 'credential.helper=!f(){ echo username=8bitcat; echo "password=$(gh auth token --user 8bitcat)"; }; f'];
+git(...H, 'push', '-q'); git(...H, 'push', '-q', 'origin', `v${V}`);
 console.log(`✓ ${V} släppt: webben om ~1 min, appen vid nästa start (+ en omstart)`);

@@ -19,7 +19,7 @@ import { newGP } from './gp.js?v=44';
 import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=44';
 import { MOBILE, TOUCH, Q } from './mobile.js?v=44';
 import { startaAppuppdatering } from './appuppdatering.js?v=44';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace } from './appui.js?v=44';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge } from './appui.js?v=44';
 import { t, satPek, satAppVersion, brand } from './i18n.js?v=44';   // 15 språk (laddas tidigt: översätter index.html direkt)
 import { initMer } from './mer.js?v=44';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
 import { startaGuide } from './guide.js?v=44';   // 📖 guiden första gången (1.1)
@@ -404,6 +404,71 @@ async function boot() {
     else hud.toast(game.net ? 'Garaget öppnar i lobbyn' : 'Garaget öppnar efter racet');
   };
   bind('sb-garage', 'onclick', () => garageInGame('look'));
+
+  // ---------- Vägen ut ur loppet (rapporten 19 dec, u1 + u2) ----------
+  // Tillbaka till startmenyn. Mot bottar (ingen anslutning): direkt, utan omladdning. Online: rummet lämnas genom att
+  // sidan laddas om (anslutningen, gästernas bilar och värdskapet nollas då säkert); menyn visas direkt efteråt.
+  const tillMenyn = () => {
+    stangLoppmeny(false);
+    if (game.net) { try { sessionStorage.removeItem('knuff_auto'); } catch { /* ok */ } location.reload(); return; }
+    game.paused = false;
+    if (game.me) game.removeCar(game.me);
+    game.race.toGrid(99999);
+    hud.hideResults(); hud.show(false);
+    $('touch').classList.add('hidden');
+    inGame = false;
+    $('menu').classList.remove('hidden', 'dim');
+    uppdateraBadge();
+  };
+  // resultatets knappar (js/hud.js showResults)
+  hud.onResKnapp = (k) => {
+    if (k === 'meny') tillMenyn();
+    else if (k === 'garage') garageInGame('look');
+    else if (k === 'igen' && game.mode === 'host' && game.race.phase === 'results') game.race.t = Math.min(game.race.t, 0.05);
+  };
+  // ☰ under loppet: Fortsätt, Lämna loppet och de fem ikonknapparna (som på pekskärmen bara finns här).
+  // Mot bottar står loppet still medan rutan är öppen. Online går det inte: då kör en bot bilen så länge.
+  let lmBot = false;
+  const loppmeny = () => {
+    const el = panel('loppmeny', 'LOPPET');
+    const k = (id, ikon, txt) => `<button class="small" data-lm="${id}"><b>${ikon}</b>${t(txt)}</button>`;
+    el.querySelector('.abody').innerHTML = `<div class="lmgrid">
+      <button class="big lmfort" data-lm="fort">▶ ${t('FORTSÄTT')}</button>
+      <button class="small" data-lm="meny">${t('LÄMNA LOPPET → MENYN')}</button>
+      <div class="lmrad">${k('garage', '🔧', 'GARAGE')}${k('mute', $('sb-mute')?.dataset.off === '1' ? '🔇' : '🔊', 'LJUD')}${k('mus', '🎵', 'MUSIK')}${k('cam', '🎥', 'KAMERA')}${k('touch', '🎮', 'STYRNING')}</div>
+      <p class="lmnot">${t(game.net ? 'Online fortsätter loppet. En bot kör din bil medan rutan är öppen.' : 'Loppet står still medan rutan är öppen.')}</p></div>`;
+    el.querySelector('.aclose').onclick = () => stangLoppmeny(true);
+    el.querySelector('.abody').onclick = (e) => {
+      const b = e.target.closest('[data-lm]'); if (!b) return;
+      const v = b.dataset.lm;
+      if (v === 'fort') stangLoppmeny(true);
+      else if (v === 'meny') tillMenyn();
+      else { stangLoppmeny(true); $('sb-' + v)?.click(); }
+    };
+    return el;
+  };
+  const oppnaLoppmeny = () => {
+    if (!inGame) return;
+    loppmeny(); oppna('loppmeny'); $('menu').classList.remove('dim');
+    if (!game.net) game.paused = true;
+    else if (game.me && game.mode === 'host' && !game.me.brain) { game.me.brain = new BotBrain(Math.random); lmBot = true; }
+  };
+  function stangLoppmeny(fortsatt) {
+    if (!$('loppmeny')) return;
+    stang('loppmeny');
+    if (inGame) $('menu').classList.add('hidden');
+    game.paused = false;
+    if (lmBot && game.me) { game.me.brain = null; game.me.veh.assist = false; }
+    lmBot = false;
+    if (fortsatt) $('game')?.focus?.();
+  }
+  bind('sb-meny', 'onclick', oppnaLoppmeny);
+  // Esc på datorn: öppnar och stänger ☰ under loppet
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !inGame || e.target?.tagName === 'INPUT') return;
+    if ($('loppmeny') && !$('loppmeny').classList.contains('hidden')) stangLoppmeny(true);
+    else if (!document.querySelector('.apop:not(.hidden), #garage:not(.hidden)')) oppnaLoppmeny();
+  });
   bind('lgear', 'onclick', () => garageInGame('gear'));
   // Lobbyn: redo / starta
   const toggleReady = () => {

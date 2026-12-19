@@ -571,3 +571,24 @@ body.touchui .pnl, body.touchui .mside { -webkit-backdrop-filter: blur(10px) sat
   #mval button { padding: 8px 10px; min-height: 44px; font-size: 14px; }
 }
 body.touchui #results, body.touchui #gpfinal { pointer-events: auto; touch-action: pan-y; }
+
+/* ---------- rapporten 19 dec: vägen ut ur loppet ---------- */
+/* resultatet: KÖR IGEN / GARAGE / MENY överst, körknapparna göms medan resultatet syns (u1) */
+#results .resknappar { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin: 4px 0 10px; position: sticky; top: 52px; z-index: 2; }
+#results .resknappar button { min-height: 48px; font: italic 900 17px "Exo 2", sans-serif; border-radius: 12px; border: 1px solid var(--chip-edge, rgba(255,255,255,.2)); background: rgba(30, 38, 90, 0.95); color: #fff; }
+#results .resknappar .rk-igen { font-size: 21px; padding: 8px 12px; color: #1b2400; text-shadow: none; }
+#results .resknappar .rk-igen::before { background: linear-gradient(180deg, #e8ff8a 0%, #c4ff3a 50%, #9fd81e 100%); box-shadow: 0 5px 0 #5f8a00, 0 10px 22px rgba(10, 20, 80, 0.35); }
+#results .resknappar .rk-vanta { display: grid; place-items: center; font: 700 13px Montserrat, sans-serif; color: var(--txt2, #b9c0ee); text-align: center; }
+#results h2 .resplats { font: 800 14px Montserrat, sans-serif; color: var(--lime); letter-spacing: .3px; }
+#results { pointer-events: auto; }
+#hud.tavla #touch { display: none; }
+/* ☰ under loppet (u2): på pekskärmen ersätter den de fem ikonknapparna, som flyttar in i rutan */
+#sb-meny::before { content: '☰'; }
+body.touchui #sidebtns > .chk:not(#sb-meny) { display: none; }
+#loppmeny .lmgrid { display: grid; gap: 10px; }
+#loppmeny .lmfort { min-height: 58px; font-size: 26px; color: #1b2400; text-shadow: none; }
+#loppmeny .lmfort::before { background: linear-gradient(180deg, #e8ff8a 0%, #c4ff3a 50%, #9fd81e 100%); box-shadow: 0 5px 0 #5f8a00, 0 10px 22px rgba(10, 20, 80, 0.35); }
+#loppmeny .lmrad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+#loppmeny .lmrad button { min-height: 58px; display: grid; place-items: center; gap: 2px; font: 700 12px Montserrat, sans-serif; padding: 6px 4px; }
+#loppmeny .lmrad button b { font-size: 22px; font-weight: 400; }
+#loppmeny .lmnot { font: 600 12.5px/1.35 Montserrat, sans-serif; color: var(--txt2, #b9c0ee); margin: 0; }

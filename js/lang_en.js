@@ -431,4 +431,15 @@ export const EN = {
   'Dagens uppdrag väntar': 'Today\'s mission is waiting',
   'Klart för i dag ✓': 'All done for today ✓',
   '{ikon} {namn} pågår – dagens gåva väntar!': '{ikon} The {namn} is on – today\'s gift is waiting!',
+  // ---------- vägen ut ur loppet (rapporten 19 dec) ----------
+  'Tryck på STARTA RACE – eller vänta, loppet startar av sig självt.': 'Tap START RACE – or wait, the race starts by itself.',
+  'KÖR IGEN': 'RACE AGAIN',
+  'Värden startar nästa lopp': 'The host starts the next race',
+  'MENY': 'MENU',
+  '{n} av {m}': '{n} of {m}',
+  'FORTSÄTT': 'CONTINUE',
+  'LÄMNA LOPPET → MENYN': 'LEAVE RACE → MENU',
+  'LOPPET': 'RACE',
+  'Online fortsätter loppet. En bot kör din bil medan rutan är öppen.': 'Online the race goes on. A bot drives your car while this is open.',
+  'Loppet står still medan rutan är öppen.': 'The race is paused while this is open.',
 };

@@ -1531,6 +1531,7 @@ export class Game {
     if (this.podium) this.podium.frame(dt, this.gp.podium || []);
     // kamera
     const me = this.me;
+    if (!this.showcase && this._visDx) { this._visDx = 0; this.camera.clearViewOffset(); }
     if (this.podium) {
       this.podium.camera(this.camera, dt);
       this.plate.mesh.visible = false;
@@ -1542,6 +1543,14 @@ export class Game {
       this.camera.position.set(p.x + Math.cos(this.orbit) * oR, p.y + 2.2 + (oR - 7.2) * 0.3, p.z + Math.sin(this.orbit) * oR);
       this.camera.lookAt(p.x, p.y + 0.2, p.z);
       this.plate.mesh.visible = false;
+      // bilen mitt i den fria ytan till vänster om garagerutan (rapporten 19 dec, u4: på telefonen stod den bakom rutan)
+      const W = innerWidth, H = innerHeight, gar = this._garEl ||= document.getElementById('garage');
+      const L = gar && !gar.classList.contains('hidden') ? gar.getBoundingClientRect().left : W;
+      const dx = Math.max(0, Math.round(W / 2 - Math.max(120, L / 2)));
+      if (dx !== this._visDx || W !== this._visW || H !== this._visH) {
+        this._visDx = dx; this._visW = W; this._visH = H;
+        if (dx > 0) this.camera.setViewOffset(W, H, dx, 0, W, H); else this.camera.clearViewOffset();
+      }
     } else if (me) {
       const g = me.view.group;
       this.cam.extra = me.veh.T.cam;
@@ -1605,6 +1614,8 @@ export class Game {
       this.frame(dt, 1);
       return;
     }
+    // ☰ under ett lopp mot bottar (ingen nätverksanslutning): simuleringen står still, bilden ritas
+    if (this.paused && !this.net) { this.frame(0, this.acc / CONF.DT); return; }
     this.acc += dt;
     let n = 0;
     while (this.acc >= CONF.DT && n < 4) { this.step(CONF.DT); this.acc -= CONF.DT; n++; }

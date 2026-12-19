@@ -3,7 +3,7 @@ import { GEAR } from './gear.js?v=44';
 import { WEAPONS, WIDS } from './weapons.js?v=44';
 import { TRACKS } from './track.js?v=44';
 import { SPECIAL_KNAPP } from './vtypes.js?v=44';
-import { t, fmtDec } from './i18n.js?v=44';
+import { t, fmtDec, ordning } from './i18n.js?v=44';
 // HUD: placering, varv/tid, meddelanden, resultat, minikarta.
 const $ = (id) => document.getElementById(id);
 const varv = (n) => (n === 1 ? t('1 varv') : t('{n} varv', { n }));
@@ -246,7 +246,12 @@ export class HUD {
     const gp = game?.gp;
     const inGP = gp?.on && gp.order?.length && gp.stage !== 'lobby';
     const rows = results.slice(0, inGP ? 10 : 20).map(r => `<tr class="${r.place <= 3 ? 'p' + r.place : ''}${r.isPlayer ? ' me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td>${r.time != null ? fmt(r.time) : '—'}</td><td>${r.kos ? '💥'.repeat(Math.min(5, r.kos)) : ''}</td></tr>`).join('');
-    let html = `<h2>${t('RESULTAT')}${inGP ? ' — ' + esc(t(game.track.namn)) : ''}</h2>${this.payout || ''}<table class="restab"><tr><th>#</th><th>${t('Förare')}</th><th>${t('Tid')}</th><th>${t('Utslagna')}</th></tr>${rows}</table>`;
+    // knapparna efter loppet (rapporten 19 dec, u1): KÖR IGEN (bara den som styr loppet), GARAGE och MENY.
+    // main.js sätter hud.onResKnapp. Den egna placeringen står i rubriken, så den syns utan att dra.
+    const mig = results.find(r => r.isPlayer);
+    const styr = !game || game.mode !== 'client';
+    const knappar = this.onResKnapp ? `<div class="resknappar">${styr ? `<button class="big rk-igen" data-rk="igen">${t('KÖR IGEN')}</button>` : `<span class="rk-vanta">${t('Värden startar nästa lopp')}</span>`}<button class="rk-garage" data-rk="garage">🔧 ${t('GARAGE')}</button><button class="rk-meny" data-rk="meny">☰ ${t('MENY')}</button></div>` : '';
+    let html = `<h2>${t('RESULTAT')}${inGP ? ' — ' + esc(t(game.track.namn)) : ''}${mig ? ` <span class="resplats">${esc(t('{n} av {m}', { n: ordning(mig.place), m: results.length }))}</span>` : ''}</h2>${this.payout || ''}${knappar}<table class="restab"><tr><th>#</th><th>${t('Förare')}</th><th>${t('Tid')}</th><th>${t('Utslagna')}</th></tr>${rows}</table>`;
     // Grand Prix-tabellen under racets resultat
     if (inGP) {
       const medal = ['🥇', '🥈', '🥉'];
@@ -256,6 +261,7 @@ export class HUD {
       html += `<div class="gpt"><h3>${t('GRAND PRIX · efter bana {a} av {b}', { a: gp.idx + 1, b: gp.order.length })}</h3><table>${tab}</table><div class="nx">${nx}</div></div>`;
     }
     this.el.results.innerHTML = html;
+    if (!this.el.results.onclick) this.el.results.onclick = (e) => { const b = e.target.closest('[data-rk]'); if (b) this.onResKnapp?.(b.dataset.rk); };
     this.el.results.classList.remove('hidden');
     this.tavla();
   }

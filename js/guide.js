@@ -4,7 +4,7 @@
 // Steg som bara förklarar något har «Nästa». «Hoppa över» finns alltid, och guiden öppnas igen under ⚙️ (js/mer.js).
 //
 // Visas av sig själv för en ny spelare (inga lopp körda, guiden inte klar). Befintliga spelare får den inte påtvingad.
-// Ordning (6 steg): välkommen + GARAGE → ett fordon → KLAR → SPELA → (ute på banan) GAS → styra + vapen/special/R.
+// Ordning (6 steg): välkommen + GARAGE → ett fordon → KLAR → SPELA → STARTA RACE (lobbyn) → (ute på banan) GAS + styra + vapen/special/R.
 // På datorn (ingen pekskärm) förklaras tangenterna i stället för GAS och styrningen.
 // Statistik (js/stats8.js): guide_start, guide_klar, guide_hoppad.
 import { t, brand } from './i18n.js?v=44';
@@ -25,16 +25,16 @@ function steg(pek) {
     { mal: '#gdone', text: () => t('Snyggt! Tryck på KLAR.') },
     { mal: '#play', text: () => t('Tryck på SPELA – du kör direkt mot alla som är online, och bottar fyller ut fältet.') },
   ];
+  // STARTA RACE i lobbyn (rapporten 19 dec, u3: förut lyste GAS medan lobbyn täckte skärmen). Steget hoppas över
+  // om lobbyn inte visas: loppet startade av sig självt, spelaren är gäst (bara värden har knappen) eller kör solo.
+  s.push({ mal: '#lstart', vanta: '#lobby:not(.hidden)', text: () => t('Tryck på STARTA RACE – eller vänta, loppet startar av sig självt.'),
+    forbi: () => !!$('#hud:not(.hidden) #lobby.hidden') || !!$('#lobby:not(.hidden) #lstart.hidden') });
+  // sista steget väntar tills spelaren står på banan (lobbyn borta, körknapparna framme)
+  const paBanan = () => !!$('#hud:not(.hidden) #lobby.hidden') && (!pek || !!$('#touch:not(.hidden)'));
   if (pek) {
-    s.push(
-      { mal: '#tg', ner: true, text: () => t('Håll in GAS för att köra.'), vanta: '#touch:not(.hidden)' },
-      { mal: '#tzone', ner: true, text: () => t('Dra med vänster tumme åt sidorna för att styra.') + ' ' + vapen(), sist: true },
-    );
+    s.push({ mal: '#tg', ner: true, text: () => t('Håll in GAS för att köra.') + ' ' + t('Dra med vänster tumme åt sidorna för att styra.') + ' ' + vapen(), vanta: paBanan, sist: true });
   } else {
-    s.push(
-      { text: () => t('W eller ↑ gasar, A och D styr, mellanslag är handbromsen.'), vanta: '#hud:not(.hidden)' },
-      { text: () => vapen() + ' ' + t('Varje lopp ger KR. Lås upp nya fordon i GARAGET och kom tillbaka varje dag – dagens bonus 🎁 växer. Lycka till!'), sist: true },
-    );
+    s.push({ text: () => t('W eller ↑ gasar, A och D styr, mellanslag är handbromsen.') + ' ' + vapen(), vanta: paBanan, sist: true });
   }
   return s;
 }
@@ -68,7 +68,9 @@ function fanga(e) {
   // pekknapparna (GAS, styrytan) har inga egna träffytor – js/touch.js räknar ut knappen ur koordinaterna – så
   // trycket räknas på läget, inte bara på elementet
   const r = m.getBoundingClientRect(), inne = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-  if (inne || (e.target && m.contains(e.target))) setTimeout(nasta, sg.mal === '#tg' || sg.mal === '#tzone' ? 600 : 0);
+  // trycket gäller just det här steget (steg 5 kan också hoppas över av sig självt när lobbyn stängs: aldrig två steg på ett tryck)
+  const i = G.i;
+  if (inne || (e.target && m.contains(e.target))) setTimeout(() => { if (G && G.i === i) nasta(); }, sg.mal === '#tg' || sg.mal === '#tzone' ? 600 : 0);
 }
 
 function nasta() {
@@ -93,7 +95,8 @@ function avsluta(klar) {
 function rita(nytt) {
   if (!G) return;
   const sg = G.steg[G.i], el = G.el;
-  const vantar = sg.vanta && !$(sg.vanta);
+  if (sg.forbi?.()) { nasta(); return; }
+  const vantar = sg.vanta && !(typeof sg.vanta === 'function' ? sg.vanta() : $(sg.vanta));
   const m = vantar ? null : mal(sg);
   const W = innerWidth, H = innerHeight;
   if (nytt) {

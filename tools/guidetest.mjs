@@ -12,6 +12,8 @@ const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, de
 const p = await ctx.newPage();
 p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+// eget rum i stället för det publika (inga främlingar i testet)
+await ctx.route('**/js/main.js*', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace("const PUBLIC = 'PUBLIK'", `const PUBLIC = 'T${Math.floor(Math.random() * 900000 + 100000)}'`) }); });
 const shot = (n) => p.screenshot({ path: `tools/out/guide-${SPRAK}-${n}.png` });
 await p.goto(base + `?guide&lang=${SPRAK}&handelsedag=2026-12-28`);
 await p.waitForFunction(() => window.ready === true, null, { timeout: 90000 });
@@ -33,12 +35,16 @@ console.log('steg', await steg(), await txt()); await shot('3-klar');
 await tumme('#gdone'); await p.waitForTimeout(700);
 console.log('steg', await steg(), await txt()); await shot('4-spela');
 await tumme('#play');
-await p.waitForFunction(() => window.__game?.me, null, { timeout: 60000 });
-await p.waitForTimeout(2500);
-console.log('steg', await steg(), await txt()); await shot('5-gas');
+await p.waitForFunction(() => window.__game?.me && (!document.getElementById('lobby').classList.contains('hidden') || window.__game.race.phase !== 'grid'), null, { timeout: 60000 });
+await p.waitForTimeout(1500);
+// steg 5: STARTA RACE i lobbyn (hoppas över om lobbyn inte visas, t.ex. som gäst eller solo)
+console.log('steg', await steg(), await txt()); await shot('5-lobby');
+if (await p.evaluate(() => !!document.querySelector('#lobby:not(.hidden) #lstart:not(.hidden)'))) await tumme('#lstart');
+await p.waitForFunction(() => window.__game?.race.phase === 'race' || window.__game?.race.phase === 'count', null, { timeout: 45000 });
+await p.waitForTimeout(1500);
+console.log('steg', await steg(), await txt()); await shot('6-gas');
+if ((await steg()) !== '6 / 6') fel.push('steg 6 / 6 (GAS) väntat på banan, fick ' + await steg());
 await tumme('#tg'); await p.waitForTimeout(1200);
-console.log('steg', await steg(), await txt()); await shot('6-styr');
-await tumme('#tzone'); await p.waitForTimeout(1200);
 if (await steg()) fel.push('guiden stängdes inte');
 console.log('guide i localStorage:', await p.evaluate(() => localStorage.getItem('knuff_guide')));
 // menyn igen: ⚙️, språk, Fler spel, händelsen

@@ -1,9 +1,9 @@
-import { CONF } from './config.js?v=44';
-import { GEAR } from './gear.js?v=44';
-import { WEAPONS, WIDS } from './weapons.js?v=44';
-import { TRACKS } from './track.js?v=44';
-import { SPECIAL_KNAPP } from './vtypes.js?v=44';
-import { t, fmtDec, ordning } from './i18n.js?v=44';
+import { CONF } from './config.js?v=45';
+import { GEAR } from './gear.js?v=45';
+import { WEAPONS, WIDS } from './weapons.js?v=45';
+import { TRACKS } from './track.js?v=45';
+import { SPECIAL_KNAPP } from './vtypes.js?v=45';
+import { t, fmtDec, ordning } from './i18n.js?v=45';
 // HUD: placering, varv/tid, meddelanden, resultat, minikarta.
 const $ = (id) => document.getElementById(id);
 const varv = (n) => (n === 1 ? t('1 varv') : t('{n} varv', { n }));

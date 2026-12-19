@@ -1,7 +1,7 @@
 {
-  "version": "0.29.1",
-  "proto": 44,
-  "title": "Kortare guide (6 steg)",
-  "zip": "app-paket/knuffrakan-0.29.1.zip",
-  "sha256": "9796331c39f94da25bfe5c8650edf1b764133c8885546f01732d82432249222d"
+  "version": "0.30.0",
+  "proto": 45,
+  "title": "Väg ut ur loppet, paus, resultatknappar, nya köp, Cuppasset, inställningar",
+  "zip": "app-paket/knuffrakan-0.30.0.zip",
+  "sha256": "432658a495089d5569610a95b353d096485674a281f341fd8156346e584f7b70"
 }

@@ -7,8 +7,8 @@
 // Datumen är spelarens lokala tid (från och med start, till och med slut). Datum och belopp kan ändras utan bygge:
 // handelse.json bredvid spelet på GitHub Pages läses vid start (grundregel G4), annars gäller listan nedan.
 // Länken knuffrakan://cupen öppnar rutan (App Store-händelsens djuplänk). ?handelsedag=2026-12-28 = testdag.
-import { P, spara, geKr, fmtKr, geLack, LACKER } from './prog.js?v=44';
-import { t, IS_APP } from './i18n.js?v=44';
+import { P, spara, geKr, fmtKr, geLack, LACKER } from './prog.js?v=45';
+import { t, IS_APP } from './i18n.js?v=45';
 
 const HANDELSER = [
   { id: 'nyarscupen', namn: 'NYÅRSCUPEN', kort: 'CUPEN', ikon: '🎆', start: '2026-12-27', slut: '2027-01-10', gava: 1000, kr: 2000, mal: 5, pris: 10000, sponsor: 'NYÅRSCUPEN' },

@@ -39,6 +39,7 @@ export class GameAudio {
     try { Object.assign(this.choice, JSON.parse(localStorage.getItem('knuff_ljud') || '{}')); } catch { /* ok */ }
     for (const k of Object.keys(this.choice)) if (!SOUND_OPTS[k]?.some(o => o.id === this.choice[k])) this.choice[k] = DEFAULT_CHOICE[k];
     this.pool = {}; this.vol = 0.75;
+    try { const v = parseFloat(localStorage.getItem('knuff_ljudvol')); if (v >= 0 && v <= 1) this.vol = v; } catch { /* ok */ }
   }
 
   opt(cat, id = this.choice[cat]) { return SOUND_OPTS[cat].find(o => o.id === id) || SOUND_OPTS[cat][0]; }
@@ -145,6 +146,13 @@ export class GameAudio {
   setTunnel(k) {
     if (!this.echoWet) return;
     this.echoWet.gain.setTargetAtTime(k * 0.6, this.ctx.currentTime, 0.1);
+  }
+
+  // ⚙️ Inställningar (rapporten 19 dec, u5): volymen för ljudeffekterna, sparas
+  setVol(v) {
+    this.vol = Math.min(1, Math.max(0, v));
+    try { localStorage.setItem('knuff_ljudvol', String(this.vol)); } catch { /* privat läge */ }
+    if (this.master) this.master.gain.value = this.muted ? 0 : this.vol;
   }
 
   setMuted(m) {

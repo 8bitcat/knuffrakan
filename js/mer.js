@@ -11,12 +11,15 @@ import { gcShow, gcState } from './gamecenter.js?v=44';
 import { betygsatt } from './betyg.js?v=44';
 import { startaGuide } from './guide.js?v=44';
 import { FLERSPEL_RESERV } from './flerspel-lista.js?v=44';
+import { P, spara } from './prog.js?v=44';
+import { kanKopa, aterstall } from './butik.js?v=44';
+import { notisApp, vanPush } from './notiser.js?v=44';   // notisernas val läses när appen läggs undan
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ok */ } };
 const oppnaLank = (u) => { try { (window.__flerspelTest || ((x) => window.open(x, '_blank', 'noopener')))(u); } catch { /* ok */ } };
-let PEK = false;
+let PEK = false, X = {};   // X: ljudet, musiken, styrningen och Motorlabbet från js/main.js (initMer)
 
 export function visaSprak() {
   const el = panel('sprakpop', '🌍 Språk / Language');
@@ -25,19 +28,38 @@ export function visaSprak() {
   oppna('sprakpop');
 }
 
-export function visaInstallningar() {
+// ⚙️ (och LJUD i menyn, som öppnar rutan vid ljudet). Rapporten 19 dec, u5: förut fanns varken volym, notiser,
+// återställ köp eller integritet här, och LJUD öppnade Ljudlabbet – som nu heter Motorlabbet och ligger sist.
+export function visaInstallningar(fokus) {
   const el = panel('instpop', '⚙️ INSTÄLLNINGAR');
   const gc = gcState().available, namn = (LANGS.find((l) => l[0] === LANG) || [])[1] || LANG;
   const k = (id, ikon, txt) => `<button class="chk" id="${id}"><span>${ikon}</span>${t(txt)}</button>`;
+  const A = X.audio, M = X.music, N = P().notis || {};
+  const vol = (id, v) => `<input id="${id}" type="range" min="0" max="100" value="${Math.round((v ?? 0.7) * 100)}">`;
+  const pa = (id, txt, on) => `<label class="instpa"><span>${t(txt)}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i></label>`;
   el.querySelector('.abody').innerHTML = `
+    <div class="instdel" id="in-ljuddel"><b>🔊 ${t('Ljud')}</b>
+      ${pa('in-ljudpa', 'Ljud på', A && !A.muted)}
+      <label class="instvol"><span>${t('Ljudeffekter')}</span>${vol('in-ljudvol', A?.vol)}</label>
+      <label class="instvol"><span>${t('Musik')}</span>${vol('in-musvol', M?.vol)}</label>
+      <button class="chk" id="in-musik"><span>🎵</span>${t('Välj musik')}</button></div>
+    ${PEK ? `<div class="instdel"><b>🎮 ${t('Styrning')}</b>${k('in-styr', '🎮', 'Knappar och känslighet')}</div>` : ''}
+    ${notisApp() ? `<div class="instdel"><b>🔔 ${t('Notiser')}</b>
+      ${pa('in-n-bonus', 'Dagens bonus', N.bonus !== false)}${pa('in-n-streak', 'Streaken håller på att brytas', N.streak !== false)}
+      ${pa('in-n-tillbaka', 'Påminnelse när du varit borta', N.tillbaka !== false)}${pa('in-n-vanner', 'Vänner som kör', N.vanner !== false)}</div>` : ''}
     <div class="instlista">
       <button class="chk" id="in-sprak"><span>🌍</span>${esc(namn)}</button>
       ${k('in-guide', '📖', 'Visa guiden igen')}
       ${gc ? k('in-topp', '🏆', 'Topplistor') + k('in-pres', '🎖', 'Prestationer') : ''}
       ${IS_APP ? k('in-betyg', '⭐', 'Betygsätt spelet') : ''}
       ${k('in-fler', '🎮', 'Fler spel')}
-    </div>`;
-  el.querySelector('.abody').onclick = (e) => {
+      ${kanKopa() ? k('in-ater', '♻️', 'ÅTERSTÄLL KÖP') : ''}
+      ${k('in-integ', '🔒', 'Integritet')}
+      ${X.lab ? k('in-lab', '🔧', 'Motorlabbet') : ''}
+    </div>
+    <p class="lsub" id="in-msg"></p>`;
+  const body = el.querySelector('.abody');
+  body.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'in-sprak') { stang('instpop'); visaSprak(); }
     if (b.id === 'in-guide') { stang('instpop'); startaGuide({ pek: PEK }); }
@@ -45,8 +67,31 @@ export function visaInstallningar() {
     if (b.id === 'in-pres') gcShow('achievements');
     if (b.id === 'in-betyg') betygsatt();
     if (b.id === 'in-fler') { stang('instpop'); visaFlerSpel(); }
+    if (b.id === 'in-musik') { stang('instpop'); X.musik?.(); }
+    if (b.id === 'in-styr') { stang('instpop'); X.styrning?.(); }
+    if (b.id === 'in-lab') { stang('instpop'); X.lab?.(); }
+    if (b.id === 'in-integ') oppnaLank('https://8bitcat.github.io/knuffrakan/privacy.html');
+    if (b.id === 'in-ater') {
+      const m = body.querySelector('#in-msg'); m.textContent = t('Återställer…');
+      const n = await aterstall(); m.textContent = n === 'fel' ? t('Något gick fel.') : t('{n} köp återställda.', { n: n || 0 });
+      X.efterKop?.();
+    }
+  };
+  body.oninput = (e) => {
+    const id = e.target.id, v = +e.target.value / 100;
+    if (id === 'in-ljudvol') A?.setVol?.(v);
+    if (id === 'in-musvol') { M?.setVol?.(v); const mv = $('mvol'); if (mv) { mv.value = e.target.value; const mvv = $('mvolv'); if (mvv) mvv.textContent = e.target.value + ' %'; } }
+  };
+  body.onchange = (e) => {
+    const id = e.target.id, on = e.target.checked;
+    if (id === 'in-ljudpa') { A?.setMuted?.(!on); X.syncMute?.(); }
+    const nk = id.startsWith('in-n-') ? id.slice(5) : null;
+    if (nk) {
+      if (nk === 'vanner') vanPush(on); else { P().notis[nk] = on; spara(); }
+    }
   };
   oppna('instpop');
+  if (fokus === 'ljud') setTimeout(() => body.querySelector('#in-ljuddel')?.scrollIntoView({ block: 'start' }), 0);
 }
 
 export async function visaFlerSpel() {
@@ -67,9 +112,9 @@ export async function visaFlerSpel() {
   } catch { /* reservlistan står kvar */ }
 }
 
-export function initMer({ pek = false } = {}) {
-  PEK = pek;
+export function initMer(o = {}) {
+  PEK = !!o.pek; X = o;   // o har getters (ljudet och musiken skapas senare i js/main.js boot)
   const lb = $('langbtn');
   if (lb) { const kod = lb.querySelector('.lkod'); if (kod) kod.textContent = LANG.toUpperCase(); lb.onclick = visaSprak; }
-  const sb = $('setbtn'); if (sb) sb.onclick = visaInstallningar;
+  const sb = $('setbtn'); if (sb) sb.onclick = () => visaInstallningar();
 }

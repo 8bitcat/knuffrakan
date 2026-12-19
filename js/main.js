@@ -21,7 +21,7 @@ import { MOBILE, TOUCH, Q } from './mobile.js?v=44';
 import { startaAppuppdatering } from './appuppdatering.js?v=44';
 import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge, visaButik } from './appui.js?v=44';
 import { t, satPek, satAppVersion, brand } from './i18n.js?v=44';   // 15 språk (laddas tidigt: översätter index.html direkt)
-import { initMer } from './mer.js?v=44';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
+import { initMer, visaInstallningar } from './mer.js?v=44';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
 import { startaGuide } from './guide.js?v=44';   // 📖 guiden första gången (1.1)
 import { gcLogin } from './gamecenter.js?v=44';
 import { extraSponsorer, visaHandelse } from './handelse.js?v=44';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
@@ -114,7 +114,10 @@ async function boot() {
     gcLogin();   // tyst Game Center-inloggning, spelet väntar aldrig på den
   }
   // språkkoden + ⚙️ (js/mer.js)
-  initMer({ pek: TOUCH });
+  let syncMute = () => {};   // sätts när LJUD-knappen i loppet finns (längre ner)
+  initMer({ pek: TOUCH, get audio() { return audio; }, get music() { return music; },
+    lab: () => openLab(), musik: () => $('musbtn')?.click(), styrning: () => ($('mtouch') || $('sb-touch'))?.click(),
+    syncMute: () => syncMute(), efterKop: () => uppdateraBadge() });
   // logga i menyn
   const lc = logoCanvas(900, 264);
   $('menulogo').replaceChildren(lc);
@@ -539,7 +542,7 @@ async function boot() {
     $('menu').classList.remove('dim');
     if (inGame) $('menu').classList.add('hidden');
   };
-  bind('labbtn', 'onclick', openLab);
+  bind('labbtn', 'onclick', () => visaInstallningar('ljud'));   // LJUD i menyn: inställningarna vid ljudet (Motorlabbet ligger sist där)
   bind('ldone', 'onclick', closeLab);
   $('ljudlabb').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -624,7 +627,7 @@ async function boot() {
   syncMusBtn();
 
   const muteBtn = $('sb-mute');
-  const syncMute = () => { muteBtn.textContent = t(audio.muted ? 'LJUD AV' : 'LJUD PÅ'); };
+  syncMute = () => { muteBtn.textContent = t(audio.muted ? 'LJUD AV' : 'LJUD PÅ'); };
   muteBtn.onclick = () => { audio.setMuted(!audio.muted); syncMute(); };
   syncMute();
 

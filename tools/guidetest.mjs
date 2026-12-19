@@ -21,7 +21,7 @@ await p.waitForTimeout(1800);
 const steg = async () => p.evaluate(() => document.querySelector('#guide .gnr')?.textContent || null);
 const txt = async () => p.evaluate(() => document.querySelector('#guide .gtxt')?.textContent || '');
 // tryck mitt på ett element (som en tumme)
-const tumme = async (sel) => { const b = await p.locator(sel).first().boundingBox(); if (!b) throw new Error('syns inte: ' + sel); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+const tumme = async (sel) => { await p.locator(sel).first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await p.waitForTimeout(150); const b = await p.locator(sel).first().boundingBox(); if (!b) throw new Error('syns inte: ' + sel); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
 console.log('steg', await steg(), await txt()); await shot('1');
 if (!(await steg())) fel.push('guiden startade inte');
 // nedtoningen ska stoppa tryck utanför knappen: tryck på SPELA när guiden pekar på GARAGE → inget race

@@ -314,3 +314,18 @@
 /* pricken på BUTIK när ett erbjudande gäller */
 #butikbtn.erbj { position: relative; }
 #butikbtn.erbj::after { content: ''; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 2px #fff, 0 0 10px var(--pink); }
+/* ⚙️ inställningarna (rapporten 19 dec, u5): ljud, styrning, notiser */
+.instdel { display: grid; gap: 8px; margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--chip-edge); }
+.instdel > b { font: 900 italic 16px "Exo 2", sans-serif; }
+.instdel > .chk { min-height: 48px; justify-content: flex-start; gap: 8px; font-size: 14px; }
+.instpa, .instvol { display: flex; align-items: center; gap: 12px; min-height: 44px; font: 700 14px Montserrat, sans-serif; }
+.instpa span, .instvol span { flex: 1; }
+.instvol input { flex: 1.4; accent-color: var(--lime); height: 32px; }
+.instpa input { position: absolute; opacity: 0; pointer-events: none; }
+.instpa i { position: relative; width: 52px; height: 30px; border-radius: 15px; background: rgba(255, 255, 255, 0.18); transition: background 0.15s; flex: none; }
+.instpa i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.instpa input:checked + i { background: var(--lime); }
+.instpa input:checked + i::after { transform: translateX(22px); }
+/* bannamnen kapas inte (u5): texten krymper efter kortets bredd i stället för att sluta med … */
+.tbt { container-type: inline-size; }
+.tbt b { text-overflow: clip; font-size: clamp(9px, 8.6cqi, 13.5px) !important; letter-spacing: 0 !important; }

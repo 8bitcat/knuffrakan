@@ -7,8 +7,8 @@ const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 // Spelets egna låtar (Carls mp3:or, omkodade till 96 kbps) — strömmas när de spelas, laddas aldrig i förväg
 export const SPELETS = [
   { name: 'Disco Funk', url: 'audio/musik/discofunk.mp3' },
-  { name: 'Music', url: 'audio/musik/music.mp3' },
-  { name: 'Untitled', url: 'audio/musik/untitled.mp3' },
+  { name: 'Nattrally', url: 'audio/musik/music.mp3' },
+  { name: 'Fullgas', url: 'audio/musik/untitled.mp3' },
 ];
 
 // ---------- egen fil i webbläsaren (IndexedDB; databasen heter som spelet — 8bitcat delar ursprung) ----------

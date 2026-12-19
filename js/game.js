@@ -22,7 +22,7 @@ import { newGP, shuffledTracks, award, Podium } from './gp.js?v=45';
 import { Q, carLod, BlobShadows } from './mobile.js?v=45';
 import { t, L, ordning, EN_LANG } from './i18n.js?v=45';
 
-const NOLL_CAM = { d: 0, h: 0 }, _tA = new THREE.Vector3(), _tB = new THREE.Vector3();
+const NOLL_CAM = { d: 0, h: 0 }, _tA = new THREE.Vector3(), _tB = new THREE.Vector3(), _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _tm = new THREE.Matrix4();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
 const HEAL0 = new THREE.Color(0x7dff9a), HEAL1 = new THREE.Color(0xffffff);   // ambulansens lagning (gröna gnistor)
 const TRACK_DEFAULT = 'hoppbacken';
@@ -475,6 +475,34 @@ export class Game {
     car.ghostT = 2.2; car.veh.setGhost(true);
     car.flipT = 0; car.offT = 0; car.airT = 0; car.lockT = 0; car.wasAir = false; car.rstate = 0;
     if (racing) car.comebackT = 3;
+  }
+
+  // a6: från menyn (eller garaget) till loppet åker kameran i en båge upp över startgriden med rivalerna
+  // i bild och landar bakom bilen, i stället för ett klipp. 1,7 s; reducerad rörelse = klippet som förut.
+  kameraAkning(dt, me) {
+    const lage = this.podium ? 'pod' : this.showcase ? 'show' : me && !(me.finished && me.malT != null && me.malT < 7) ? 'jakt' : me ? 'mal' : 'meny';
+    const forra = this._camLage; this._camLage = lage;
+    if (lage === 'jakt' && (forra === 'meny' || forra === 'show') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const c = new THREE.Vector3(); let n = 0;
+      for (const o of this.cars) if (!o.hidden && o.view.group.position.distanceTo(me.view.group.position) < 70) { c.add(o.view.group.position); n++; }
+      if (n) c.multiplyScalar(1 / n); else c.copy(me.view.group.position);
+      this.camAk = { t: 0, p: _pp.clone(), q: _pq.clone(), c };
+    }
+    const A = this.camAk;
+    if (!A) return;
+    if (lage !== 'jakt') { this.camAk = null; return; }
+    A.t += dt;
+    const k = Math.min(1, A.t / 1.7), e = k * k * (3 - 2 * k);
+    const mal = this.camera.position, malQ = _tq.copy(this.camera.quaternion);
+    // kvadratisk båge: start → högt över griden → bakom bilen
+    _tA.copy(A.c); _tA.y += 22;
+    _tB.copy(A.p).multiplyScalar((1 - e) * (1 - e)).addScaledVector(_tA, 2 * e * (1 - e)).addScaledVector(mal, e * e);
+    // blicken: mot griden under åkningen, sedan in i jaktkamerans blick
+    _tm.lookAt(_tB, A.c, this.camera.up); _tq2.setFromRotationMatrix(_tm);
+    if (e < 0.6) this.camera.quaternion.slerpQuaternions(A.q, _tq2, Math.min(1, e / 0.35));
+    else this.camera.quaternion.slerpQuaternions(_tq2, malQ, (e - 0.6) / 0.4);
+    this.camera.position.copy(_tB);
+    if (k >= 1) this.camAk = null;
   }
 
   // a3: en annan bil som är nära kameran eller står mellan kameran och spelarens bil blir genomskinlig
@@ -1605,6 +1633,7 @@ export class Game {
     if (this.podium) this.podium.frame(dt, this.gp.podium || []);
     // kamera
     const me = this.me;
+    _pp.copy(this.camera.position); _pq.copy(this.camera.quaternion);   // förra bildens kamera (a6)
     if (!this.showcase && this._visDx) { this._visDx = 0; this.camera.clearViewOffset(); }
     if (this.podium) {
       this.podium.camera(this.camera, dt);
@@ -1683,6 +1712,7 @@ export class Game {
       this.camera.lookAt(f.x + 20, f.y + 4, f.z);
       this.plate.mesh.visible = false;
     }
+    this.kameraAkning(dt, me);
     // inne i en tunnel: mörkare + eko
     const tk = me ? me.trk : null;
     const inTun = tk && (T.flags[tk.i] & F_TUNNEL) && Math.abs(tk.lat) < T.halfW + 2 && me.veh.pos.y < tk.y + 8 ? 1 : 0;

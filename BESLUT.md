@@ -9,3 +9,4 @@
 - 2026-12-19 a3 Kameran efter krasch: bilar inom 5,5 m från kameran eller mellan kameran och min bil blir genomskinliga (hjul/tillbehör med delade material göms en stund), inom 3,2 m göms de; rök/eld/delar tonas bort närmare än 6 m; vid vrak lyfts kameran +5 m upp och +4 m bak.
 - 2026-12-19 a4 Resultatet: rutan glider in, raderna kommer en i taget (60 ms isär), vinsten räknas upp från 0, sex mynt flyger till saldot och saldot räknas upp och studsar. Bara första visningen; reducerad rörelse = inga animationer.
 - 2026-12-19 a5 Nytt fordon firas: när ett fordon köps för KR eller låses upp med ett köp (händelsen nyttfordon) och garaget är öppet rullar bilen fram 9 m, tutar två gånger, blinkar limegrönt med ring och gnistor i 1,5 s.
+- 2026-12-19 a6 Övergång in i loppet: från menyn eller garaget åker kameran 1,7 s i en båge 22 m upp över startgriden med rivalerna i bild och landar bakom bilen (reducerad rörelse = klipp som förut).

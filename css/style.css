@@ -592,3 +592,17 @@ body.touchui #sidebtns > .chk:not(#sb-meny) { display: none; }
 #loppmeny .lmrad button { min-height: 58px; display: grid; place-items: center; gap: 2px; font: 700 12px Montserrat, sans-serif; padding: 6px 4px; }
 #loppmeny .lmrad button b { font-size: 22px; font-weight: 400; }
 #loppmeny .lmnot { font: 600 12.5px/1.35 Montserrat, sans-serif; color: var(--txt2, #b9c0ee); margin: 0; }
+
+/* ---------- u7 (rapporten 19 dec): nedräkning, lappar, fartbonus och R-prickar som syns ---------- */
+#flash.cd { display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: radial-gradient(circle, rgba(10, 12, 40, 0.92) 60%, rgba(10, 12, 40, 0.55) 72%, transparent 74%); text-shadow: 0 5px 0 #0a2f9e; line-height: 1; }
+#bonus { display: none; }
+#pbonus { font: italic 900 18px "Exo 2", sans-serif; color: var(--lime); letter-spacing: 0; white-space: nowrap; min-height: 0; }
+body.touchui #pbonus { position: fixed; left: calc(172px + env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top)); font-size: 16px; padding: 4px 10px; border-radius: 10px; background: rgba(10, 12, 30, 0.55); }
+body.touchui #pbonus:empty { display: none; }
+#treset .rdots { position: absolute; left: 0; right: 0; bottom: 5px; font: 900 9px Montserrat, sans-serif; font-style: normal; letter-spacing: 1px; color: var(--lime); text-align: center; line-height: 1; }
+#treset .rdots.none { color: #ff5b5b; }
+#treset { position: absolute; }
+body.touchui #saves { display: none; }
+#flash.cd { color: var(--lime); }
+#flash.cd.pop { animation: popcd 0.3s ease-out; }
+@keyframes popcd { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0.6; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }

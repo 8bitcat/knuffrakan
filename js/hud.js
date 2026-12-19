@@ -27,14 +27,24 @@ export class HUD {
   }
   show(on) { this.el.hud.classList.toggle('hidden', !on); }
 
+  // en lapp åt gången (rapporten 19 dec, u7: förut kunde fyra ligga över varandra mitt på skärmen). Kommer flera
+  // tätt blir de kortare, och fler än 4 i kö tappar den äldsta.
   toast(msg, kind = '') {
-    const d = document.createElement('div');
+    (this.tq ||= []).push([msg, kind]);
+    if (this.tq.length > 4) this.tq.shift();
+    if (!this.tAktiv) this.nastaToast();
+  }
+  nastaToast() {
+    const n = this.tq?.shift();
+    if (!n) { this.tAktiv = false; return; }
+    this.tAktiv = true;
+    const [msg, kind] = n, d = document.createElement('div');
     d.className = 'toast ' + kind;
     d.textContent = t(msg);   // sträng eller { k, p } från nätet – översätts här, hos mottagaren
-    this.el.toasts.prepend(d);
-    while (this.el.toasts.children.length > 4) this.el.toasts.lastChild.remove();
-    setTimeout(() => d.classList.add('out'), 2600);
-    setTimeout(() => d.remove(), 3200);
+    this.el.toasts.replaceChildren(d);
+    const tid = this.tq.length ? 1500 : 2600;
+    setTimeout(() => d.classList.add('out'), tid);
+    setTimeout(() => { d.remove(); this.nastaToast(); }, tid + 450);
   }
   flash(msg) {
     this.el.flash.textContent = t(msg);
@@ -45,6 +55,8 @@ export class HUD {
   update(dt, game) {
     const r = game.race, me = game.me;
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.el.flash.textContent = ''; }
+    // 3-2-1 på en mörk skiva (u7: siffrorna försvann mot portalens skylt)
+    this.el.flash.classList.toggle('cd', r.phase === 'count' && /^\d$/.test(this.el.flash.textContent));
     if (r.phase === 'count') {
       const n = Math.ceil(r.t - 0.6);
       const txt = n > 0 ? String(n) : '';
@@ -74,12 +86,19 @@ export class HUD {
     // fartbonus: ju längre bak, desto högre toppfart
     const bonus = r.phase === 'race' && !me.finished ? Math.round(me.veh.vmax * 3.6 - CONF.BASE_KMH) : 0;
     const bt = bonus > 2 ? t('+{n} km/h bakifrån', { n: bonus }) : (r.phase === 'race' && me.place === 1 ? t('LEDARE – långsammast') : '');
-    if (this.el.bonus.textContent !== bt) this.el.bonus.textContent = bt;
+    // vid platsen (u7: förut långt bort under tiden, där ingen såg varför man gick fortare)
+    const pb = this.pbEl ||= document.getElementById('pbonus');
+    if (pb && pb.textContent !== bt) pb.textContent = bt;
     // räddningar (R) kvar
     if (this.el.saves) {
       const n = me.saves ?? CONF.SAVES;
       const st = r.phase === 'race' ? `${t('R-RÄDDNINGAR')} <b class="${n ? '' : 'none'}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, CONF.SAVES - n))}</b>` : '';
-      if (this.savesKey !== st) { this.savesKey = st; this.el.saves.innerHTML = st; }
+      if (this.savesKey !== st) {
+        this.savesKey = st; this.el.saves.innerHTML = st;
+        // prickarna på R-knappen (pekskärmen)
+        const rd = document.querySelector('#treset .rdots');
+        if (rd) { rd.textContent = r.phase === 'race' ? '●'.repeat(n) + '○'.repeat(Math.max(0, CONF.SAVES - n)) : ''; rd.classList.toggle('none', !n); }
+      }
     }
     // R-mätaren: på taket alltid, efter luftfärd bara när man nyss försökt trycka R
     if (this.el.flipm) {

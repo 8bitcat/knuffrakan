@@ -1,7 +1,7 @@
 {
-  "version": "0.30.0",
-  "proto": 45,
-  "title": "Väg ut ur loppet, paus, resultatknappar, nya köp, Cuppasset, inställningar",
-  "zip": "app-paket/knuffrakan-0.30.0.zip",
-  "sha256": "432658a495089d5569610a95b353d096485674a281f341fd8156346e584f7b70"
+  "version": "0.31.0",
+  "proto": 46,
+  "title": "Målfirande, synlig återkomst, kamera vid krasch, resultatanimation, nytt fordon firas, kameraåkning in i loppet",
+  "zip": "app-paket/knuffrakan-0.31.0.zip",
+  "sha256": "f3f4566323bebe41ec78088257eb2d2f1bd6fb4a89dbd73a96d3d435923617a5"
 }

@@ -4,8 +4,8 @@
 // SPECIAL (E) och R. Autogas är ett tillval (för barn): bilen gasar själv, BROMS bromsar.
 // Fingret får glida mellan knapparna (från broms till gas utan att lyfta), och inget av det här
 // zoomar, scrollar eller markerar text.
-import { TOUCH } from './mobile.js?v=45';
-import { t } from './i18n.js?v=45';
+import { TOUCH } from './mobile.js?v=46';
+import { t } from './i18n.js?v=46';
 
 const KEY = 'knuff_touch';
 export const TOUCH_DEF = { steer: 'stick', auto: false, big: false };

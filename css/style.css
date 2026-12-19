@@ -581,7 +581,7 @@ body.touchui #results, body.touchui #gpfinal { pointer-events: auto; touch-actio
 #results .resknappar .rk-vanta { display: grid; place-items: center; font: 700 13px Montserrat, sans-serif; color: var(--txt2, #b9c0ee); text-align: center; }
 #results h2 .resplats { font: 800 14px Montserrat, sans-serif; color: var(--lime); letter-spacing: .3px; }
 #results { pointer-events: auto; }
-#hud.tavla #touch { display: none; }
+#hud.tavla #touch, #hud.imal #touch { display: none; }
 /* ☰ under loppet (u2): på pekskärmen ersätter den de fem ikonknapparna, som flyttar in i rutan */
 #sb-meny::before { content: '☰'; }
 body.touchui #sidebtns > .chk:not(#sb-meny) { display: none; }
@@ -606,3 +606,7 @@ body.touchui #saves { display: none; }
 #flash.cd { color: var(--lime); }
 #flash.cd.pop { animation: popcd 0.3s ease-out; }
 @keyframes popcd { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0.6; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+/* a1: «Hoppa till resultatet» efter målgång mot bottar */
+#hoppres { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; min-height: 52px; padding: 10px 26px; border-radius: 14px; border: 0;
+  font: italic 900 20px "Exo 2", sans-serif; color: #1b2400; background: linear-gradient(180deg, #e8ff8a, #c4ff3a 55%, #9fd81e); box-shadow: 0 5px 0 #5f8a00, 0 10px 22px rgba(0, 0, 0, 0.35); animation: hoppIn 0.4s ease-out; }
+@keyframes hoppIn { from { transform: translate(-50%, 30px); opacity: 0; } }

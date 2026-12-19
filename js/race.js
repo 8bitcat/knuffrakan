@@ -27,6 +27,7 @@ export class Race {
   // Lobbyn: spelarna samlas vid starten och kör fritt, bottarna parkeras osynliga på griden
   toLobby() {
     const g = this.g, T = g.track;
+    this.g.slappMal?.();
     this.phase = 'lobby'; this.closeT = -1; this.finishCount = 0; this.raceT = 0; this.readyT = null; this.lobbyT = 0; this.tomtSagt = false;
     g.weapons?.reset();
     this.t = g.isPublic ? CONF.LOBBY_AUTOSTART : -1;
@@ -62,6 +63,7 @@ export class Race {
 
   toGrid(wait = CONF.GRID_WAIT) {
     const g = this.g, T = g.track;
+    g.slappMal?.();
     this.phase = 'grid'; this.t = wait; this.closeT = -1; this.finishCount = 0; this.raceT = 0;
     g.weapons?.reset();
     this.results = [];

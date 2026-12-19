@@ -840,4 +840,5 @@ export const T = {
   "Vänner som kör": "Kaverit ajamassa",
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Kukaan ei ole nyt paikalla – ajat botteja vastaan. Lähtö 5 sekunnin päästä!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Suojattu lähtö: 5 sekuntia ilman vaurioita – aja!",
+  "HOPPA TILL RESULTATET ▶": "SIIRRY TULOKSIIN ▶",
 };

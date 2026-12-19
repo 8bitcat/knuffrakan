@@ -840,4 +840,5 @@ export const T = {
   "Vänner som kör": "Znajomi w wyścigu",
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Nikogo teraz nie ma online – ścigasz się z botami. Start za 5 sekund!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Bezpieczny start: 5 sekund bez obrażeń – jedź!",
+  "HOPPA TILL RESULTATET ▶": "PRZEJDŹ DO WYNIKÓW ▶",
 };

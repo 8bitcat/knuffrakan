@@ -67,6 +67,10 @@ export class HUD {
     this.updateLobby(game);
     this.updateGP(game);
     if (!me) return;
+    // a1: i mål mot bottar behöver man inte se resten köra i 20 sekunder
+    const hopp = this.hoppEl ||= document.getElementById('hoppres');
+    if (hopp) hopp.classList.toggle('hidden', !(me.finished && r.phase === 'race' && game.mode === 'host' && !game.net));
+    this.el.hud.classList.toggle('imal', !!me.finished && r.phase === 'race');   // autopiloten kör: inga körknappar
     const racing = r.phase === 'race' || r.phase === 'results';
     this.el.placeN.textContent = racing ? me.place : '–';
     this.el.placeOf.textContent = '/' + (r.phase === 'lobby' ? game.cars.filter(c => !c.hidden).length : game.cars.length);
@@ -85,7 +89,7 @@ export class HUD {
     this.el.boost.classList.toggle('on', !!me.drafting && r.phase === 'race');
     // fartbonus: ju längre bak, desto högre toppfart
     const bonus = r.phase === 'race' && !me.finished ? Math.round(me.veh.vmax * 3.6 - CONF.BASE_KMH) : 0;
-    const bt = bonus > 2 ? t('+{n} km/h bakifrån', { n: bonus }) : (r.phase === 'race' && me.place === 1 ? t('LEDARE – långsammast') : '');
+    const bt = bonus > 2 ? t('+{n} km/h bakifrån', { n: bonus }) : (r.phase === 'race' && me.place === 1 && !me.finished ? t('LEDARE – långsammast') : '');
     // vid platsen (u7: förut långt bort under tiden, där ingen såg varför man gick fortare)
     const pb = this.pbEl ||= document.getElementById('pbonus');
     if (pb && pb.textContent !== bt) pb.textContent = bt;

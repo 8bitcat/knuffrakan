@@ -275,7 +275,7 @@ export class Weapons {
   // skada + "vem gjorde det" + vrak
   hurt(B, A, dmg) {
     const g = this.g;
-    if (B.shieldT > 0 || B.ballT > 0) return;                           // skölden / kanonkulan tar inga skador
+    if (B.shieldT > 0 || B.ballT > 0 || B.malSkydd) return;             // skölden / kanonkulan / i mål (a1) tar inga skador
     B.health -= dmg / B.veh.T.armor * (B.shrinkT > 0 ? 1.6 : 1);        // krympt bil tål mindre
     B.lastDmgT = g.simT; B.lastHitBy = A; B.lastHitT = g.time;
     if (B.health <= 0 && !B.wrecked) g.wreck(B);

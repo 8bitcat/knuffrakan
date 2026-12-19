@@ -483,6 +483,7 @@ async function boot() {
     if (fortsatt) $('game')?.focus?.();
   }
   bind('sb-meny', 'onclick', oppnaLoppmeny);
+  bind('hoppres', 'onclick', () => { if (game.mode === 'host' && !game.net && game.race.phase === 'race' && game.me?.finished) game.race.end(); });
   // Esc på datorn: öppnar och stänger ☰ under loppet
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !inGame || e.target?.tagName === 'INPUT') return;

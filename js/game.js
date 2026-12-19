@@ -285,9 +285,23 @@ export class Game {
     // målflashen skickas till gästen: en nyckel per ändelse så att den översätts rätt hos mottagaren
     const n = car.finishPlace;
     const m = n === 1 ? 'MÅL! 1:a' : n === 2 ? 'MÅL! 2:a' : n === 3 ? 'MÅL! 3:e' : L('MÅL! {n}:e', { n });
-    if (car === this.me) { this.hud?.flash(m); this.audio?.beep(true); }
+    if (car === this.me) {
+      this.hud?.flash(m); this.audio?.beep(true);
+      // målgång med firande (rapporten 19 dec, a1): autopiloten kör vidare, bilen tar ingen skada och kameran
+      // åker runt den. Topp 3 får konfetti. Gästen styr sin bil själv hos värden, så där blir det bara kameran.
+      car.malT = 0; car.malFira = n <= 3;
+      if (this.mode !== 'client') { car.malSkydd = true; car.brain = new BotBrain(Math.random); car.veh.assist = true; }
+    }
     else if (car.remote) this.net?.sendTo(car, { t: 'flash', m, beep: true });
     this.emit({ t: 'finish', id: car.id, place: car.finishPlace, time: car.finishT });
+  }
+  // nästa lopp (js/race.js toGrid/toLobby): autopiloten släpper spelarens bil
+  slappMal() {
+    for (const c of this.cars) {
+      if (!c.malSkydd && c.malT == null) continue;
+      if (c.malSkydd && c.isPlayer) { c.brain = null; c.veh.assist = false; }
+      c.malSkydd = false; c.malT = null; c.malFira = false;
+    }
   }
   onWinner(car) { this.notifyAll(L('🏁 {a} vann!', { a: car.name })); }
   onRaceEnd(results) {
@@ -464,6 +478,7 @@ export class Game {
 
   wreck(car) {
     if (car.wrecked) return;
+    if (car.malSkydd && car.health <= 0) { car.health = 100; return; }   // i mål: skadan räknas inte (a1)
     car.wrecked = true; car.wreckT = 2.4; car.veh.disabled = true; car.weapon = null; car.rollT = 0;
     if (car.veh.T.special === 'v2' && (car.veh.tank ?? 1) > 0.98 && this.mode !== 'client') {
       this.weapons.v2Blast(car.veh.pos.clone(), car, null, 13, car);
@@ -493,6 +508,7 @@ export class Game {
     for (const car of this.cars) {
       if (car.brain) car.brain.update(dt, car, this);
       else Object.assign(car.veh.input, car.remote ? car.remoteInput : inp);
+      if (car.malSkydd) car.health = 100;   // i mål: ingen skada (a1)
     }
     // specialförmågorna vilar under starten (ingen kanonsalva in i ryggarna på griden)
     const ph = this.race.phase;
@@ -1175,7 +1191,7 @@ export class Game {
     for (const car of this.cars) {
       const im = car.veh.impact;
       if (car.hitCD > 0 || !im || car.wrecked) continue;
-      if (car.shieldT > 0 || car.ballT > 0) { car.hitCD = 0.15; continue; }
+      if (car.shieldT > 0 || car.ballT > 0 || car.malSkydd) { car.hitCD = 0.15; continue; }
       let other = null, od = 6.4;
       for (const o of this.cars) {
         if (o === car || o.ghostT > 0 || o.hidden) continue;
@@ -1550,6 +1566,21 @@ export class Game {
       if (dx !== this._visDx || W !== this._visW || H !== this._visH) {
         this._visDx = dx; this._visW = W; this._visH = H;
         if (dx > 0) this.camera.setViewOffset(W, H, dx, 0, W, H); else this.camera.clearViewOffset();
+      }
+    } else if (me && me.finished && me.malT != null && me.malT < 7 && !me.wrecked) {
+      // a1: kameran åker runt bilen efter målgången, konfetti för topp 3
+      me.malT += dt;
+      // svep bakom och bredvid bilen (±65°), inte ett helt varv: utåt hamnar kameran i staket och berg
+      const p = me.view.group.position, f = me.veh.fwd, hd = Math.atan2(f.x, f.z) + Math.PI;
+      const a = hd + Math.sin(me.malT * 0.6) * 1.15, R = 5.5 + me.veh.T.half.z * 1.4, k = Math.min(1, me.malT / 0.8);
+      _v.set(p.x + Math.sin(a) * R, p.y + 2.6 + 0.8 * k, p.z + Math.cos(a) * R);
+      this.camera.position.lerp(_v, Math.min(1, dt * 4));
+      this.camera.lookAt(p.x, p.y + 0.8, p.z);
+      this.plate.mesh.visible = false;
+      if (me.malFira && me.malT < 4.5) {
+        const cols = this._konf ||= [0xff3b6b, 0xffd21f, 0x2bd6e8, 0x7aff6a, 0xb06aff].map((h) => new THREE.Color(h));
+        const r = (k) => (Math.random() * 2 - 1) * k;
+        for (let k = 0; k < 4; k++) { const c = cols[(Math.random() * cols.length) | 0]; this.fx.glow.spawn(p.x + r(5), p.y + 6 + Math.random() * 3, p.z + r(5), r(2) + me.veh.vel.x, -1.5 - Math.random() * 2, r(2) + me.veh.vel.z, 2.2, 0.28, 0.25, c, c, 1, 1.2, 0.6); }
       }
     } else if (me) {
       const g = me.view.group;

@@ -840,4 +840,5 @@ export const T = {
   "Vänner som kör": "Venner der kører",
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Ingen online lige nu – du kører mod bots. Start om 5 sekunder!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Fredet start: 5 sekunder uden skade – kør!",
+  "HOPPA TILL RESULTATET ▶": "SPRING TIL RESULTATET ▶",
 };

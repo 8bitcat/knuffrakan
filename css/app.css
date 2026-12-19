@@ -338,3 +338,4 @@
 .pos b.poppa { display: inline-block; animation: saldoPop 0.4s ease-out; }
 @keyframes saldoPop { 40% { transform: scale(1.25); color: var(--gold); } }
 @media (prefers-reduced-motion: reduce) { #results.inglid, #results.inglid .restab tr[style] { animation: none; } }
+.instsm { display: block; margin: 2px 2px 0; font: 600 11.5px Montserrat, sans-serif; color: var(--txt2); }

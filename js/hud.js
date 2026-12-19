@@ -245,7 +245,7 @@ export class HUD {
     const list = this.tracks || [];
     if (!canPick) { const tr = list.find(x => x.id === cur); return tr ? `<span class="tcur">${t('BANA:')} <b>${esc(t(tr.namn))}</b> · ${varv(laps)}</span>` : ''; }
     return list.map(tr => { const [ik, fg] = BANSTIL[tr.id] || ['🏁', '#57b5ff'];
-      return `<button class="tbt${tr.id === cur ? ' on' : ''}" data-track="${tr.id}" title="${esc(t(tr.besk))}" style="--tc:${fg}"><span class="te">${ik}</span><b>${esc(t(tr.namn))}</b><i>${varv(tr.laps || 1)}</i></button>`; }).join('');
+      return `<button class="tbt${tr.id === cur ? ' on' : ''}" data-track="${tr.id}" title="${esc(t(tr.besk))}" style="--tc:${fg}"><span class="te">${ik}</span><b>${esc(t(tr.namn))}</b><i>${varv(this.game?.snabb ? 1 : tr.laps || 1)}</i></button>`; }).join('');
   }
 
   drawMap(game) {

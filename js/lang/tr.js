@@ -843,4 +843,7 @@ export const T = {
   "HOPPA TILL RESULTATET ▶": "SONUÇLARA GEÇ ▶",
   "VRAK!": "HURDA!",
   "Tillbaka om {n}…": "{n} saniye sonra geri…",
+  "Lopplängd": "Yarış uzunluğu",
+  "Snabblopp: 1 varv (1–2 minuter)": "Hızlı yarış: 1 tur (1–2 dakika)",
+  "Av: banans fulla varv. Online bestämmer den som startar rummet.": "Kapalı: pistin tüm turları. Çevrim içi odada odayı başlatan karar verir.",
 };

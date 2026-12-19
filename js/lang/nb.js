@@ -843,4 +843,7 @@ export const T = {
   "HOPPA TILL RESULTATET ▶": "HOPP TIL RESULTATET ▶",
   "VRAK!": "VRAK!",
   "Tillbaka om {n}…": "Tilbake om {n}…",
+  "Lopplängd": "Løpslengde",
+  "Snabblopp: 1 varv (1–2 minuter)": "Hurtigløp: 1 runde (1–2 minutter)",
+  "Av: banans fulla varv. Online bestämmer den som startar rummet.": "Av: banens fulle runder. Online bestemmer den som starter rommet.",
 };

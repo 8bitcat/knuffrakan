@@ -494,4 +494,8 @@ export const EN = {
   // ---------- a2: vraket ----------
   'VRAK!': 'WRECKED!',
   'Tillbaka om {n}…': 'Back in {n}…',
+  // ---------- s1: snabblopp ----------
+  'Lopplängd': 'Race length',
+  'Snabblopp: 1 varv (1–2 minuter)': 'Quick race: 1 lap (1–2 minutes)',
+  'Av: banans fulla varv. Online bestämmer den som startar rummet.': 'Off: the track\'s full laps. Online, whoever starts the room decides.',
 };

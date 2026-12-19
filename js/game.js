@@ -272,7 +272,7 @@ export class Game {
   lobbyState() {
     const r = this.race;
     return {
-      room: this.room || '', pub: !!this.isPublic, t: r.t, readyT: r.readyT ?? null, track: this.trackId, laps: this.track.def.laps || 1,
+      room: this.room || '', pub: !!this.isPublic, t: r.t, readyT: r.readyT ?? null, track: this.trackId, laps: this.race.laps, snabb: !!this.snabb,
       gp: this.gp ? { stage: this.gp.stage, count: this.gp.count, laps: this.gp.laps } : null,
       players: this.cars.filter(c => this.isHuman(c)).map(c => ({
         id: c.id, name: c.name, ready: !!c.ready, host: c === this.me, nr: c.spec.number,
@@ -382,6 +382,7 @@ export class Game {
     for (const c of this.cars.slice()) this.removeCar(c);
     if (d.track) this.setTrack(d.track);
     this.gp = d.gp || null;
+    if (d.snabb != null) this.snabb = !!d.snabb;
     this.myId = d.you;
     for (const info of d.cars) this.addCarFromInfo(info);
     this.me = this.carById(this.myId);

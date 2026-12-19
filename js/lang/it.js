@@ -843,4 +843,7 @@ export const T = {
   "HOPPA TILL RESULTATET ▶": "VAI AL RISULTATO ▶",
   "VRAK!": "DISTRUTTO!",
   "Tillbaka om {n}…": "Di nuovo in pista tra {n}…",
+  "Lopplängd": "Durata della gara",
+  "Snabblopp: 1 varv (1–2 minuter)": "Gara veloce: 1 giro (1–2 minuti)",
+  "Av: banans fulla varv. Online bestämmer den som startar rummet.": "Disattivato: tutti i giri del circuito. Online decide chi crea la stanza.",
 };

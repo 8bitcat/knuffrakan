@@ -117,7 +117,8 @@ async function boot() {
   let syncMute = () => {};   // sätts när LJUD-knappen i loppet finns (längre ner)
   initMer({ pek: TOUCH, get audio() { return audio; }, get music() { return music; },
     lab: () => openLab(), musik: () => $('musbtn')?.click(), styrning: () => ($('mtouch') || $('sb-touch'))?.click(),
-    syncMute: () => syncMute(), efterKop: () => uppdateraBadge() });
+    syncMute: () => syncMute(), efterKop: () => uppdateraBadge(),
+    snabbAndrad: () => { if (game.mode !== 'client' && game.race.phase !== 'race') { game.snabb = game.snabbVal(); hud.lobbyKey = ''; } } });
   // logga i menyn
   const lc = logoCanvas(900, 264);
   $('menulogo').replaceChildren(lc);
@@ -147,6 +148,9 @@ async function boot() {
   hud.tracks = TRACKS.map(t => ({ id: t.id, namn: t.namn, besk: t.besk, laps: t.laps }));
   const game = new Game(RAPIER, $('game'), { hud, audio, input, track: trackChoice });
   window.__game = game;
+  // s1: Snabblopp (1 varv) är standard på telefonen; det allra första loppet är alltid ett varv
+  game.snabbVal = () => { if ((prog().stat.race || 0) === 0) return true; let v = null; try { v = localStorage.getItem('knuff_snabb'); } catch { /* ok */ } return v == null ? TOUCH : v === '1'; };
+  game.snabb = game.snabbVal();
   game.setupBots(CONF.BOTS);
   if (params.has('nogear')) for (const c of game.cars) game.setSpec(c, { ...c.spec, gear: [] });   // test: bottar utan tillbehör
   game.race.toGrid(99999);

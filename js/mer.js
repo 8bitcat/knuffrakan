@@ -30,6 +30,7 @@ export function visaSprak() {
 
 // ⚙️ (och LJUD i menyn, som öppnar rutan vid ljudet). Rapporten 19 dec, u5: förut fanns varken volym, notiser,
 // återställ köp eller integritet här, och LJUD öppnade Ljudlabbet – som nu heter Motorlabbet och ligger sist.
+const snabbPa = () => { let v = null; try { v = localStorage.getItem('knuff_snabb'); } catch { /* ok */ } return v == null ? !!PEK : v === '1'; };
 export function visaInstallningar(fokus) {
   const el = panel('instpop', '⚙️ INSTÄLLNINGAR');
   const gc = gcState().available, namn = (LANGS.find((l) => l[0] === LANG) || [])[1] || LANG;
@@ -43,6 +44,7 @@ export function visaInstallningar(fokus) {
       <label class="instvol"><span>${t('Ljudeffekter')}</span>${vol('in-ljudvol', A?.vol)}</label>
       <label class="instvol"><span>${t('Musik')}</span>${vol('in-musvol', M?.vol)}</label>
       <button class="chk" id="in-musik"><span>🎵</span>${t('Välj musik')}</button></div>
+    <div class="instdel"><b>🏁 ${t('Lopplängd')}</b>${pa('in-snabb', 'Snabblopp: 1 varv (1–2 minuter)', snabbPa())}<small class="instsm">${t('Av: banans fulla varv. Online bestämmer den som startar rummet.')}</small></div>
     ${PEK ? `<div class="instdel"><b>🎮 ${t('Styrning')}</b>${k('in-styr', '🎮', 'Knappar och känslighet')}</div>` : ''}
     ${notisApp() ? `<div class="instdel"><b>🔔 ${t('Notiser')}</b>
       ${pa('in-n-bonus', 'Dagens bonus', N.bonus !== false)}${pa('in-n-streak', 'Streaken håller på att brytas', N.streak !== false)}
@@ -85,6 +87,7 @@ export function visaInstallningar(fokus) {
   body.onchange = (e) => {
     const id = e.target.id, on = e.target.checked;
     if (id === 'in-ljudpa') { A?.setMuted?.(!on); X.syncMute?.(); }
+    if (id === 'in-snabb') { try { localStorage.setItem('knuff_snabb', on ? '1' : '0'); } catch { /* ok */ } X.snabbAndrad?.(); }
     const nk = id.startsWith('in-n-') ? id.slice(5) : null;
     if (nk) {
       if (nk === 'vanner') vanPush(on); else { P().notis[nk] = on; spara(); }

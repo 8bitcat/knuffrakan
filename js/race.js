@@ -19,7 +19,8 @@ export class Race {
     this.num = 0;
   }
 
-  get laps() { const d = this.g.track.def, gp = this.g.gp; return gp?.on && gp.stage !== 'lobby' ? (gp.laps || gpLaps(d)) : (d.laps || CONF.LAPS); }
+  // s1: Snabblopp = 1 varv (standard på telefonen, värden bestämmer online); Grand Prix har egna varv
+  get laps() { const d = this.g.track.def, gp = this.g.gp; return gp?.on && gp.stage !== 'lobby' ? (gp.laps || gpLaps(d)) : this.g.snabb ? 1 : (d.laps || CONF.LAPS); }
   get dist() { return this.laps * this.g.track.L; }
   // online (värd eller gäst) = lobby mellan racen; ensam = racen rullar på
   get lobbyMode() { return !!this.g.net; }
@@ -28,6 +29,7 @@ export class Race {
   toLobby() {
     const g = this.g, T = g.track;
     this.g.slappMal?.();
+    if (this.g.mode !== 'client' && this.g.snabbVal) this.g.snabb = this.g.snabbVal();
     this.phase = 'lobby'; this.closeT = -1; this.finishCount = 0; this.raceT = 0; this.readyT = null; this.lobbyT = 0; this.tomtSagt = false;
     g.weapons?.reset();
     this.t = g.isPublic ? CONF.LOBBY_AUTOSTART : -1;
@@ -64,6 +66,7 @@ export class Race {
   toGrid(wait = CONF.GRID_WAIT) {
     const g = this.g, T = g.track;
     g.slappMal?.();
+    if (g.mode !== 'client' && g.snabbVal) g.snabb = g.snabbVal();   // s1: värden bestämmer varven
     this.phase = 'grid'; this.t = wait; this.closeT = -1; this.finishCount = 0; this.raceT = 0;
     g.weapons?.reset();
     this.results = [];
@@ -88,7 +91,7 @@ export class Race {
     });
     g.world3d.gantry.setLights(0, false);
     this.num++;
-    g.emit?.({ t: 'grid' });
+    g.emit?.({ t: 'grid', snabb: !!g.snabb });
   }
 
   update(dt) {

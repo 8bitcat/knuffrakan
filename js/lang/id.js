@@ -843,4 +843,7 @@ export const T = {
   "HOPPA TILL RESULTATET ▶": "LANGSUNG KE HASIL ▶",
   "VRAK!": "HANCUR!",
   "Tillbaka om {n}…": "Kembali dalam {n}…",
+  "Lopplängd": "Panjang balapan",
+  "Snabblopp: 1 varv (1–2 minuter)": "Balapan cepat: 1 putaran (1–2 menit)",
+  "Av: banans fulla varv. Online bestämmer den som startar rummet.": "Mati: semua putaran lintasan. Online, pembuat ruang yang menentukan.",
 };

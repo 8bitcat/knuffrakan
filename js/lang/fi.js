@@ -843,4 +843,7 @@ export const T = {
   "HOPPA TILL RESULTATET ▶": "SIIRRY TULOKSIIN ▶",
   "VRAK!": "ROMU!",
   "Tillbaka om {n}…": "Takaisin {n}…",
+  "Lopplängd": "Kisan pituus",
+  "Snabblopp: 1 varv (1–2 minuter)": "Pikakisa: 1 kierros (1–2 minuuttia)",
+  "Av: banans fulla varv. Online bestämmer den som startar rummet.": "Pois: radan kaikki kierrokset. Verkossa päättää huoneen aloittaja.",
 };

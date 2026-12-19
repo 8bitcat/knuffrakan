@@ -364,7 +364,7 @@ export class NetHost {
       if (this.clients.has(conn)) return;
       const car = g.addRemotePlayer(String(d.name || t('Gäst')).slice(0, 16), d.spec, conn);
       this.clients.set(conn, car);
-      conn.send({ t: 'welcome', you: car.id, track: g.trackId, cars: g.cars.map(carInfo), winner: g.race.lastWinner, gp: g.gpPublic?.() });
+      conn.send({ t: 'welcome', you: car.id, track: g.trackId, cars: g.cars.map(carInfo), winner: g.race.lastWinner, gp: g.gpPublic?.(), snabb: !!g.snabb });
       this.broadcast({ t: 'add', car: carInfo(car) }, conn);
       // (nyckel + namn, inte färdig text: varje spelare ser meddelandet på sitt eget språk – js/i18n.js)
       g.notifyAll(L(conn.relay ? '👋 {n} är med! (via relä)' : '👋 {n} är med!', { n: car.name }));
@@ -506,11 +506,11 @@ export class NetClient {
       case 'wreck': g.clientWreck(d); break;
       case 'unwreck': { const c = g.carById(d.id); if (c) c.view.resetDamage(); break; }
       case 'respawn': this.snapNext.add(d.id); break;
-      case 'grid': g.clientGrid(); break;
+      case 'grid': if (d.snabb != null) g.snabb = !!d.snabb; g.clientGrid(); break;
       case 'lobby': g.clientLobby(); break;
       case 'track': g.setTrack(d.id); g.hud?.toast(t('Ny bana: {n}', { n: t(g.track.namn || d.id) })); break;
       case 'lobbystate':
-        g.lobbyInfo = d.info;
+        g.lobbyInfo = d.info; if (d.info.snabb != null) g.snabb = !!d.info.snabb;
         for (const p of d.info.players || []) { const c = g.carById(p.id); if (c) c.ready = p.ready; }
         break;
       case 'toast': g.hud?.toast(d.m, d.k); break;

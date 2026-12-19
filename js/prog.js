@@ -37,6 +37,11 @@ export const LACKER = {
   nyar: { namn: 'NYÅRSLACK', farger: ['#1a1d4d', '#ffd21f', '#ff4fa3'] },
   raket: { namn: 'RAKETLACK', farger: ['#ff3f9a', '#ffffff', '#2bd6e8'] },
   midnatt: { namn: 'MIDNATTSLACK', farger: ['#0b0c14', '#c4ff3a', '#ffffff'] },
+  // s7: en hel samling klistermärken (js/dekaler.js)
+  graffiti: { namn: 'GRAFFITILACK', farger: ['#2a2a32', '#ff3bd6', '#c4ff3a'] },
+  tiger: { namn: 'TIGERLACK', farger: ['#ff8a1a', '#101114', '#ffffff'] },
+  galax: { namn: 'GALAXLACK', farger: ['#1a0f3a', '#7a4aff', '#2bd6e8'] },
+  konfetti: { namn: 'KONFETTILACK', farger: ['#ffffff', '#ff4fa3', '#ffd21f'] },
 };
 export const agdaLacker = () => (P().lacker || []).filter((k) => LACKER[k]);
 export function geLack(k) { const s = P(); s.lacker ||= []; if (!LACKER[k] || s.lacker.includes(k)) return false; s.lacker.push(k); spara(); return true; }

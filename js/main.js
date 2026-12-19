@@ -29,6 +29,8 @@ import { extraSponsorer, visaHandelse } from './handelse.js?v=48';   // 🎆 hä
 import { P as prog, LACKER, agdaLacker, fmtKr } from './prog.js?v=48';
 import { TRIM, TRIM_PRIS, TRIM_MAX, minTrim, kopTrim } from './trim.js?v=48';
 import { ligaEfterLopp, ligaRad, raknas as ligaRaknas, visaLiga } from './liga.js?v=48';
+import { dekalEfterLopp, dekalToast, geDekal, agdaDekaler, visaSamlingar } from './dekaler.js?v=48';
+import { DEKAL } from './dekaltab.js?v=48';
 import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=48';
 import { startaSkroll } from './skroll.js?v=48';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
@@ -179,6 +181,9 @@ async function boot() {
       const u = dagensEfterRace({ plats: me.place, vrak: me.kos || 0, online: !!game.net, karriar: !!game.karriar, utmaning: !!dg });
       u.klara.forEach((x, i) => setTimeout(() => hud.toast(`📋 ${x.text} ✓ +${x.kr} KR`, 'good'), 2600 + i * 1800));
       if (u.alla) setTimeout(() => hud.toast(t('📋 Alla dagens uppdrag klara! +1 000 KR'), 'good'), 2600 + u.klara.length * 1800);
+      // s7: klistermärken – efter loppet (vinst/pall alltid) och ett extra när alla dagens uppdrag är klara
+      const dk = [dekalEfterLopp(me.place), u.alla ? geDekal() : null].filter(Boolean);
+      dk.forEach((r, i) => setTimeout(() => dekalToast(r, (m, k) => hud.toast(m, k)), 3400 + (u.klara.length + (u.alla ? 1 : 0) + i * 1.5) * 1800));
       if (u.klara.length) uppdateraBadge();
       dagPrick();
     } catch (e) { console.warn('uppdrag', e); }
@@ -401,6 +406,14 @@ async function boot() {
       return `<div class="gslot"><label>${t(sl.namn)}</label><div class="opts">${btns}</div></div>`;
     }).join('');
   };
+  // s7: klistermärket på bilen (de man har, och «inget»)
+  const ritaDekaler = () => {
+    const el = $('gdek'); if (!el) return;
+    if (spec.dekal && !DEKAL[spec.dekal]) spec.dekal = undefined;
+    const mina = agdaDekaler();
+    el.innerHTML = mina.length ? `<button data-dek="" class="${spec.dekal ? '' : 'on'}">${t('Inget')}</button>` + mina.map((id) => `<button data-dek="${id}" class="dekb${spec.dekal === id ? ' on' : ''}">${DEKAL[id].e}</button>`).join('')
+      : `<span class="gtom">${t('Vinn eller ta en pallplats så får du ditt första klistermärke.')}</span>`;
+  };
   let ritaLacker = () => {};   // lackerna och sponsorerna (nya efter köp och Cuppasset) – ritas om när garaget öppnas
   const buildGarage = () => {
     const g = $('garage');
@@ -433,6 +446,8 @@ async function boot() {
       if (b.dataset.p && spec.kind === 'brandbil') spec.fireColored = true;
       if (b.id === 'gswap') spec.colors = [spec.colors[1], spec.colors[0], spec.colors[2]];
       if (b.dataset.tab) { setTab(b.dataset.tab); return; }
+      if (b.id === 'gdekbtn') { visaSamlingar({ vald: () => spec.dekal || null, valj: (id) => { spec.dekal = id || undefined; saveSpec(spec); renderShowcase(); ritaDekaler(); } }); return; }
+      if (b.dataset.dek != null) { spec.dekal = b.dataset.dek || undefined; ritaDekaler(); }
       if (b.dataset.gear) {
         const id = b.dataset.gear, it = GEAR[id], before = cleanGear(spec.gear, spec.kind), next = toggleGear(before, id, spec.kind);
         if (next.join() === before.join() && !before.includes(id)) { $('gdesc').textContent = t('💸 {namn} kostar {pris} kr — du har inte råd. Ta bort något först!', { namn: t(it.namn), pris: it.pris }); return; }
@@ -462,7 +477,7 @@ async function boot() {
   const openGarage = (tab = 'look') => {
     garageKind = agdKind(spec.kind);
     $('gkind').innerHTML = KINDS.map(kindKnapp).join('');   // köp sedan förra gången
-    ritaLacker();
+    ritaLacker(); ritaDekaler();
     kindValt(spec.kind);
     $('garage').classList.remove('hidden');
     $('menu').classList.add('dim');

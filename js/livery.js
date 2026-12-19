@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { V } from './carmodel.js?v=48';
 import { Q } from './mobile.js?v=48';
 import { brand } from './i18n.js?v=48';
+import { DEKAL, EMOJI_FONT } from './dekaltab.js?v=48';
 
 export const SPONSORS = [
   'SKRUTTKOLA', 'TURBOFIL', 'KANELBULLEN', 'PLÅTIS', 'RAKETOST', 'SNÖKRUT', 'BRUMBRUM', 'KROCKCOLA',
@@ -177,6 +178,17 @@ export function makeLivery(spec, sh) {
       c.fillStyle = ['#ffffff', '#ffd21f', '#e8222e', '#1f4fd8', '#101114'][Math.floor(r() * 5)];
       c.fillRect(x, y, 30, 18);
       c.fillStyle = '#00000099'; c.fillRect(x + 4, y + 6, 22, 5);
+    }
+    // s7: klistermärket bakom dörren (bara kända märken: spec kommer också från andra spelare)
+    const dk = DEKAL[spec.dekal];
+    if (dk) {
+      const x = mx(0.72), y = sideTop + sideH * 0.5, r = sideH * 0.34;
+      c.save();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 4; c.strokeStyle = '#00000055'; c.stroke();
+      c.font = `${Math.round(r * 1.25)}px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(dk.e, x, y + r * 0.06);
+      c.restore();
     }
     // förarnamn ovanför sidorutan
     c.font = '700 20px Montserrat, sans-serif'; c.textAlign = 'center';

@@ -18,7 +18,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6845650949';   // Knuffrakan
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // läggs till senare (spelets butik i riktig iPhone-storlek)
-const REVIEW = 'Tap SHOP in the main menu (first button under the track list). KR is the in-game currency used to unlock vehicles in the GARAGE; it is also earned in every race. Non-consumables (Starter Pack, Double Money, Full Garage) can be restored with RESTORE PURCHASES at the bottom of the shop. No account needed.';   // Carl 2026-12-11: ja till inskick
+const REVIEW = 'Tap SHOP in the main menu (first button under the track list). KR is the in-game currency used to unlock vehicles in the GARAGE; it is also earned in every race. Non-consumables (Starter Pack, Double Money, Full Garage, Beginner Pack, Champion Pack, New Year Cup Pass) can be restored with RESTORE PURCHASES at the bottom of the shop. The Beginner Pack is shown during a player\'s first 3 days. The New Year Cup Pass unlocks the gold reward row of the in-game New Year Cup event (menu button NEW YEAR CUP, Dec 27 – Jan 10): every race during the cup gives stars, and gold rewards (paints, a sponsor decal, KR) are given as levels are reached, including levels reached before buying. Rewards stay after the event. No account needed.';   // Carl 2026-12-11: ja till inskick
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -52,6 +52,13 @@ const PRODUKTER = [
     'en-US': ['30,000 KR', 'A sack of 30,000 KR for the garage.'], sv: ['30 000 KR', 'En säck med 30 000 KR till garaget.'] } },
   { sku: PFX + 'kr70000', typ: 'CONSUMABLE', usd: 9.99, loc: {
     'en-US': ['70,000 KR', 'A vault of 70,000 KR for the garage.'], sv: ['70 000 KR', 'Ett valv med 70 000 KR till garaget.'] } },
+  // 1.1 (rapporten 19 dec): G2 billigt första köp, G3 dyrt köp, regel 14 säsongspass. Skickas in med 1.1.
+  { sku: PFX + 'nyborjare', typ: 'NON_CONSUMABLE', usd: 0.99, bild: 'granskning-erbjudanden.jpg', loc: {
+    'en-US': ['Beginner Pack', 'Formula car + 3,000 KR, first 3 days only'], sv: ['Nybörjarpaket', 'Formelbilen + 3 000 KR, bara 3 första dagar'] } },
+  { sku: PFX + 'mastare', typ: 'NON_CONSUMABLE', usd: 19.99, bild: 'granskning-mastare.jpg', loc: {
+    'en-US': ['Champion Pack', 'All cars, ×2 money, 50,000 KR, gold paint'], sv: ['Mästarpaketet', 'Alla fordon, ×2 pengar, 50 000 KR, guldlack'] } },
+  { sku: PFX + 'cuppass', typ: 'NON_CONSUMABLE', usd: 2.99, bild: 'granskning-cuppass.jpg', loc: {
+    'en-US': ['New Year Cup Pass', 'Gold row of the New Year Cup: paints, KR'], sv: ['Cuppasset', 'Guldraden i Nyårscupen: lacker och KR'] } },
 ];
 for (const P of PRODUKTER) {
   P.namn = P.loc['en-US'][0];   // referensnamnet i App Store Connect
@@ -158,9 +165,10 @@ if (cmd === 'allt') {
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
     if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder (inte Kina)`); }
     // granskningsbilden, när den finns
-    if (fs.existsSync(BILD)) {
+    const egen = P.bild ? path.join(STORE, 'iap', P.bild) : BILD;
+    if (fs.existsSync(egen)) {
       const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
-      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, BILD));
+      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, egen));
     }
   }
   console.log('--- läget nu:');

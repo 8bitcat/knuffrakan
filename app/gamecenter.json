@@ -185,6 +185,71 @@
         "duration": "PT168H",
         "rule": "FREQ=DAILY;INTERVAL=7"
       }
+    },
+    {
+      "id": "dagens",
+      "referens": "Dagens utmaning (bästa poäng i dag)",
+      "namn": {
+        "sv": "Dagens utmaning",
+        "en": "Daily Challenge",
+        "de": "Tägliche Herausforderung",
+        "fr": "Défi du jour",
+        "es": "Desafío diario",
+        "it": "Sfida del giorno",
+        "pt": "Desafio diário",
+        "nl": "Dagelijkse uitdaging",
+        "nb": "Dagens utfordring",
+        "da": "Dagens udfordring",
+        "fi": "Päivän haaste",
+        "pl": "Wyzwanie dnia",
+        "tr": "Günün meydan okuması",
+        "id": "Tantangan harian",
+        "cs": "Denní výzva"
+      },
+      "format": "INTEGER",
+      "sort": "DESC",
+      "typ": "BEST_SCORE",
+      "min": 1,
+      "max": 100000,
+      "enhet": {
+        "sv": " poäng",
+        "en": " points",
+        "de": " Punkte",
+        "fr": " points",
+        "es": " puntos",
+        "it": " punti",
+        "pt": " pontos",
+        "nl": " punten",
+        "nb": " poeng",
+        "da": " point",
+        "fi": " pistettä",
+        "pl": " punktów",
+        "tr": " puan",
+        "id": " poin",
+        "cs": " bodů"
+      },
+      "enhetEtt": {
+        "sv": " poäng",
+        "en": " point",
+        "de": " Punkt",
+        "fr": " point",
+        "es": " punto",
+        "it": " punto",
+        "pt": " ponto",
+        "nl": " punt",
+        "nb": " poeng",
+        "da": " point",
+        "fi": " piste",
+        "pl": " punkt",
+        "tr": " puan",
+        "id": " poin",
+        "cs": " bod"
+      },
+      "recurring": {
+        "start": "2026-12-20T23:00:00Z",
+        "duration": "PT24H",
+        "rule": "FREQ=DAILY;INTERVAL=1"
+      }
     }
   ],
   "achievements": [

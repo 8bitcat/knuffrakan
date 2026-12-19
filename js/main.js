@@ -23,7 +23,8 @@ import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang
 import { t, satPek, satAppVersion, brand } from './i18n.js?v=47';   // 15 språk (laddas tidigt: översätter index.html direkt)
 import { initMer, visaInstallningar } from './mer.js?v=47';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
 import { startaGuide } from './guide.js?v=47';   // 📖 guiden första gången (1.1)
-import { gcLogin } from './gamecenter.js?v=47';
+import { gcLogin, gcShow, gcState } from './gamecenter.js?v=47';
+import { visaDagens, dagensEfterRace, utmaningResultat, utmaningRad, dagensPrick } from './dagens.js?v=47';
 import { extraSponsorer, visaHandelse } from './handelse.js?v=47';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
 import { P as prog, LACKER, agdaLacker } from './prog.js?v=47';
 import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=47';
@@ -169,6 +170,16 @@ async function boot() {
       localStorage.setItem('knuff_stats', JSON.stringify(st));
     } catch { /* ok */ }
     try { efterRace(me); } catch (e) { console.warn('efterRace', e); }   // KR, streak, vänstreak (js/appui.js)
+    // s3: dagens utmaning (poäng, topplista) och dagens uppdrag (räknas för alla lopp)
+    let dg = null;
+    if (game.dagens && !game.net) { try { dg = utmaningResultat(me.place, me.kos || 0); hud.setKarriar(utmaningRad(dg)); } catch (e) { console.warn('dagens', e); } }
+    try {
+      const u = dagensEfterRace({ plats: me.place, vrak: me.kos || 0, online: !!game.net, karriar: !!game.karriar, utmaning: !!dg });
+      u.klara.forEach((x, i) => setTimeout(() => hud.toast(`📋 ${x.text} ✓ +${x.kr} KR`, 'good'), 2600 + i * 1800));
+      if (u.alla) setTimeout(() => hud.toast(t('📋 Alla dagens uppdrag klara! +1 000 KR'), 'good'), 2600 + u.klara.length * 1800);
+      if (u.klara.length) uppdateraBadge();
+      dagPrick();
+    } catch (e) { console.warn('uppdrag', e); }
     // s2: karriären – stjärnor, KR och nästa lopp i cupen
     const k = game.karriar;
     if (k && !game.net) {
@@ -209,11 +220,20 @@ async function boot() {
     else game.race.toGrid(params.has('auto') ? 2 : CONF.GRID_WAIT);
     enterGame();
   };
-  const startSolo = () => { if (busy) return; readName(); audio.start(); game.setTrack(trackChoice); startLocal(); };
+  const startSolo = () => { if (busy) return; slutaKarriar(); readName(); audio.start(); game.setTrack(trackChoice); startLocal(); };
+  // s3: dagens utmaning – ett lopp mot bottarna på dagens bana med dagens regel (js/dagens.js)
+  const dagPrick = () => $('dagbtn')?.classList.toggle('prick', dagensPrick());
+  const slutaDagens = () => { if (!game.dagens) return; game.dagens = null; game.dagSkada = 1; hud.setKarriar(''); };
+  const startaDagens = ({ regel, bana }) => {
+    if (busy) return; slutaKarriar(); readName(); audio.start();
+    game.dagens = { regel }; game.dagSkada = regel.id === 'skada' ? 2 : 1;
+    game.setTrack(bana); startLocal();
+    try { window.stats8?.h('dagens_start', { plats: regel.id }); } catch { /* ok */ }
+  };
   // s2: karriären – en cup = fyra lopp i rad mot bottarna (js/karriar.js)
-  const slutaKarriar = () => { if (!game.karriar) return; game.karriar = null; hud.igenTxt = null; hud.setKarriar(''); aterstallBottar(game); };
+  const slutaKarriar = () => { slutaDagens(); if (!game.karriar) return; game.karriar = null; hud.igenTxt = null; hud.setKarriar(''); aterstallBottar(game); };
   const startaKarriar = (cup) => {
-    if (busy) return; readName(); audio.start();
+    if (busy) return; slutaDagens(); readName(); audio.start();
     game.karriar = { cup, idx: 0 }; hud.igenTxt = null; hud.setKarriar('');
     game.setTrack(CUPER[cup].banor[0]); startLocal(); stallBottar(game, cup);
     try { window.stats8?.h('karriar_start', { plats: CUPER[cup].id }); } catch { /* ok */ }
@@ -283,6 +303,8 @@ async function boot() {
   };
   bind('play', 'onclick', () => { slutaKarriar(); startOnline(PUBLIC); });
   bind('karrbtn', 'onclick', () => visaKarriar(startaKarriar));
+  bind('dagbtn', 'onclick', () => visaDagens({ starta: startaDagens, topplista: gcState().available ? () => gcShow('dagens') : null }));
+  dagPrick();
   window.__solo = startSolo;                                     // testverktygen (ingen knapp längre)
   // GÅ MED I RUM: en skylt med koden. Finns rummet går man med, annars skapas det (Grand Prix väljs i lobbyn).
   // Bara A–Z och 0–9 går att skriva (åäö och tecken försvinner direkt) — då kan det inte bli olika rum.

@@ -369,3 +369,28 @@
 .mpar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mpar > #roomopen, .mpar > #karrbtn { margin: 0; min-width: 0; padding: 8px 8px; font-size: clamp(15px, 2.3vw, 21px); line-height: 1.05; }
 .mpar > #roomopen small, .mpar > #karrbtn small { font-size: 10px; white-space: normal; }
+/* s3: DAGENS – knappen i menyraden, uppdragen och dagens utmaning */
+#dagbtn { position: relative; }
+#dagbtn::before { content: '📅'; }
+#dagbtn.prick::after { content: ''; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 2px #fff, 0 0 10px var(--pink); }
+.dutm { padding: 10px 12px; border-radius: var(--r-md); border: 1px solid rgba(255, 199, 44, 0.7); background: linear-gradient(180deg, rgba(255, 199, 44, 0.14), rgba(255, 199, 44, 0.04)); margin-bottom: 12px; }
+.dutmh, .dupph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dutmh b, .dupph b { font: italic 900 17px "Exo 2", sans-serif; }
+.dutmh span { font: italic 900 15px "Exo 2", sans-serif; color: #ffc72c; }
+.dupph span { font: 700 12px Montserrat, sans-serif; color: #ffc72c; }
+.dutm p { margin: 6px 0; font: 600 13px/1.4 Montserrat, sans-serif; color: var(--txt2); }
+.dutm .dbana b { color: #fff; }
+.dknappar { display: flex; gap: 8px; align-items: center; }
+.dknappar .big { flex: 1; min-height: 52px; font-size: 20px; }
+.dupph { margin: 4px 0 6px; }
+.drad { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; margin-bottom: 6px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.06); }
+.drad .dbock { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); display: grid; place-content: center; font: 900 14px sans-serif; color: #1b2400; }
+.drad.klar .dbock { background: #c4ff3a; border-color: #c4ff3a; }
+.drad .dtxt { position: relative; font: 700 14px Montserrat, sans-serif; padding-bottom: 7px; }
+.drad .dtxt i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+.drad .dtxt i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 2px; background: #c4ff3a; }
+.drad .dkr { font: 800 12px Montserrat, sans-serif; color: #ffc72c; white-space: nowrap; }
+.drad.klar .dkr { color: #c4ff3a; }
+.dpoang { font: italic 900 28px "Exo 2", sans-serif; color: #fff; }
+/* s3: DAGENS tog en plats i menyraden; STYRNING finns under ⚙️ Inställningar → Styrning (knappen finns kvar dold, inställningarna klickar på den) */
+body.touchui .row2 #mtouch { display: none; }

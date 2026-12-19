@@ -17,6 +17,7 @@ export const GC = {
     vinster: 'knuffrakan.vinster',       // vunna lopp totalt
     vrak: 'knuffrakan.vrak',             // krossade bilar totalt (vrak man orsakat)
     vinstvecka: 'knuffrakan.vinstvecka', // vunna lopp den här veckan (återkommande topplista, nollas måndag 00:00)
+    dagens: 'knuffrakan.dagens',         // dagens utmaning: dagens bästa poäng (återkommande, nollas vid midnatt), s3
   },
   // prestationer: lägg till  nyckel: 'knuffrakan.<nyckel>'  här OCH i app/gamecenter.json (achievements)
   ach: {
@@ -26,7 +27,7 @@ export const GC = {
   },
 };
 // topplistor där senaste värdet gäller i kön (veckans summa nollas vid veckoskiftet), övriga: högsta värdet
-const SENASTE = new Set([GC.lb.vinstvecka]);
+const SENASTE = new Set([GC.lb.vinstvecka, GC.lb.dagens]);
 
 const TID = { login: 8000, skicka: 6000, visa: 4000 };
 const KEY = 'knuff_gc';

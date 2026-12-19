@@ -621,6 +621,11 @@ export class Game {
     this.weapons.step(dt);
     this.events?.step(dt);
     this.race.update(dt);
+    // s3 dagens utmaning «Dubbel skada»: varje skada räknas en gång till (alla vägar: smällar, vapen, lava …)
+    if (this.dagSkada > 1 && this.mode !== 'client') for (const car of this.cars) {
+      if (car._hp != null && car.health < car._hp && !car.wrecked) { car.health -= (car._hp - car.health) * (this.dagSkada - 1); if (car.health <= 0) this.wreck(car); }
+      car._hp = car.health;
+    }
     for (const car of this.cars) this.carState(car, dt);
   }
 

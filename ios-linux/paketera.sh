@@ -22,12 +22,14 @@ rm -rf "$APP/_CodeSignature" "$APP/embedded.mobileprovision"
 chmod 755 "$APP/$APPNAMN"   # xtool lämnar binären utan x-bit i WSL (bygge 6 gick ändå igenom); Xcode-ipa:er har 755
 find "$APP/Frameworks" -name _CodeSignature -type d -prune -exec rm -rf {} +
 
-# 1. asset-katalogen: appens Assets.xcassets (AppIcon 1024, Splash) + bakgrundsfärgen för startskärmen
+# 1. asset-katalogen: appens Assets.xcassets (AppIcon 1024, Splash) + bakgrundsfärgen för startskärmen.
+#    --include-all-app-icons: övriga *.appiconset (AppIcon-Krasch, p7) blir alternativa ikoner (CFBundleAlternateIcons),
+#    som produktsidetestet (PPO) i App Store Connect kräver att bygget har.
 KAT="$UT/tmp/Assets.xcassets"
 cp -a "$REPO/app/ios/App/App/Assets.xcassets" "$KAT"
 cp -a "$HAR/mall/LaunchBackground.colorset" "$KAT/"
 accord --compile "$APP" --platform iphoneos --minimum-deployment-target 15.0 \
-  --app-icon AppIcon --target-device iphone --target-device ipad \
+  --app-icon AppIcon --include-all-app-icons --target-device iphone --target-device ipad \
   --output-partial-info-plist "$UT/tmp/partial.plist" "$KAT" > "$UT/tmp/accord-resultat.plist"
 ls -la "$APP" | grep -E 'Assets.car|AppIcon' || true
 

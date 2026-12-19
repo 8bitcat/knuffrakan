@@ -4,6 +4,8 @@
 // Lopp: bottar kör spelarens bil (?auto&bot) på olika banor. Renderingen sätts till full upplösning före varje bild,
 // så att den dynamiska upplösningen (main.js) inte gör bilden suddig.
 // Granskningsbilden för köpen: GRANSKNING=1 → app/store/iap/granskning.jpg (butiken, 2208×1242).
+// PPO=1 (p7): första bilden till produktsidetestet, hela klungan om 20 bilar som knuffas (högre kamera, minst 15 bilar
+// framför) → app/store/ppo/<en|sv>/iphone-0-klunga.png. Bästa av tre försök (flest bilar i bild).
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
@@ -39,7 +41,7 @@ async function sida(enhet, lang, extra = {}) {
 }
 const skarp = (p, dpr) => p.evaluate((d) => { const g = window.__game; g.renderer.setPixelRatio(d); }, dpr);
 
-async function lopp(enhet, lang, [bana, sek, kind], fil) {
+async function lopp(enhet, lang, [bana, sek, kind], fil, klunga = 0) {
   const { ctx, p } = await sida(enhet, lang, { knuff_bana: bana });
   // fordonet: en slumpad lack med valt fordon i knuff_spec (webbläget, där alla fordon är öppna; loppets HUD är densamma).
   // Specen läggs in före sidans skript vid nästa laddning (annars skriver sidan över den).
@@ -51,6 +53,27 @@ async function lopp(enhet, lang, [bana, sek, kind], fil) {
   await p.addInitScript((s) => { try { localStorage.setItem('knuff_spec', s); } catch { /* ok */ } }, spec);
   await p.goto(`${base}?mobil=1&auto&bot&lang=${lang}`);
   await p.waitForFunction(() => window.__game?.race.phase === 'race', null, { timeout: 120000 });
+  if (klunga) {
+    // PPO: högre kamera (läge 1). Räknar bilarna som syns i bild (projicerade in i kameran, framför den) var 150 ms
+    // 3–9 s in i loppet, och tar bilden när flest syns och min bil står på hjulen (ingen «upp och ner»-ruta).
+    await p.evaluate(() => { window.__game.cam.mode = 1; });
+    let bast = 0; const t1 = Date.now();
+    await p.waitForTimeout(3000);   // efter KÖR! och de första meterna, när knuffandet har börjat
+    while (Date.now() - t1 < 9000) {
+      const n = await p.evaluate(() => {
+        const g = window.__game, cam = g.camera || g.cam.camera, me = g.me;
+        if (!cam || !document.getElementById('flipm')?.classList.contains('hidden') || me.rstate) return 0;
+        let n = 0; const v = cam.position.clone();
+        for (const c of g.cars) { if (c === me || c.dead || !c.view?.group) continue; v.copy(c.view.group.position).project(cam); if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9) n++; }
+        return n;
+      });
+      if (n > bast) { await skarp(p, ENHET[enhet].dpr); await p.screenshot({ path: fil }); bast = n; if (n >= 19) break; }
+      await p.waitForTimeout(150);
+    }
+    console.log(`  ${fil}: ${bast} bilar i bild`);
+    await ctx.close();
+    return bast;
+  }
   // vänta på ett ögonblick med klungan framför: minst 4 bilar 5–70 m före spelaren (efter minst 4 s, högst sek+20 s)
   const t0 = Date.now();
   await p.waitForTimeout(sek * 1000);
@@ -102,6 +125,15 @@ async function granskningsbild() {
 }
 
 if (process.env.GRANSKNING) { await granskningsbild(); }
+else if (process.env.PPO) for (const lang of SPRAK) {
+  const dir = `app/store/ppo/${lang}`; mkdirSync(dir, { recursive: true });
+  let bast = 0;
+  for (let i = 0; i < 3 && bast < 18; i++) {
+    const f = `${dir}/forsok-${i}.png`, n = await lopp('iphone', lang, ['snoberget', 0, 'stock'], f, 1);
+    if (n > bast) { bast = n; (await import('fs')).copyFileSync(f, `${dir}/iphone-0-klunga.png`); }
+  }
+  console.log(`${lang}: bästa ${bast} bilar`);
+}
 else for (const lang of SPRAK) {
   const dir = `app/store/skarmbilder/${lang}`;
   mkdirSync(dir, { recursive: true });

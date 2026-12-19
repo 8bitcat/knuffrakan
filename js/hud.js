@@ -286,8 +286,8 @@ export class HUD {
     // main.js sätter hud.onResKnapp. Den egna placeringen står i rubriken, så den syns utan att dra.
     const mig = results.find(r => r.isPlayer);
     const styr = !game || game.mode !== 'client';
-    const knappar = this.onResKnapp ? `<div class="resknappar">${styr ? `<button class="big rk-igen" data-rk="igen">${t('KÖR IGEN')}</button>` : `<span class="rk-vanta">${t('Värden startar nästa lopp')}</span>`}<button class="rk-garage" data-rk="garage">🔧 ${t('GARAGE')}</button><button class="rk-meny" data-rk="meny">☰ ${t('MENY')}</button></div>` : '';
-    let html = `<h2>${t('RESULTAT')}${inGP ? ' — ' + esc(t(game.track.namn)) : ''}${mig ? ` <span class="resplats">${esc(t('{n} av {m}', { n: ordning(mig.place), m: results.length }))}</span>` : ''}</h2>${this.payout || ''}${knappar}<table class="restab"><tr><th>#</th><th>${t('Förare')}</th><th>${t('Tid')}</th><th>${t('Utslagna')}</th></tr>${rows}</table>`;
+    const knappar = this.onResKnapp ? `<div class="resknappar">${styr ? `<button class="big rk-igen" data-rk="igen">${this.igenTxt || t('KÖR IGEN')}</button>` : `<span class="rk-vanta">${t('Värden startar nästa lopp')}</span>`}<button class="rk-garage" data-rk="garage">🔧 ${t('GARAGE')}</button><button class="rk-meny" data-rk="meny">☰ ${t('MENY')}</button></div>` : '';
+    let html = `<h2>${t('RESULTAT')}${inGP ? ' — ' + esc(t(game.track.namn)) : ''}${mig ? ` <span class="resplats">${esc(t('{n} av {m}', { n: ordning(mig.place), m: results.length }))}</span>` : ''}</h2>${this.karriarHtml || ''}${this.payout || ''}${knappar}<table class="restab"><tr><th>#</th><th>${t('Förare')}</th><th>${t('Tid')}</th><th>${t('Utslagna')}</th></tr>${rows}</table>`;
     // Grand Prix-tabellen under racets resultat
     if (inGP) {
       const medal = ['🥇', '🥈', '🥉'];
@@ -341,6 +341,14 @@ export class HUD {
 
   hideResultsGP() { this.lastRes = null; }
   hideResults() { this.el.results.classList.add('hidden'); this.lastRes = null; this.payout = ''; this.tavla(); }
+  // s2: karriärens rad (stjärnor, cup) överst i resultatet
+  setKarriar(html) {
+    this.karriarHtml = html;
+    const r = this.el.results;
+    r.querySelector('.kres')?.remove();
+    if (html && !r.classList.contains('hidden')) r.querySelector('h2')?.insertAdjacentHTML('afterend', html);
+    const b = r.querySelector('.rk-igen'); if (b) b.textContent = this.igenTxt || t('KÖR IGEN');
+  }
   // utbetalningen efter racet (js/appui.js efterRace): överst i resultatet, under rubriken
   setPayout(html) {
     this.payout = html;

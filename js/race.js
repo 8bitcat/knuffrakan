@@ -177,7 +177,7 @@ export class Race {
       this.t -= dt;
       if (this.t <= 0) {
         if (g.gp?.on && g.gp.stage === 'standings' && g.mode === 'host') g.gpNext();
-        else if (this.lobbyMode) this.toLobby(); else this.toGrid();
+        else if (this.lobbyMode) this.toLobby(); else if (!g.foreNastaLopp?.()) this.toGrid();   // s2: karriären byter bana
       }
     } else if (this.phase === 'podium') {
       this.t -= dt;

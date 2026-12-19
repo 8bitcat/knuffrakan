@@ -339,3 +339,33 @@
 @keyframes saldoPop { 40% { transform: scale(1.25); color: var(--gold); } }
 @media (prefers-reduced-motion: reduce) { #results.inglid, #results.inglid .restab tr[style] { animation: none; } }
 .instsm { display: block; margin: 2px 2px 0; font: 600 11.5px Montserrat, sans-serif; color: var(--txt2); }
+/* s2: karriären – knappen i menyn, cuplistan och raden i resultatet */
+.big.karrb { color: #2a1600; text-shadow: 0 1px 0 rgba(255, 240, 190, 0.6); }
+.big.karrb::before { background: linear-gradient(180deg, #ffe58a 0%, #ffc72c 46%, #f5ad12 54%, #e09a08 100%);
+  box-shadow: 0 5px 0 #8a5a00, 0 9px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.big.karrb:active::before { box-shadow: 0 1px 0 #8a5a00, inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.kstj { color: #ffc72c; letter-spacing: 1px; white-space: nowrap; }
+.kstj i { color: rgba(255, 255, 255, 0.18); font-style: normal; }
+.kstot { text-align: center; font: italic 900 22px "Exo 2", sans-serif; color: #ffc72c; margin: 2px 0 8px; }
+.klist { display: grid; gap: 8px; }
+.kcup { position: relative; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px; text-align: left;
+  border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #fff; }
+.kcup .kik { font-size: 28px; text-align: center; }
+.kcup .kmid b { display: block; font: italic 900 17px "Exo 2", sans-serif; }
+.kcup .kmid small { display: block; font: 700 13px Montserrat, sans-serif; color: var(--txt2); margin-top: 3px; }
+.kcup .kpris { font: 800 12px Montserrat, sans-serif; color: #ffc72c; white-space: nowrap; }
+.kcup.nasta { border: 2px solid #c4ff3a; background: rgba(196, 255, 58, 0.1); }
+.kcup .knx { position: absolute; right: 10px; top: -9px; padding: 2px 10px; border-radius: 9px; background: #c4ff3a; color: #1b2400; font: italic 900 12px "Exo 2", sans-serif; }
+.kcup.las { opacity: 0.55; }
+.kres { margin: 2px 0 10px; padding: 9px 12px; border-radius: var(--r-md); border: 1px solid rgba(196, 255, 58, 0.6); background: rgba(196, 255, 58, 0.08); text-align: center; }
+.kresh { display: flex; justify-content: space-between; gap: 8px; font: 700 12px Montserrat, sans-serif; color: var(--txt2); }
+.kresh b { font: italic 900 15px "Exo 2", sans-serif; color: #fff; }
+.kresr { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 4px 0 2px; }
+.kresr .kstj { font-size: 30px; }
+.kresr em { font: italic 900 20px "Exo 2", sans-serif; color: #ffc72c; font-style: normal; }
+.kresk { font: italic 900 16px "Exo 2", sans-serif; color: #c4ff3a; }
+.kres small { font: 600 12px Montserrat, sans-serif; color: var(--txt2); }
+/* s2: GÅ MED I RUM och KARRIÄR bredvid varandra (menyn får inte bli längre: Nyårscupen hamnade bakom saldot) */
+.mpar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mpar > #roomopen, .mpar > #karrbtn { margin: 0; min-width: 0; padding: 8px 8px; font-size: clamp(15px, 2.3vw, 21px); line-height: 1.05; }
+.mpar > #roomopen small, .mpar > #karrbtn small { font-size: 10px; white-space: normal; }

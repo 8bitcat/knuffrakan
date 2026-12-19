@@ -26,6 +26,7 @@ import { startaGuide } from './guide.js?v=46';   // 📖 guiden första gången 
 import { gcLogin } from './gamecenter.js?v=46';
 import { extraSponsorer, visaHandelse } from './handelse.js?v=46';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
 import { P as prog, LACKER, agdaLacker } from './prog.js?v=46';
+import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=46';
 import { startaSkroll } from './skroll.js?v=46';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
@@ -168,6 +169,11 @@ async function boot() {
       localStorage.setItem('knuff_stats', JSON.stringify(st));
     } catch { /* ok */ }
     try { efterRace(me); } catch (e) { console.warn('efterRace', e); }   // KR, streak, vänstreak (js/appui.js)
+    // s2: karriären – stjärnor, KR och nästa lopp i cupen
+    const k = game.karriar;
+    if (k && !game.net) {
+      try { const r = karriarResultat(k, me.place); if (r.cupKlar) try { window.stats8?.h('karriar_cup_klar', { plats: CUPER[k.cup].id }); } catch { /* ok */ } hud.igenTxt = r.sista ? t('TILL KARRIÄREN') : t('NÄSTA LOPP'); hud.setKarriar(karriarRad(k)); uppdateraBadge(); } catch (e) { console.warn('karriär', e); }
+    }
   };
 
   let busy = false, inGame = false;
@@ -204,6 +210,23 @@ async function boot() {
     enterGame();
   };
   const startSolo = () => { if (busy) return; readName(); audio.start(); game.setTrack(trackChoice); startLocal(); };
+  // s2: karriären – en cup = fyra lopp i rad mot bottarna (js/karriar.js)
+  const slutaKarriar = () => { if (!game.karriar) return; game.karriar = null; hud.igenTxt = null; hud.setKarriar(''); aterstallBottar(game); };
+  const startaKarriar = (cup) => {
+    if (busy) return; readName(); audio.start();
+    game.karriar = { cup, idx: 0 }; hud.igenTxt = null; hud.setKarriar('');
+    game.setTrack(CUPER[cup].banor[0]); startLocal(); stallBottar(game, cup);
+    try { window.stats8?.h('karriar_start', { plats: CUPER[cup].id }); } catch { /* ok */ }
+  };
+  window.__karriar = startaKarriar;   // testverktygen
+  // när resultatet är slut: nästa lopp i cupen, eller tillbaka till karriären efter det sista
+  game.foreNastaLopp = () => {
+    const k = game.karriar; if (!k || game.net) return false;
+    if (!k.res || k.res.sista) { slutaKarriar(); tillMenyn(); visaKarriar(startaKarriar); return true; }
+    k.idx++; k.res = null; hud.igenTxt = null; hud.setKarriar('');
+    game.setTrack(CUPER[k.cup].banor[k.idx]); stallBottar(game, k.cup);
+    return false;
+  };
   // Online: gå med i rummet, finns ingen värd blir man värd
   const startOnline = async (room, opts = {}) => {
     if (busy) return;
@@ -258,7 +281,8 @@ async function boot() {
       hud.toast((room === PUBLIC ? t('Du gick med i ett öppet race!') : t('Du är med i rum {rum}!', { rum: room })) + viaTxt, 'good');
     }
   };
-  bind('play', 'onclick', () => startOnline(PUBLIC));
+  bind('play', 'onclick', () => { slutaKarriar(); startOnline(PUBLIC); });
+  bind('karrbtn', 'onclick', () => visaKarriar(startaKarriar));
   window.__solo = startSolo;                                     // testverktygen (ingen knapp längre)
   // GÅ MED I RUM: en skylt med koden. Finns rummet går man med, annars skapas det (Grand Prix väljs i lobbyn).
   // Bara A–Z och 0–9 går att skriva (åäö och tecken försvinner direkt) — då kan det inte bli olika rum.
@@ -425,6 +449,7 @@ async function boot() {
   // sidan laddas om (anslutningen, gästernas bilar och värdskapet nollas då säkert); menyn visas direkt efteråt.
   const tillMenyn = () => {
     stangLoppmeny(false);
+    slutaKarriar();
     if (game.net) { try { sessionStorage.removeItem('knuff_auto'); } catch { /* ok */ } location.reload(); return; }
     game.paused = false;
     if (game.me) game.removeCar(game.me);

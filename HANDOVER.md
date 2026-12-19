@@ -1,5 +1,8 @@
 # HANDOVER – Backstreet Racing / Crash Racing (knuffrakan) – 2026-12-19 kl. 23:55
 
+> **När 1.1 är READY_FOR_SALE: kör `node app/tools/asc-ppo.mjs skapa`, sedan `skicka` och `starta`, med krasch-ikonen och
+> klungbilden (produktsidetestet p7, «Krasch och klunga»). Glöm inte bort det.**
+
 ## Läget nu
 - Rapportvalet «Rapportval Backstreet Racing» är klart, 30 av 30 delar. p7 (produktsidetestet) är förberett och avbockat.
   Själva testet går först att skapa när 1.1 är ute.

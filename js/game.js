@@ -22,6 +22,7 @@ import { newGP, shuffledTracks, award, Podium } from './gp.js?v=45';
 import { Q, carLod, BlobShadows } from './mobile.js?v=45';
 import { t, L, ordning, EN_LANG } from './i18n.js?v=45';
 
+const NOLL_CAM = { d: 0, h: 0 }, _tA = new THREE.Vector3(), _tB = new THREE.Vector3();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
 const HEAL0 = new THREE.Color(0x7dff9a), HEAL1 = new THREE.Color(0xffffff);   // ambulansens lagning (gröna gnistor)
 const TRACK_DEFAULT = 'hoppbacken';
@@ -474,6 +475,37 @@ export class Game {
     car.ghostT = 2.2; car.veh.setGhost(true);
     car.flipT = 0; car.offT = 0; car.airT = 0; car.lockT = 0; car.wasAir = false; car.rstate = 0;
     if (racing) car.comebackT = 3;
+  }
+
+  // a3: en annan bil som är nära kameran eller står mellan kameran och spelarens bil blir genomskinlig
+  // (vyns egna material: delade hjul och tillbehör rörs inte). Riktigt nära kameran göms den helt.
+  tona(car) {
+    const me = this.me, v = car.view;
+    let k = 0;
+    if (me && car !== me && !car.hidden && v.group.visible && !(car.spookT > 0)) {
+      const c = this.camera.position, p = v.group.position, m = me.view.group.position;
+      const dc = c.distanceTo(p);
+      if (dc < 3.2) { v.group.visible = false; }
+      else if (dc < 5.5) k = 1;
+      else {
+        // avstånd från bilen till linjen kamera → spelaren
+        _tA.subVectors(m, c); const L = _tA.length();
+        if (L > 0.1) { const u = _tB.subVectors(p, c).dot(_tA) / (L * L); if (u > 0 && u < 0.95 && _tB.addScaledVector(_tA, -u).length() < 2.6) k = 1; }
+      }
+    }
+    if (k === (car.tonK || 0) && car.tonV === v) return;
+    if (car.tonV !== v) { car.tonV = v; car.tonM = [...new Set([...(v.mats || []), v.bodyMat].filter(Boolean))]; }
+    for (const mt of car.tonM) {
+      if (k) { mt.userData.ton ??= [mt.transparent, mt.opacity, mt.depthWrite]; mt.transparent = true; mt.opacity = Math.min(mt.userData.ton[1], 0.35); mt.depthWrite = false; }
+      else if (mt.userData.ton) { [mt.transparent, mt.opacity, mt.depthWrite] = mt.userData.ton; delete mt.userData.ton; }
+      mt.needsUpdate = true;
+    }
+    // hjul och tillbehör har delade material: de göms medan bilen är genomskinlig
+    if (k) {
+      const egna = new Set(car.tonM); car.tonGomda = [];
+      v.group.traverse((o) => { if (o.isMesh && o.visible && o !== car.lysRing && ![].concat(o.material).some((mt) => egna.has(mt))) { o.visible = false; car.tonGomda.push(o); } });
+    } else if (car.tonGomda) { for (const o of car.tonGomda) o.visible = true; car.tonGomda = null; }
+    car.tonK = k;
   }
 
   // a2: vyns egna material lyser limegrönt (k 0–1). Tillbehörens delade material rörs inte.
@@ -1471,6 +1503,7 @@ export class Game {
       }
       // spöke efter omstart: bilen lyser och blinkar (a2: förut blev den osynlig varannan bild och man tappade bort den)
       g.visible = !car.hidden;
+      this.tona(car);
       this.lysa(car, car.ghostT > 0 && !(car.spookT > 0) && !car.hidden ? (Math.floor(this.time * 8) % 2 ? 0.25 : 1) : 0);
       // namnskylt
       const ph = this.race.phase;
@@ -1609,7 +1642,9 @@ export class Game {
       }
     } else if (me) {
       const g = me.view.group;
-      this.cam.extra = me.veh.T.cam;
+      // a3: vid vrak lyfts kameran upp och bakåt, så man ser vraket och inte står mitt i elden
+      const ex = me.veh.T.cam || NOLL_CAM;
+      this.cam.extra = me.wrecked ? (me.veh.T.camVrak ||= { d: ex.d + 4, h: ex.h + 5 }) : ex;
       this.cam.update(dt, g.position, me.veh.fwd, me.veh.vel, me.veh.speed * 3.6);
       // fart på vägen bakom bilen
       _v.copy(me.veh.fwd); _v.y = 0; _v.normalize();

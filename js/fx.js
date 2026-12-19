@@ -9,7 +9,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = clamp(aSize * projectionMatrix[1][1] * uViewH * 0.5 / max(0.1, -mv.z), 0.0, 400.0);
-  vAlpha = aAlpha; vColor = aColor;
+  // a3: rök, eld och delar som flyger mot kameran tonas bort i stället för att fylla skärmen
+  vAlpha = aAlpha * smoothstep(1.5, 6.0, -mv.z); vColor = aColor;
 }`;
 const PFS = `
 varying float vAlpha; varying vec3 vColor;

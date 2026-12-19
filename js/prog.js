@@ -166,7 +166,9 @@ export function grantProduct(k) {
   if (!p) return false;
   if (p.once && s.kop[k]) return false;
   if (p.once) s.kop[k] = Date.now();
-  for (const f of p.fordon || []) if (!s.agda.includes(f)) s.agda.push(f);
+  const nya = (p.fordon || []).filter((f) => !s.agda.includes(f));
+  for (const f of nya) s.agda.push(f);
+  if (nya.length) setTimeout(() => window.dispatchEvent(new CustomEvent('nyttfordon', { detail: nya })), 0);   // a5: garaget firar
   for (const g of p.ger || []) if (!s.kop[g]) s.kop[g] = Date.now();   // Mästarpaketet: Dubbla pengar ingår
   for (const l of p.lack || []) { s.lacker ||= []; if (!s.lacker.includes(l)) s.lacker.push(l); }
   if (p.kr) s.kr += p.kr;

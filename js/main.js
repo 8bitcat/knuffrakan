@@ -297,6 +297,8 @@ async function boot() {
     game.scene.add(showcase.group);
     game.showcase = showcase;
   };
+  // a5: ett nytt fordon firas i garaget (köpt för KR eller upplåst med ett köp), bara när garaget är öppet
+  addEventListener('nyttfordon', () => { if (!$('garage')?.classList.contains('hidden') && game.showcase) game.firaFordon = { t: 0, tutat: false }; });
   // tillbehör: en sak per plats inom budgeten
   let gtab = 'look';
   const setTab = (tab) => {

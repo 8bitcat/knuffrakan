@@ -238,6 +238,7 @@ export function kindValt(k, ritaOm) {
       bar.innerHTML = `<div class="gbok"><span>🔓</span><div><b>${t('Köpt!')}</b> ${t('{n} är din.', { n: esc(namn) })}<small>${t('Nytt saldo: {kr} KR', { kr: fmtKr(P().kr) })}</small></div></div>`;
       gbuyT = setTimeout(() => { if (bar.querySelector('.gbok')) bar.innerHTML = ''; }, 3200);
       uppdateraBadge(); ritaOm?.();
+      window.dispatchEvent(new CustomEvent('nyttfordon', { detail: [k] }));   // a5: bilen kör fram och tutar
     }
     if (b.id === 'gbutik') visaButik('fordon_last');
     if (b.id === 'gkor') { e.stopPropagation(); $('gdone')?.click(); }   // tillbaka till menyn: SPELA

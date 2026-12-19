@@ -1612,7 +1612,26 @@ export class Game {
     } else if (this.showcase) {
       // garaget: kameran går runt den visade bilen
       this.orbit += dt * 0.35;
-      const p = this.showcase.group.position;
+      const sc = this.showcase, p = sc.group.position;
+      sc.bas ||= p.clone();
+      // a5: nytt fordon – bilen rullar fram 9 m till sin plats, tutar och får ljuseffekter
+      const F = this.firaFordon;
+      if (F) {
+        F.t += dt;
+        const k = Math.min(1, F.t / 1.1), e = 1 - (1 - k) ** 3;
+        _v.set(0, 0, 1).applyQuaternion(sc.group.quaternion);
+        p.copy(sc.bas).addScaledVector(_v, -9 * (1 - e));
+        if (!F.tutat && F.t > 1.0) { F.tutat = true; this.audio?.horn(1); setTimeout(() => this.audio?.horn(1), 260); }
+        if (F.t > 0.9 && F.t < 2.6) {
+          const cols = this._konf ||= [0xff3b6b, 0xffd21f, 0x2bd6e8, 0x7aff6a, 0xb06aff].map((h) => new THREE.Color(h));
+          const r = (q) => (Math.random() * 2 - 1) * q;
+          for (let q = 0; q < 5; q++) { const c = cols[(Math.random() * cols.length) | 0]; const a = Math.random() * Math.PI * 2;
+            this.fx.glow.spawn(p.x + Math.cos(a) * 3.2, p.y + 0.3, p.z + Math.sin(a) * 3.2, r(1.5), 4 + Math.random() * 4, r(1.5), 1.1, 0.35, 0.2, c, c, 1, 3, 0.4); }
+        }
+        if (this._scBil?.view !== sc) this._scBil = { view: sc };
+        this.lysa(this._scBil, F.t < 2.4 && F.t > 1.0 ? (Math.floor(F.t * 6) % 2 ? 0.35 : 1) : 0);
+        if (F.t > 2.6) { this.firaFordon = null; p.copy(sc.bas); }
+      }
       const oR = this.showcase.orbitR || 7.2;
       this.camera.position.set(p.x + Math.cos(this.orbit) * oR, p.y + 2.2 + (oR - 7.2) * 0.3, p.z + Math.sin(this.orbit) * oR);
       this.camera.lookAt(p.x, p.y + 0.2, p.z);

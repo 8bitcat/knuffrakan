@@ -102,6 +102,27 @@ const CTRL_GODIS = turtleCtrl([['S', 700], ['A', 540, 50], ['A', 650, -280], ['A
 const CTRL_NEON = turtleCtrl([['S', 600], ['A', 260, 90], ['S', 700], ['A', 260, 90], ['S', 300], ['A', 260, -90], ['S', 300], ['A', 260, 90],
   ['S', 900], ['A', 260, 90], ['S', 1520], ['A', 260, 90], ['S', 1120]]);
 
+// BAKGATAN (s6): ett kvarter med skarpa hörn, ritat som en rätvinklig polygon med rundade hörn (radie R).
+// Start mitt på första kanten, körriktning +x.
+function polyCtrl(P, R) {
+  const n = P.length, cmds = [], dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const vinkel = (i) => { let d = dir(P[i], P[(i + 1) % n]) - dir(P[(i - 1 + n) % n], P[i]); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+  const kort = (i) => R * Math.tan(Math.abs(vinkel(i)) / 2);   // hur mycket hörnet äter av kanterna
+  cmds.push(['S', len(P[0], P[1]) / 2 - kort(1)]);
+  for (let k = 1; k <= n; k++) {
+    const i = k % n, j = (k + 1) % n;
+    cmds.push(['A', R, vinkel(i) * 180 / Math.PI]);
+    cmds.push(['S', k === n ? len(P[0], P[1]) / 2 - kort(0) : len(P[i], P[j]) - kort(i) - kort(j)]);
+  }
+  return turtleCtrl(cmds, (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, dir(P[0], P[1])).map(([x, z]) => [x - (P[0][0] + P[1][0]) / 2, z - (P[0][1] + P[1][1]) / 2]);
+}
+const CTRL_BAKGATA = polyCtrl([[-600, 0], [900, 0], [900, 380], [520, 380], [520, 680], [980, 680], [980, 1060], [-240, 1060], [-240, 540], [-600, 540]].map(([x, z]) => [x * 1.3, z * 1.3]), 190);
+// SKROTGÅRDEN (s6): en slinga med en hårnål mellan skrothögarna
+const CTRL_SKROT = [
+  [0, 0], [700, 0], [1300, -60], [1700, -300], [1800, -700], [1550, -1000], [1150, -1000], [900, -800], [650, -900], [500, -1250],
+  [150, -1450], [-350, -1400], [-750, -1150], [-900, -750], [-750, -400], [-400, -120],
+];
+
 export const TRACKS = [
   {
     id: 'snoberget', namn: 'SNÖBERGET', besk: 'Klassikern — 10,8 km med långa backar och krön', laps: 1,
@@ -226,6 +247,22 @@ export const TRACKS = [
       { type: 'tunnel', at: 0.17, len: 300, namn: 'DATORN' },
       { type: 'jump', at: 0.7 },
       { type: 'rail', at: 0.5, namn: 'TÅGÖVERGÅNG' },
+    ],
+  },
+  {
+    id: 'bakgata', namn: 'BAKGATAN', besk: 'Gränder mellan tegelhusen: skarpa hörn, soptunnor att knuffa och en tunnel — 3 varv', laps: 3, theme: 'bakgata', skrot: 'bakgata', ny: '2026-12-19',
+    ctrl: CTRL_BAKGATA, hills: [3, 1.5, 0.8], crests: [],
+    features: [
+      { type: 'tunnel', at: 0.56, len: 240, namn: 'UNDER HUSEN' },
+    ],
+  },
+  {
+    id: 'skrot', namn: 'SKROTGÅRDEN', besk: 'Oljefat, däck och lådor på vägen, skrotbilar i högar, ett hopp och en bro över grusgropen — 2 varv', laps: 2, theme: 'skrot', skrot: 'skrot', ny: '2026-12-19',
+    ctrl: CTRL_SKROT, hills: [8, 4, 2], crests: [{ s: 0.3, h: 5, w: 45 }],
+    features: [
+      { type: 'jump', at: 0.09 },
+      { type: 'tunnel', at: 0.42, len: 260, namn: 'SKROTBERGET' },
+      { type: 'valley', at: 0.7, len: 170, depth: 16, namn: 'GRUSGROPEN' },
     ],
   },
 ];

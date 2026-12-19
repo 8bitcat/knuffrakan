@@ -431,3 +431,5 @@ body.touchui .row2 #mtouch { display: none; }
 .lrad .lp { font: 800 14px Montserrat, sans-serif; color: #ffc72c; }
 .lzon { display: flex; gap: 14px; font: 700 12px Montserrat, sans-serif; color: var(--txt2); }
 .lzon .upp { color: #c4ff3a; } .lzon .ner { color: #ff5a6e; }
+/* s6: nya banor får «NY» i hörnet i två veckor */
+.tbt .tny { position: absolute; bottom: 7px; right: 8px; padding: 1px 6px; border-radius: 6px; background: var(--pink); color: #fff; font: italic 900 10px "Exo 2", sans-serif; letter-spacing: 0.04em; line-height: 1.3; pointer-events: none; }

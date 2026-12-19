@@ -245,7 +245,7 @@ export class HUD {
     const list = this.tracks || [];
     if (!canPick) { const tr = list.find(x => x.id === cur); return tr ? `<span class="tcur">${t('BANA:')} <b>${esc(t(tr.namn))}</b> · ${varv(laps)}</span>` : ''; }
     return list.map(tr => { const [ik, fg] = BANSTIL[tr.id] || ['🏁', '#57b5ff'];
-      return `<button class="tbt${tr.id === cur ? ' on' : ''}" data-track="${tr.id}" title="${esc(t(tr.besk))}" style="--tc:${fg}"><span class="te">${ik}</span><b>${esc(t(tr.namn))}</b><i>${varv(this.game?.snabb ? 1 : tr.laps || 1)}</i></button>`; }).join('');
+      return `<button class="tbt${tr.id === cur ? ' on' : ''}" data-track="${tr.id}" title="${esc(t(tr.besk))}" style="--tc:${fg}"><span class="te">${ik}</span><b>${esc(t(tr.namn))}</b><i>${varv(this.game?.snabb ? 1 : tr.laps || 1)}</i>${nyBana(tr) ? `<em class="tny">${t('NY')}</em>` : ''}</button>`; }).join('');
   }
 
   drawMap(game) {
@@ -399,6 +399,8 @@ export class HUD {
 const BANSTIL = {
   snoberget: ['🏔️', '#9fdcff'], hoppbacken: ['🎿', '#57b5ff'], vulkan: ['🌋', '#ff5a2a'], oken: ['🏜️', '#f2b54a'], stad: ['🌃', '#8f6bff'],
   is: ['🧊', '#7fe9ff'], djungel: ['🌴', '#3fd46e'], mane: ['🌙', '#cfd3ee'], strand: ['🏖️', '#ffd84a'], host: ['🍂', '#ff8a2a'],
-  spoke: ['👻', '#9cff57'], godis: ['🍭', '#ff6ac1'], neon: ['🕹️', '#ff3df0'],
+  spoke: ['👻', '#9cff57'], godis: ['🍭', '#ff6ac1'], neon: ['🕹️', '#ff3df0'], bakgata: ['🧱', '#ff9a4a'], skrot: ['🚧', '#c8a040'],
 };
+// s6: «NY» på banknappen i två veckor efter att banan kom
+const nyBana = (tr) => tr.ny && Date.now() - Date.parse(tr.ny) < 14 * 864e5;
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }

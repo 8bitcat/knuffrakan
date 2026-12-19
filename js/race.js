@@ -33,6 +33,7 @@ export class Race {
     if (this.g.mode !== 'client' && this.g.snabbVal) this.g.snabb = this.g.snabbVal();
     this.phase = 'lobby'; this.closeT = -1; this.finishCount = 0; this.raceT = 0; this.readyT = null; this.lobbyT = 0; this.tomtSagt = false;
     g.weapons?.reset();
+    g.skrot?.reset();
     this.t = g.isPublic ? CONF.LOBBY_AUTOSTART : -1;
     this.results = [];
     g.hud?.hideResults();
@@ -70,6 +71,7 @@ export class Race {
     if (g.mode !== 'client' && g.snabbVal) g.snabb = g.snabbVal();   // s1: värden bestämmer varven
     this.phase = 'grid'; this.t = wait; this.closeT = -1; this.finishCount = 0; this.raceT = 0;
     g.weapons?.reset();
+    g.skrot?.reset();
     this.results = [];
     g.hud?.hideResults();
     for (const car of g.cars) { car.hidden = false; car.ghostT = 0; car.veh.setGhost?.(false); car.ready = false; }

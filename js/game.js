@@ -22,6 +22,7 @@ import { TrackEvents } from './events.js?v=48';
 import { newGP, shuffledTracks, award, Podium } from './gp.js?v=48';
 import { Q, carLod, BlobShadows } from './mobile.js?v=48';
 import { t, L, ordning, EN_LANG } from './i18n.js?v=48';
+import { Skrot } from './skrot.js?v=48';
 
 const NOLL_CAM = { d: 0, h: 0 }, _tA = new THREE.Vector3(), _tB = new THREE.Vector3(), _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _tm = new THREE.Matrix4();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _f = {};
@@ -84,6 +85,7 @@ export class Game {
     this.scene.add(this.worldGroup);
     this.world3d = buildWorld({ scene: this.worldGroup, track: this.track, RAPIER: this.RAPIER, world: this.world });
     this.sceneApi?.applyTheme?.(themeOf(def));
+    this.skrot = def.skrot ? new Skrot(this, this.track, def.skrot) : null;   // s6: knuffbart skräp (js/skrot.js)
     // banans tyngdkraft (månen 0,45)
     this.world.gravity = { x: 0, y: -CONF.GRAV * (def.grav ?? 1), z: 0 };
     this.trackId = def.id;
@@ -1625,6 +1627,7 @@ export class Game {
       for (const b of this.weapons.boxes) if (b.mesh.visible && b.mesh.position.distanceToSquared(cp) > 260 * 260) b.mesh.visible = false;
     }
     this.events?.frame(dt);
+    this.skrot?.frame(dt);
     this.world3d.update?.(dt, this.time, this.camera.position, this.fx, (p) => {
       const near = this.me ? Math.max(0, 1 - this.me.veh.pos.distanceTo(p) / 260) : 0.4;
       if (near > 0.05) this.audio?.blast?.(near * 0.8);

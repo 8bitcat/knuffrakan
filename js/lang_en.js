@@ -585,4 +585,17 @@ export const EN = {
   'Diamant': 'Diamond',
   // ---------- s5: veckoligan brevlådan ----------
   '🏆 Veckoligan: +{kr} KR': '🏆 Weekly league: +{kr} KR',
+  // ---------- s6: Bakgatan och Skrotgården ----------
+  'NY': 'NEW',
+  'BAKGATAN': 'BACK ALLEY',
+  'Gränder mellan tegelhusen: skarpa hörn, soptunnor att knuffa och en tunnel — 3 varv': 'Alleys between brick buildings: sharp corners, trash cans to bump and a tunnel — 3 laps',
+  'SKROTGÅRDEN': 'SCRAPYARD',
+  'Oljefat, däck och lådor på vägen, skrotbilar i högar, ett hopp och en bro över grusgropen — 2 varv': 'Oil drums, tires and crates on the road, stacks of scrapped cars, a jump and a bridge over the gravel pit — 2 laps',
+  'UNDER HUSEN': 'UNDER THE HOUSES',
+  'SKROTBERGET': 'SCRAP MOUNTAIN',
+  'GRUSGROPEN': 'GRAVEL PIT',
+  'BAR': 'BAR',
+  'KEBAB': 'KEBAB',
+  'VERKSTAD': 'GARAGE',
+  'TATUERING': 'TATTOO',
 };

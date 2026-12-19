@@ -149,7 +149,7 @@ async function boot() {
   let trackChoice = 'hoppbacken';
   try { trackChoice = localStorage.getItem('knuff_bana') || trackChoice; } catch { /* ok */ }
   if (!TRACKS.some(t => t.id === trackChoice)) trackChoice = TRACKS[0].id;
-  hud.tracks = TRACKS.map(t => ({ id: t.id, namn: t.namn, besk: t.besk, laps: t.laps }));
+  hud.tracks = TRACKS.map(t => ({ id: t.id, namn: t.namn, besk: t.besk, laps: t.laps, ny: t.ny }));
   const game = new Game(RAPIER, $('game'), { hud, audio, input, track: trackChoice });
   window.__game = game;
   // s1: Snabblopp (1 varv) är standard på telefonen; det allra första loppet är alltid ett varv

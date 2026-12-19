@@ -429,7 +429,7 @@ function buildTerrain(ctx) {
   ctx.seaY = seaY; ctx.floorY = lowY;
   // marken långt från vägen: stad = nästan platt, öken = sanddyner, strand = ön sluttar ner i havet,
   // neon = platt slätt med rutnät, annars berg och dalar
-  const nat = TH.flora === 'city' ? (x, z) => 2.5 * fbm(x * 0.004, z * 0.004, 2)
+  const nat = TH.flora === 'city' || TH.flora === 'alley' ? (x, z) => 2.5 * fbm(x * 0.004, z * 0.004, 2)
     : TH.flora === 'cactus' ? (x, z, D) => natural(x, z, D) * 0.7 + 7 * Math.abs(Math.sin(x * 0.011 + z * 0.004 + fbm(x * 0.002, z * 0.002, 2) * 3)) * Math.min(1, D / 200)
       : TH.sea ? (x, z, D) => seaY - 6 + (20 * (0.55 + 0.6 * fbm(x * 0.0016 + 2.3, z * 0.0016 - 5.1, 3)) + 2.5 * fbm(x * 0.007, z * 0.007, 2)) * (1 - smoothstep(160, 720, D))
         : TH.grid ? (x, z, D) => { const w = smoothstep(650, 1050, D); return 1.5 * fbm(x * 0.003, z * 0.003, 2) * (1 - w) + lowY * w; }
@@ -1640,6 +1640,8 @@ function buildFlora(ctx, terr) {
   if (fl === 'spooky') return buildSpooky(ctx, terr, lam);
   if (fl === 'candy') return buildCandy(ctx, terr, lam);
   if (fl === 'neon') return buildNeon(ctx, terr);
+  if (fl === 'alley') return buildAlley(ctx, terr, lam);
+  if (fl === 'junk') return buildJunk(ctx, terr, lam);
   return [];
 }
 
@@ -1695,24 +1697,25 @@ function glowSpriteTex(rgb) {
     c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   });
 }
-function buildCity(ctx, terr) {
-  const { scene, track: T } = ctx, M = cityMats(), HWb = T.halfW;
+function buildCity(ctx, terr, o = {}) {
+  const { scene, track: T } = ctx, M = o.M || cityMats(), HWb = T.halfW;
   let seed = 11;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const W = terr.x1 - terr.x0, D = terr.z1 - terr.z0;
-  const occ = new Set(), CELL = 34;
+  const occ = new Set(), CELL = o.cell || 34;
   const geos = [];
   const signs = [];
-  for (let n = 0; n < 40000 && geos.length < 900 * Q.cityK; n++) {
+  for (let n = 0; n < 40000 && geos.length < (o.max || 900) * Q.cityK; n++) {
     const x = terr.x0 + rnd() * W, z = terr.z0 + rnd() * D;
     const dist = terr.distAt(x, z);
-    if (dist < HWb + 24 || dist > 900 || terr.valleyAt(x, z) > 0.05) continue;
+    if (dist < HWb + (o.near ?? 24) || dist > (o.far || 900) || terr.valleyAt(x, z) > 0.05) continue;
     if (Math.hypot(x, z) < 160 && dist < 80) continue;
     const key = Math.floor(x / CELL) + '|' + Math.floor(z / CELL);
     if (occ.has(key)) continue;
     occ.add(key);
     const far = Math.min(1, dist / 600);
-    const w = 14 + rnd() * 14, d = 14 + rnd() * 14, h = 12 + rnd() * (30 + far * 70) + (rnd() < 0.12 ? 60 : 0);
+    const w = o.low ? 10 + rnd() * 9 : 14 + rnd() * 14, d = o.low ? 10 + rnd() * 9 : 14 + rnd() * 14;
+    const h = o.low ? 9.6 + Math.floor(rnd() * (3 + far * 6)) * 3.2 : 12 + rnd() * (30 + far * 70) + (rnd() < 0.12 ? 60 : 0);
     const g = buildingGeo(w, h, d).rotateY(rnd() * 0.3 - 0.15).translate(x, terr.heightAt(x, z) - 0.5, z);
     geos.push({ g, x, z });
     if (dist < 140 && rnd() < 0.35) signs.push({ x, z, y: terr.heightAt(x, z) + Math.min(h - 4, 10 + rnd() * 14), w, d });
@@ -1732,7 +1735,7 @@ function buildCity(ctx, terr) {
     out.push({ mesh: m, cx: ch.cx, cz: ch.cz, big: true });   // (höga hus: syns längre bort än träd på mobilen)
   }
   // neonskyltar mot vägen
-  const words = [['KNUFF', '#ff3bd6'], ['PIZZA', '#ffd21f'], ['BIO', '#2bd6e8'], ['HOTELL', '#ff5a5a'], ['SUSHI', '#7aff6a'], ['GYM', '#b06aff'],
+  const words = o.words || [['KNUFF', '#ff3bd6'], ['PIZZA', '#ffd21f'], ['BIO', '#2bd6e8'], ['HOTELL', '#ff5a5a'], ['SUSHI', '#7aff6a'], ['GYM', '#b06aff'],
     ['TURBO', '#ff8a2a'], ['KAFÉ', '#ffe28a'], ['GLASS', '#ff9ec7'], ['ARKAD', '#5bff9a'], ['DISCO', '#ff3b6b'], ['NATTÖPPET', '#6ab8ff']];
   const texCache = new Map();
   signs.forEach((s, k) => {
@@ -1741,13 +1744,158 @@ function buildCity(ctx, terr) {
     const p = T.project(s.x, s.z, -1, {});
     const f = T.sampleAt(p.s);
     const toRoad = Math.atan2(f.x - s.x, f.z - s.z);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(13, 4), texCache.get(word));
-    sign.position.set(s.x + Math.sin(toRoad) * (Math.max(s.w, s.d) / 2 + 0.4), s.y, s.z + Math.cos(toRoad) * (Math.max(s.w, s.d) / 2 + 0.4));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(o.low ? 9 : 13, o.low ? 2.8 : 4), texCache.get(word));
+    sign.position.set(s.x + Math.sin(toRoad) * (Math.max(s.w, s.d) / 2 + 0.4), o.low ? Math.min(s.y, terr.heightAt(s.x, s.z) + 5.5) : s.y, s.z + Math.cos(toRoad) * (Math.max(s.w, s.d) / 2 + 0.4));
     sign.rotation.y = toRoad;
     scene.add(sign);
   });
-  roadLamps(ctx);
+  roadLamps(ctx, o.lamps);
   return out;
+}
+
+// ---------- Bakgatan (s6): tegelhus tätt intill vägen, soptunnor, kartonger och varma lyktor ----------
+let ALLEY = null;
+function alleyMats() {
+  if (ALLEY) return ALLEY;
+  const tegel = (lit) => canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = lit ? '#000' : '#7a3a2a'; c.fillRect(0, 0, w, h);
+    if (!lit) {
+      for (let k = 0; k < 260; k++) { c.fillStyle = k % 2 ? 'rgba(170,84,52,0.4)' : 'rgba(64,26,20,0.32)'; c.fillRect(Math.floor(Math.random() * 16) * 16 + ((k >> 4) % 2) * 8, Math.floor(Math.random() * 32) * 8, 15, 7); }
+      c.fillStyle = '#4e241c';
+      for (let y = 0; y < h; y += 8) { c.fillRect(0, y, w, 1.5); for (let x = (y / 8) % 2 ? 0 : 8; x < w; x += 16) c.fillRect(x, y, 1.5, 8); }
+    }
+    const cols = ['#ffcf7a', '#ffe6b0', '#ffb060'];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+      const on = Math.random() < 0.34;
+      if (!lit) { c.fillStyle = '#3e2420'; c.fillRect(x * 64 + 13, y * 32 + 4, 38, 25); }
+      c.fillStyle = lit ? (on ? cols[Math.floor(Math.random() * 3)] : '#000') : (on ? '#ffd890' : '#1e1418');
+      c.fillRect(x * 64 + 16, y * 32 + 6, 32, 20);
+      if (!lit) { c.fillStyle = '#c8b8a0'; c.fillRect(x * 64 + 12, y * 32 + 26, 40, 3); }   // fönsterbläck
+    }
+  });
+  const map = tegel(false), em = tegel(true);
+  for (const t of [map, em]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  const facade = new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0.8 });
+  const roof = new THREE.MeshLambertMaterial({ color: 0x2a2024 });
+  ALLEY = { facade, roof, arr: [facade, facade, roof, roof, facade, facade] };
+  return ALLEY;
+}
+function dumpsterGeo() {
+  return mergeColored([colorGeo(new THREE.BoxGeometry(3.2, 1.7, 1.8).translate(0, 1.05, 0), 0x2e6a4a), colorGeo(new THREE.BoxGeometry(3.3, 0.2, 1.9).rotateX(-0.25).translate(0, 2.05, -0.1), 0x234e38),
+    colorGeo(new THREE.BoxGeometry(0.2, 0.3, 0.2).translate(-1.3, 0.1, 0.7), 0x1a1a1e), colorGeo(new THREE.BoxGeometry(0.2, 0.3, 0.2).translate(1.3, 0.1, 0.7), 0x1a1a1e)]);
+}
+function binsGeo() {
+  const parts = [];
+  for (const [x, z, c] of [[0, 0, 0x3a5a8a], [1.1, 0.2, 0x8a3a3a], [0.5, 1.0, 0x3a6a4a]]) {
+    parts.push(colorGeo(new THREE.CylinderGeometry(0.48, 0.4, 1.3, 8).translate(x, 0.65, z), c), colorGeo(new THREE.CylinderGeometry(0.52, 0.52, 0.12, 8).translate(x, 1.36, z), 0x222226));
+  }
+  parts.push(colorGeo(new THREE.IcosahedronGeometry(0.55, 0).scale(1, 0.8, 1).translate(-0.9, 0.4, 0.6), 0x24242c));
+  return mergeColored(parts);
+}
+function boxPileGeo() {
+  const parts = [];
+  for (const [x, y, z, w, h, d, r] of [[0, 0.5, 0, 1.4, 1, 1, 0.2], [1.3, 0.4, 0.3, 1, 0.8, 0.9, -0.3], [0.4, 1.4, 0.1, 1.1, 0.8, 0.9, 0.5], [-1, 0.35, 0.6, 0.9, 0.7, 0.8, 0.1]]) {
+    parts.push(colorGeo(new THREE.BoxGeometry(w, h, d).rotateY(r).translate(x, y, z), 0xc8935a));
+  }
+  parts.push(colorGeo(new THREE.BoxGeometry(2.4, 0.14, 1.4).translate(0.2, 0.07, 0.2), 0x8a6a46));   // lastpall
+  return mergeColored(parts);
+}
+function buildAlley(ctx, terr, lam) {
+  const words = [['BAR', '#ffb03a'], ['PIZZA', '#ffd21f'], ['KEBAB', '#ff6a3a'], ['VERKSTAD', '#6ab8ff'], ['KNUFF', '#ff3bd6'], ['TATUERING', '#b06aff'], ['KAFÉ', '#ffe28a'], ['NATTÖPPET', '#ff5a5a']];
+  const hus = buildCity(ctx, terr, { M: alleyMats(), near: 13, cell: 19, max: 1400, low: true, far: 700, words, lamps: { every: 30, rgb: '255,196,120', head: 0xffd08a, size: 10 } });
+  const nara = scatter(ctx, terr, [dumpsterGeo(), binsGeo(), boxPileGeo()], [0.34, 0.36, 0.3], 900, lam, 2, { maxD: 4.5, seed: 23, CH: 300 });
+  return hus.concat(alleyRow(ctx, terr), nara);
+}
+// husraderna längs vägen: väggarna står 3–6 m från kanten, med en smal gränd här och där
+function alleyRow(ctx, terr) {
+  const { scene, track: T } = ctx, M = alleyMats(), HWb = T.halfW, geos = [];
+  let seed = 5;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const NEJ = F_GAP | F_BRIDGE | F_TUNNEL | F_RAMP | F_LAND | F_RAIL;
+  for (const sd of [-1, 1]) {
+    for (let s = 0; s < T.L;) {
+      const along = 9 + rnd() * 9, across = 10 + rnd() * 8, h = 9.6 + Math.floor(rnd() * 4) * 3.2, gap = 3 + rnd() * 3;
+      const sc = s + along / 2;
+      s += along + (rnd() < 0.22 ? 5 + rnd() * 5 : 0.4);
+      const i = T.idx(T.wrapS(sc));
+      if (T.flags[i] & NEJ) continue;
+      if (Math.abs(T.sdist(sc, 0)) < 70) continue;                    // (startportalen och skärmen)
+      if (T.features.some(f => f.type === 'rail' && Math.abs(T.sdist(sc, f.c)) < 30)) continue;
+      const lat = sd * (HWb + gap + across / 2), hx = T.hx[i], hz = T.hz[i], rx = T.rx[i], rz = T.rz[i];
+      const cx = T.px[i] + rx * lat, cz = T.pz[i] + rz * lat;
+      let ok = true;
+      for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, -1], [1, 0], [-1, 0]]) {
+        const x = cx + hx * a * along / 2 + rx * b * across / 2, z = cz + hz * a * along / 2 + rz * b * across / 2;
+        if (terr.distAt(x, z) < HWb + 2) { ok = false; break; }   // (innerkurvan: huset skulle stå på vägen)
+      }
+      if (!ok) continue;
+      geos.push({ g: buildingGeo(across, h, along).rotateY(Math.atan2(hx, hz)).translate(cx, Math.min(terr.heightAt(cx, cz), T.py[i]) - 0.5, cz), x: cx, z: cz });
+    }
+  }
+  const CH = 500, chunks = new Map(), out = [];
+  for (const b of geos) {
+    const k = Math.floor(b.x / CH) + '|' + Math.floor(b.z / CH);
+    if (!chunks.has(k)) chunks.set(k, { list: [], cx: (Math.floor(b.x / CH) + 0.5) * CH, cz: (Math.floor(b.z / CH) + 0.5) * CH });
+    chunks.get(k).list.push(b.g);
+  }
+  for (const ch of chunks.values()) {
+    const m = new THREE.Mesh(mergeGeometries(ch.list), M.facade);
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+    out.push({ mesh: m, cx: ch.cx, cz: ch.cz, big: true });
+  }
+  return out;
+}
+
+// ---------- Skrotgården (s6): bilar i högar, däckstaplar, containrar, kranar och berg av skrot ----------
+const ROST = [0x8a4a2a, 0x4a6a8a, 0xa04a3a, 0x5a7a4a, 0xc8a040, 0x6a5a6a, 0x9a8a7a];
+function crushedCar(hex, y = 0, r = 0, x = 0, z = 0) {
+  return [colorGeo(new THREE.BoxGeometry(4.2, 0.9, 1.9).rotateY(r).translate(x, y + 0.45, z), hex),
+    colorGeo(new THREE.BoxGeometry(2.1, 0.45, 1.7).rotateY(r).translate(x - Math.cos(r) * 0.3, y + 1.1, z + Math.sin(r) * 0.3), new THREE.Color(hex).multiplyScalar(0.75).getHex()),
+    colorGeo(new THREE.BoxGeometry(0.06, 0.35, 1.5).rotateY(r).translate(x + Math.cos(r) * 2.11, y + 0.5, z - Math.sin(r) * 2.11), 0x2a2a30)];
+}
+function carStackGeo(seed) {
+  const parts = [];
+  const n = 2 + (seed % 3);
+  for (let k = 0; k < n; k++) parts.push(...crushedCar(ROST[(seed * 3 + k * 5) % ROST.length], k * 0.95, (hash1(seed * 7 + k) - 0.5) * 0.5, (hash1(seed + k * 3) - 0.5) * 0.5, (hash1(seed * 5 + k) - 0.5) * 0.4));
+  return mergeColored(parts);
+}
+function wreckGeo(seed) {
+  const hex = ROST[seed % ROST.length], parts = crushedCar(hex, 0, 0).slice(0, 2);
+  for (const [x, z] of [[-1.4, 0.95], [1.4, 0.95], [-1.4, -0.95]]) parts.push(colorGeo(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 10).rotateX(Math.PI / 2).translate(x, 0.45, z), 0x1a1a1e));
+  parts.push(colorGeo(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 10).rotateX(Math.PI / 2).rotateZ(1.3).translate(1.9, 0.3, -1.4), 0x1a1a1e));   // ett hjul har lossnat
+  return mergeColored(parts.map(g => g.rotateZ(0.08)));
+}
+function tireStackGeo() {
+  const parts = [];
+  for (const [x, z, n] of [[0, 0, 5], [1.5, 0.3, 3], [0.6, 1.4, 4]]) for (let k = 0; k < n; k++) parts.push(colorGeo(new THREE.TorusGeometry(0.62, 0.28, 6, 12).rotateX(Math.PI / 2).translate(x + (hash1(k + x * 9) - 0.5) * 0.15, 0.28 + k * 0.52, z), 0x1c1a1e));
+  return mergeColored(parts);
+}
+function containerGeo(hex) {
+  const parts = [colorGeo(new THREE.BoxGeometry(12, 2.6, 2.5).translate(0, 1.3, 0), hex)];
+  for (let x = -5.6; x <= 5.6; x += 0.8) parts.push(colorGeo(new THREE.BoxGeometry(0.16, 2.5, 2.56).translate(x, 1.3, 0), new THREE.Color(hex).multiplyScalar(0.8).getHex()));   // korrugerat
+  return mergeColored(parts);
+}
+function craneGeo() {
+  const Y = 0xe0b020, D = 0x2a2a30;
+  return mergeColored([colorGeo(new THREE.BoxGeometry(3, 2, 4).translate(0, 1, 0), Y), colorGeo(new THREE.BoxGeometry(0.9, 20, 0.9).translate(0, 12, 0), Y),
+    colorGeo(new THREE.BoxGeometry(16, 0.7, 0.7).translate(5, 21.6, 0), Y), colorGeo(new THREE.CylinderGeometry(0.05, 0.05, 9, 4).translate(12, 16.8, 0), D),
+    colorGeo(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 12).translate(12, 12.1, 0), D), ...crushedCar(ROST[0], 10.3, 0.4, 12, 0)]);   // magneten lyfter en bil
+}
+function scrapPileGeo(seed) {
+  // skrothög: lådor och plåtar i rostfärger i en kon
+  const parts = [];
+  for (let k = 0; k < 26; k++) {
+    const a = hash1(seed * 13 + k) * 6.28, r = hash1(seed * 7 + k * 3) * 4.5, h = Math.max(0.4, 5.5 - r * 1.1 + hash1(k + seed) * 1.2);
+    parts.push(colorGeo(new THREE.BoxGeometry(1 + hash1(k * 5) * 2.2, 0.5 + hash1(k * 9) * 1.2, 0.8 + hash1(k * 11) * 1.8).rotateX(hash1(k * 2) - 0.5).rotateY(a).translate(Math.cos(a) * r, h * 0.7, Math.sin(a) * r), ROST[(k + seed) % ROST.length]));
+  }
+  return mergeColored(parts);
+}
+function buildJunk(ctx, terr, lam) {
+  const nara = scatter(ctx, terr, [carStackGeo(1), carStackGeo(2), wreckGeo(3), wreckGeo(5), tireStackGeo(), containerGeo(0xb0502a), containerGeo(0x2a5a8a)],
+    [0.18, 0.16, 0.14, 0.12, 0.2, 0.1, 0.1], 1500, lam, 3, { maxD: 70, seed: 31, CH: 400 });
+  const langt = scatter(ctx, terr, [scrapPileGeo(1), scrapPileGeo(4), carStackGeo(7), craneGeo()], [0.38, 0.32, 0.22, 0.08], 1400, lam, 40, { seed: 37 });
+  return nara.concat(langt);
 }
 
 // gatlyktor längs vägen (stolpe + arm + lampa, och ett sken i ett enda punktmoln)
@@ -1822,7 +1970,7 @@ function buildMountainsThemed(ctx, terr) {
     return [];
   }
   if (th.mtnShape === 'skyline') {
-    const M = cityMats(), list = [];
+    const M = th.flora === 'alley' ? alleyMats() : cityMats(), list = [];
     for (let k = 0; k < 160; k++) {
       const a = (k / 160) * Math.PI * 2 + hash1(k) * 0.03, r = R0 + 200 + hash1(k + 50) * 1300;
       const w = 50 + hash1(k + 7) * 110, h = 120 + hash1(k + 90) * 330;

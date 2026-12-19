@@ -151,5 +151,31 @@ export const THEMES = {
     flora: 'neon', redTrees: false, valley: 'ice', air: null, synthSun: true, edgeGlow: 0xff2bd6,
     panel: ['#2a1c40', '#22163a', '#302048'], rail: 0xff2bd6, led: 0x2bf0ff,
   },
+  // Bakgatan (s6): skymning mellan tegelhusen, varma fönster och lyktor, soptunnor och kartonger längs väggarna
+  bakgata: {
+    ...SNO,
+    sky: { hor: 0xffa868, mid: 0xc8607a, top: 0x2e2450, cloud: 0xffc8a0, shade: 0x5a3a4a, stars: 0.3, aurora: 0, clouds: 0.7 },
+    fog: 0.0006,
+    hemi: [0xffd8b8, 0x4a3438, 0.9], sun: [0xffb07a, 1.05], envGround: 0x4a3a36,
+    ground: [0x5c4c48, 0x52423e, 0x3a302e], crack: null,
+    asphalt: [48, 42, 46], line: 0xffd21f,
+    conc: 0x9a5a48, safer: 0xffa01e, post: 0x2a2426,
+    mtn: [0x2a2030, 0x221a28, 0x1e1824], mtnShape: 'skyline',
+    flora: 'alley', redTrees: false, valley: 'water', air: null,
+    panel: ['#8a4a3a', '#7a4234', '#9a5444'], rail: 0xffa01e, led: 0xffc070,
+  },
+  // Skrotgården (s6): mulen eftermiddag, grus och olja, bilar i högar, däck, containrar och kranar, berg av skrot
+  skrot: {
+    ...SNO,
+    sky: { hor: 0xe0d0b0, mid: 0xb0a690, top: 0x6a7a92, cloud: 0xeee4d4, shade: 0x6a6058, stars: 0, aurora: 0, clouds: 1 },
+    fog: 0.0005,
+    hemi: [0xfff0d8, 0x5a4a3a, 0.95], sun: [0xffe0b0, 1.3], envGround: 0x7a6a50,
+    ground: [0x7a6448, 0x6a5640, 0x4a3e34], crack: null, patch: 0x3a3430,
+    asphalt: [70, 62, 58], line: 0xffd21f,
+    conc: 0x8a8078, safer: 0xffb01e, post: 0x4a4038,
+    mtn: [0x9a5a32, 0x5a4a40, 0x7a5a40], mtnShape: 'cone', mtnH: 0.35,
+    flora: 'junk', redTrees: false, valley: 'sand', air: 'dust',
+    panel: ['#8a8078', '#7a7068', '#968c84'], rail: 0xffb01e, led: 0xffc040,
+  },
 };
 export const themeOf = (def) => THEMES[def?.theme] || SNO;

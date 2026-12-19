@@ -4,7 +4,7 @@
 //   motor  +2 % toppfart och kraft per nivå (js/race.js)
 //   pansar −5 % skada per nivå (js/game.js step, samma krok som dagens «Dubbel skada»)
 //   däck   +3 % grepp per nivå (js/vehicle.js gripMul)
-import { P, spara } from './prog.js?v=49';
+import { P, spara } from './prog.js?v=50';
 
 export const TRIM = [
   { id: 'm', namn: 'MOTOR', ikon: '⚙️', text: '+2 % toppfart och kraft per nivå' },

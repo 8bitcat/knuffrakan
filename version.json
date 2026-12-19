@@ -1,7 +1,7 @@
 {
-  "version": "0.34.0",
-  "proto": 49,
-  "title": "Två nya banor, Bakgatan och Skrotgården, och klistermärken i samlingar",
-  "zip": "app-paket/knuffrakan-0.34.0.zip",
-  "sha256": "29e13cc30d8122c400d130c46c8057870c14b17b740466d95e539ad9e20f3deb"
+  "version": "0.35.0",
+  "proto": 50,
+  "title": "Spöklopp – kör mot vännernas bästa tid",
+  "zip": "app-paket/knuffrakan-0.35.0.zip",
+  "sha256": "a20fc79177e223595c2d0d5f7c4a5cb23ef026a18494ab430dd15e3ecd4471d3"
 }

@@ -2,10 +2,10 @@
 // bästa varv. Bästa tiden per bana sparas i telefonen och på servern (/spoke/spara), och vänner vars tid du slår får
 // en notis. Varvet spelas in som position + vridning var 0,15 s från starten (deltakodade heltal, ~20 kB för ett varv).
 import * as THREE from 'three';
-import { t } from './i18n.js?v=49';
-import { panel, oppna, stang } from './appui.js?v=49';
-import * as VN from './vanner.js?v=49';
-import { makeCarView } from './vehicles3d.js?v=49';
+import { t } from './i18n.js?v=50';
+import { panel, oppna, stang } from './appui.js?v=50';
+import * as VN from './vanner.js?v=50';
+import { makeCarView } from './vehicles3d.js?v=50';
 
 const DT = 0.15, VER = 'v1';
 const egenNyckel = (bana) => 'knuff_spoke_' + bana;

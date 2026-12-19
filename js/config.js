@@ -22,6 +22,7 @@ export const CONF = {
   CLOSE_AFTER_WIN: 25,  // racet stänger efter ettan
   RESULTS_T: 9,
   SAVES: 3,             // R-räddningar per race när man står på banan
+  WRECK_T: 2.4,         // vrak: så länge innan bilen kommer tillbaka (a2 visar nedräkningen)
   FLIP_WAIT: 3.0,       // på taket: så länge man måste ligga innan R går
   AIR_LOCK: 3.0,        // R låst så här länge räknat från att bilen lämnade marken
   FLIP_AUTO: 5.0,       // på taket: automatisk omstart

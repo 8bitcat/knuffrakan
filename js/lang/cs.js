@@ -841,4 +841,6 @@ export const T = {
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Teď nikdo není online – závodíš s boty. Start za 5 sekund!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Chráněný start: 5 sekund bez poškození – jeď!",
   "HOPPA TILL RESULTATET ▶": "PŘESKOČIT NA VÝSLEDKY ▶",
+  "VRAK!": "VRAK!",
+  "Tillbaka om {n}…": "Zpět za {n}…",
 };

@@ -476,10 +476,34 @@ export class Game {
     if (racing) car.comebackT = 3;
   }
 
+  // a2: vyns egna material lyser limegrönt (k 0–1). Tillbehörens delade material rörs inte.
+  lysa(car, k) {
+    const v = car.view;
+    if (!k && !car.lysK) return;
+    if (car.lysV !== v) { car.lysV = v; car.lysM = [...new Set([...(v.mats || []), v.bodyMat].filter((m) => m?.emissive))]; }
+    for (const m of car.lysM) {
+      if (!m.userData.lys) m.userData.lys = [m.emissive.getHex(), m.emissiveIntensity];
+      if (k) { m.emissive.setHex(0xb6ff4a); m.emissiveIntensity = 1.5 * k; }
+      else { m.emissive.setHex(m.userData.lys[0]); m.emissiveIntensity = m.userData.lys[1]; }
+    }
+    // och en lysande ring på marken runt bilen
+    if (k && !car.lysRing) {
+      const R = Math.max(v.T?.half?.x || 1.1, v.T?.half?.z || 2.2) + 0.9;
+      car.lysRing = new THREE.Mesh(new THREE.RingGeometry(R - 0.35, R, 40), new THREE.MeshBasicMaterial({ color: 0xc4ff3a, transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
+      car.lysRing.rotation.x = -Math.PI / 2; car.lysRing.position.y = 0.12; car.lysRing.renderOrder = 3;
+    }
+    if (car.lysRing) {
+      if (car.lysRing.parent !== v.group) v.group.add(car.lysRing);
+      car.lysRing.visible = !!k; car.lysRing.material.opacity = 0.35 + 0.6 * k;
+      car.lysRing.scale.setScalar(1 + 0.12 * Math.sin(this.time * 14));
+    }
+    car.lysK = k;
+  }
+
   wreck(car) {
     if (car.wrecked) return;
     if (car.malSkydd && car.health <= 0) { car.health = 100; return; }   // i mål: skadan räknas inte (a1)
-    car.wrecked = true; car.wreckT = 2.4; car.veh.disabled = true; car.weapon = null; car.rollT = 0;
+    car.wrecked = true; car.wreckT = CONF.WRECK_T; car.veh.disabled = true; car.weapon = null; car.rollT = 0;
     if (car.veh.T.special === 'v2' && (car.veh.tank ?? 1) > 0.98 && this.mode !== 'client') {
       this.weapons.v2Blast(car.veh.pos.clone(), car, null, 13, car);
       car.veh.tank = 0; car.veh.gunCD = 14;          // raketen är förbrukad
@@ -1445,8 +1469,9 @@ export class Game {
         const w = v.wheels[2 + Math.floor(Math.random() * 2)];
         if (w?.hit) this.fx.sparks(w.hit, v.vel, 3, 3);
       }
-      // spöke efter omstart: blinka
-      g.visible = !car.hidden && !(car.ghostT > 0 && !(car.spookT > 0) && Math.floor(this.time * 10) % 2 === 0);
+      // spöke efter omstart: bilen lyser och blinkar (a2: förut blev den osynlig varannan bild och man tappade bort den)
+      g.visible = !car.hidden;
+      this.lysa(car, car.ghostT > 0 && !(car.spookT > 0) && !car.hidden ? (Math.floor(this.time * 8) % 2 ? 0.25 : 1) : 0);
       // namnskylt
       const ph = this.race.phase;
       const line2 = ph === 'race' || ph === 'results' ? t('{o} plats', { o: ordning(car.place) })

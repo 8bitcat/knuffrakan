@@ -491,4 +491,7 @@ export const EN = {
   '🛡️ Fredad start: 5 sekunder utan skador – kör!': '🛡️ Safe start: 5 seconds without damage – go!',
   // ---------- a1: målgången ----------
   'HOPPA TILL RESULTATET ▶': 'SKIP TO RESULTS ▶',
+  // ---------- a2: vraket ----------
+  'VRAK!': 'WRECKED!',
+  'Tillbaka om {n}…': 'Back in {n}…',
 };

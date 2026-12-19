@@ -841,4 +841,6 @@ export const T = {
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Tidak ada yang online sekarang – kamu balapan melawan bot. Mulai dalam 5 detik!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Start aman: 5 detik tanpa kerusakan – gas!",
   "HOPPA TILL RESULTATET ▶": "LANGSUNG KE HASIL ▶",
+  "VRAK!": "HANCUR!",
+  "Tillbaka om {n}…": "Kembali dalam {n}…",
 };

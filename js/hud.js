@@ -105,6 +105,19 @@ export class HUD {
       }
     }
     // R-mätaren: på taket alltid, efter luftfärd bara när man nyss försökt trycka R
+    // a2: vraket syns med nedräkning, så man vet att bilen kommer tillbaka och när
+    const vcd = this.vrakEl ||= document.getElementById('vrakcd');
+    if (vcd) {
+      const vis = me.wrecked && (r.phase === 'race' || r.phase === 'lobby');
+      if (vis && this.vrakT == null) this.vrakT = performance.now();
+      if (!vis) this.vrakT = null;
+      vcd.classList.toggle('hidden', !vis);
+      if (vis) {
+        const n = Math.max(1, Math.ceil(CONF.WRECK_T - (performance.now() - this.vrakT) / 1000));
+        const txt = t('Tillbaka om {n}…', { n });
+        if (vcd.lastChild.textContent !== txt) { vcd.lastChild.textContent = txt; vcd.classList.remove('puls'); void vcd.offsetWidth; vcd.classList.add('puls'); }
+      }
+    }
     if (this.el.flipm) {
       const ft = me.flipT || 0, upside = me.rstate === 2, air = me.rstate === 1;
       const tried = game.time - (me.rTry ?? -9) < 2.5;

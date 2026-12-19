@@ -610,3 +610,9 @@ body.touchui #saves { display: none; }
 #hoppres { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; min-height: 52px; padding: 10px 26px; border-radius: 14px; border: 0;
   font: italic 900 20px "Exo 2", sans-serif; color: #1b2400; background: linear-gradient(180deg, #e8ff8a, #c4ff3a 55%, #9fd81e); box-shadow: 0 5px 0 #5f8a00, 0 10px 22px rgba(0, 0, 0, 0.35); animation: hoppIn 0.4s ease-out; }
 @keyframes hoppIn { from { transform: translate(-50%, 30px); opacity: 0; } }
+/* a2: vraket – nedräkning tills bilen kommer tillbaka */
+#vrakcd { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; background: rgba(14, 10, 24, 0.72); border: 3px solid #ff5b3b; border-radius: 18px; padding: 10px 26px 12px; }
+#vrakcd b { display: block; font: italic 900 30px "Exo 2", sans-serif; color: #ff7a4a; text-shadow: 0 3px 0 #000; }
+#vrakcd span { display: block; font: italic 900 24px "Exo 2", sans-serif; color: #c4ff3a; }
+#vrakcd.puls span { animation: vrakpuls 0.45s ease-out; }
+@keyframes vrakpuls { from { transform: scale(1.5); } }

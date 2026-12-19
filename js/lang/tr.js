@@ -841,4 +841,6 @@ export const T = {
   "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Şu an kimse çevrimiçi değil – botlara karşı yarışıyorsun. 5 saniye içinde başlıyor!",
   "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Güvenli başlangıç: 5 saniye hasarsız – bas gaza!",
   "HOPPA TILL RESULTATET ▶": "SONUÇLARA GEÇ ▶",
+  "VRAK!": "HURDA!",
+  "Tillbaka om {n}…": "{n} saniye sonra geri…",
 };

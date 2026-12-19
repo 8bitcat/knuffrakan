@@ -19,13 +19,13 @@ import { newGP } from './gp.js?v=44';
 import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=44';
 import { MOBILE, TOUCH, Q } from './mobile.js?v=44';
 import { startaAppuppdatering } from './appuppdatering.js?v=44';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge } from './appui.js?v=44';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge, visaButik } from './appui.js?v=44';
 import { t, satPek, satAppVersion, brand } from './i18n.js?v=44';   // 15 språk (laddas tidigt: översätter index.html direkt)
 import { initMer } from './mer.js?v=44';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
 import { startaGuide } from './guide.js?v=44';   // 📖 guiden första gången (1.1)
 import { gcLogin } from './gamecenter.js?v=44';
 import { extraSponsorer, visaHandelse } from './handelse.js?v=44';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
-import { P as prog } from './prog.js?v=44';
+import { P as prog, LACKER, agdaLacker } from './prog.js?v=44';
 import { startaSkroll } from './skroll.js?v=44';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
@@ -318,19 +318,23 @@ async function boot() {
       return `<div class="gslot"><label>${t(sl.namn)}</label><div class="opts">${btns}</div></div>`;
     }).join('');
   };
+  let ritaLacker = () => {};   // lackerna och sponsorerna (nya efter köp och Cuppasset) – ritas om när garaget öppnas
   const buildGarage = () => {
     const g = $('garage');
-    const pal = PALETTES.map((p, i) => `<button class="sw" data-p="${i}" style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></button>`).join('');
-    g.querySelector('#gpal').innerHTML = pal;
+    // lackerna från köp och Cuppasset (js/prog.js LACKER) sist, med en glans så att de syns som något särskilt
+    ritaLacker = () => { g.querySelector('#gpal').innerHTML = PALETTES.map((p, i) => `<button class="sw" data-p="${i}" style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></button>`).join('')
+      + agdaLacker().map((k) => { const p = LACKER[k].farger; return `<button class="sw lack" data-l="${k}" title="${t(LACKER[k].namn)}" style="background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)"></button>`; }).join('');
+      g.querySelector('#gspon').innerHTML = [...SPONSORS, ...extraSponsorer()].map(s => `<option>${s}</option>`).join(''); };
+    ritaLacker();
     g.querySelector('#gpat').innerHTML = PATTERNS.map(p => `<button data-pat="${p}">${t(({ split: 'Delad', swoosh: 'Svep', stripes: 'Ränder', fade: 'Tona', flames: 'Flammor', shards: 'Skärvor', tech: 'Linjer', halves: 'Halvor' })[p])}</button>`).join('');
     const ritaKinds = () => { g.querySelector('#gkind').innerHTML = KINDS.map(kindKnapp).join(''); };
     ritaKinds();
     g.querySelector('#gshape').innerHTML = SHAPES.map((s, i) => `<button data-sh="${i}">${s.namn}</button>`).join('');
-    g.querySelector('#gspon').innerHTML = [...SPONSORS, ...extraSponsorer()].map(s => `<option>${s}</option>`).join('');
     g.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.p) { const p = PALETTES[+b.dataset.p]; spec.colors = spec.colors[0] === p[0] && spec.colors[1] === p[1] ? [p[0], p[2], p[1]] : p.slice(); }
+      if (b.dataset.l && LACKER[b.dataset.l]) { const p = LACKER[b.dataset.l].farger; spec.colors = spec.colors[0] === p[0] && spec.colors[1] === p[1] ? [p[0], p[2], p[1]] : p.slice(); }
       if (b.dataset.pat) spec.pattern = b.dataset.pat;
       if (b.dataset.sh) spec.shape = +b.dataset.sh;
       if (b.dataset.kind) {
@@ -368,12 +372,14 @@ async function boot() {
     for (const b of g.querySelectorAll('[data-kind]')) b.classList.toggle('on', b.dataset.kind === spec.kind);
     for (const b of g.querySelectorAll('[data-pat]')) b.classList.toggle('on', b.dataset.pat === spec.pattern);
     for (const b of g.querySelectorAll('[data-sh]')) b.classList.toggle('on', +b.dataset.sh === +spec.shape);
+    for (const b of g.querySelectorAll('[data-l]')) { const p = LACKER[b.dataset.l]?.farger; b.classList.toggle('on', !!p && spec.colors?.[0] === p[0] && (spec.colors[1] === p[1] || spec.colors[1] === p[2])); }
     for (const b of g.querySelectorAll('[data-p]')) { const p = PALETTES[+b.dataset.p]; b.classList.toggle('on', !!p && spec.colors?.[0] === p[0] && (spec.colors[1] === p[1] || spec.colors[1] === p[2])); }
   }
   let garageKind = 'stock';
   const openGarage = (tab = 'look') => {
     garageKind = agdKind(spec.kind);
     $('gkind').innerHTML = KINDS.map(kindKnapp).join('');   // köp sedan förra gången
+    ritaLacker();
     kindValt(spec.kind);
     $('garage').classList.remove('hidden');
     $('menu').classList.add('dim');
@@ -424,6 +430,11 @@ async function boot() {
   hud.onResKnapp = (k) => {
     if (k === 'meny') tillMenyn();
     else if (k === 'garage') garageInGame('look');
+    else if (k.startsWith('butik:')) {
+      // butiken från resultatet: mot bottar står loppet (och resultatets nedräkning) still tills butiken stängs
+      visaButik(k.slice(6));
+      if (!game.net) { game.paused = true; const b = $('butik'); const mo = new MutationObserver(() => { if (b.classList.contains('hidden')) { game.paused = false; mo.disconnect(); } }); mo.observe(b, { attributes: true, attributeFilter: ['class'] }); }
+    }
     else if (k === 'igen' && game.mode === 'host' && game.race.phase === 'results') game.race.t = Math.min(game.race.t, 0.05);
   };
   // ☰ under loppet: Fortsätt, Lämna loppet och de fem ikonknapparna (som på pekskärmen bara finns här).

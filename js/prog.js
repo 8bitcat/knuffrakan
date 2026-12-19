@@ -26,7 +26,22 @@ export const PRODUKTER = {
   kr5000: { namn: 'PENGAPÅSE', besk: '5 000 KR', usd: '$0.99', kr: 5000 },
   kr30000: { namn: 'PENGASÄCK', besk: '30 000 KR – mest köpt', usd: '$4.99', kr: 30000 },
   kr70000: { namn: 'PENGAVALV', besk: '70 000 KR', usd: '$9.99', kr: 70000 },
+  // 1.1 (rapporten 19 dec): ett billigt första köp (G2), det dyra köpet (G3) och säsongspasset (regel 14)
+  nyborjare: { namn: 'NYBÖRJARPAKET', besk: 'Formelbilen + 3 000 KR – bara dina 3 första dagar', usd: '$0.99', once: true, fordon: ['formel'], kr: 3000, dagar: 3 },
+  mastare: { namn: 'MÄSTARPAKETET', besk: 'Hela garaget, Dubbla pengar, 50 000 KR och guldlacken', usd: '$19.99', once: true, fordon: KINDS, kr: 50000, ger: ['dubbla'], lack: ['guld'] },
+  cuppass: { namn: 'CUPPASSET', besk: 'Den guldfärgade raden i Nyårscupen: lacker, sponsorer och 25 000 KR', usd: '$2.99', once: true },
 };
+// lacker som bara finns genom köp och pass (garaget visar dem bara när de är ägda)
+export const LACKER = {
+  guld: { namn: 'GULDLACK', farger: ['#e8b923', '#3a2a08', '#fff3c4'] },
+  nyar: { namn: 'NYÅRSLACK', farger: ['#1a1d4d', '#ffd21f', '#ff4fa3'] },
+  raket: { namn: 'RAKETLACK', farger: ['#ff3f9a', '#ffffff', '#2bd6e8'] },
+  midnatt: { namn: 'MIDNATTSLACK', farger: ['#0b0c14', '#c4ff3a', '#ffffff'] },
+};
+export const agdaLacker = () => (P().lacker || []).filter((k) => LACKER[k]);
+export function geLack(k) { const s = P(); s.lacker ||= []; if (!LACKER[k] || s.lacker.includes(k)) return false; s.lacker.push(k); spara(); return true; }
+// Nybörjarpaketet syns bara de 3 första dagarna (räknat från första starten)
+export const nyborjareKvar = () => { const s = P(), p = PRODUKTER.nyborjare; return !s.kop.nyborjare && Date.now() - (s.forstaStart || Date.now()) < p.dagar * 864e5; };
 
 const NYCKEL = 'knuff_prog';
 const DAG = 864e5;
@@ -53,6 +68,7 @@ export function P() {
   const n = ny();
   S = S && typeof S === 'object' ? { ...n, ...S, streak: { ...n.streak, ...S.streak }, bonus: { ...n.bonus, ...S.bonus }, stat: { ...n.stat, ...S.stat }, notis: { ...n.notis, ...S.notis } } : n;
   for (const k of FREE) if (!S.agda.includes(k)) S.agda.push(k);
+  if (!S.forstaStart) S.forstaStart = S.stat.race > 0 ? Date.now() - 30 * 864e5 : Date.now();   // befintliga spelare räknas inte som nya
   // gammal webbspelare: räkna in tidigare race (knuff_stats) som en välkomstgåva, en gång
   if (!S.valkommen) {
     S.valkommen = true;
@@ -136,6 +152,7 @@ export function taBonus() {
 export function oppnad() {
   const s = P();
   s.timmar.push(new Date().getHours()); if (s.timmar.length > 30) s.timmar.splice(0, s.timmar.length - 30);
+  if (!s.besok || Date.now() - (s.senast || 0) > 30 * 60e3) s.besok = (s.besok || 0) + 1;   // besök = start efter mer än 30 min borta
   s.senast = Date.now(); spara();
 }
 export function vanligTimme() {
@@ -150,8 +167,20 @@ export function grantProduct(k) {
   if (p.once && s.kop[k]) return false;
   if (p.once) s.kop[k] = Date.now();
   for (const f of p.fordon || []) if (!s.agda.includes(f)) s.agda.push(f);
+  for (const g of p.ger || []) if (!s.kop[g]) s.kop[g] = Date.now();   // Mästarpaketet: Dubbla pengar ingår
+  for (const l of p.lack || []) { s.lacker ||= []; if (!s.lacker.includes(l)) s.lacker.push(l); }
   if (p.kr) s.kr += p.kr;
   spara();
   return true;
 }
 export const fmtKr = (n) => fmtTal(n);   // 5 000 på svenska, 5,000 på engelska (js/i18n.js)
+
+// Startpaketet som erbjudande (rapporten 19 dec, p2, grundregel G2): visas en gång, efter första topp 3-placeringen
+// från och med tredje besöket, och lyser sedan på BUTIK i 72 timmar. Priset är detsamma; paketet finns kvar i butiken.
+export function erbjudandeEfterLopp(plats) {
+  const s = P();
+  if (s.kop.start || s.kop.mastare || s.erbjStart || plats > 3 || (s.besok || 0) < 3) return false;
+  s.erbjStart = Date.now(); spara();
+  return true;
+}
+export const erbjudandeAktivt = () => { const s = P(); return !!s.erbjStart && !s.kop.start && Date.now() - s.erbjStart < 72 * 36e5; };

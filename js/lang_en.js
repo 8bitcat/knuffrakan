@@ -487,4 +487,6 @@ export const EN = {
   'Streaken håller på att brytas': 'Streak about to break',
   'Påminnelse när du varit borta': 'Reminder when you’ve been away',
   'Vänner som kör': 'Friends racing',
+  'Ingen online just nu – du kör mot bottar. Start om 5 sekunder!': 'Nobody online right now – you race the bots. Starting in 5 seconds!',
+  '🛡️ Fredad start: 5 sekunder utan skador – kör!': '🛡️ Safe start: 5 seconds without damage – go!',
 };

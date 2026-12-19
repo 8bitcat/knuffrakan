@@ -838,4 +838,6 @@ export const T = {
   "Streaken håller på att brytas": "Série sur le point de casser",
   "Påminnelse när du varit borta": "Rappel quand tu es absent",
   "Vänner som kör": "Amis en course",
+  "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Personne en ligne pour l’instant – tu cours contre des bots. Départ dans 5 secondes !",
+  "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Départ protégé : 5 secondes sans dégâts – fonce !",
 };

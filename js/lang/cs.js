@@ -838,4 +838,6 @@ export const T = {
   "Streaken håller på att brytas": "Série se brzy přeruší",
   "Påminnelse när du varit borta": "Připomínka, když jsi pryč",
   "Vänner som kör": "Přátelé závodí",
+  "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Teď nikdo není online – závodíš s boty. Start za 5 sekund!",
+  "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Chráněný start: 5 sekund bez poškození – jeď!",
 };

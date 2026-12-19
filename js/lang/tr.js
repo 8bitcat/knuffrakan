@@ -838,4 +838,6 @@ export const T = {
   "Streaken håller på att brytas": "Seri bozulmak üzere",
   "Påminnelse när du varit borta": "Uzak kaldığında hatırlatma",
   "Vänner som kör": "Yarışan arkadaşlar",
+  "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Şu an kimse çevrimiçi değil – botlara karşı yarışıyorsun. 5 saniye içinde başlıyor!",
+  "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Güvenli başlangıç: 5 saniye hasarsız – bas gaza!",
 };

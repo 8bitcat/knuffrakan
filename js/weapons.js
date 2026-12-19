@@ -167,7 +167,7 @@ export class Weapons {
   target(c, cosMin, range, minD = 0, from = c.veh.pos, dir = c.veh.fwd) {
     let best = null, bd = range;
     for (const o of this.g.cars) {
-      if (o === c || o.wrecked || o.hidden || o.ghostT > 0) continue;
+      if (o === c || o.wrecked || o.hidden || o.ghostT > 0 || (o.fredad && !c.isPlayer)) continue;   // m6: bottarna siktar inte på en ny spelare i första loppet
       _a.copy(o.veh.pos).sub(from);
       const d = _a.length();
       if (d < minD || d > bd) continue;

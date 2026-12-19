@@ -27,7 +27,7 @@ export class Race {
   // Lobbyn: spelarna samlas vid starten och kör fritt, bottarna parkeras osynliga på griden
   toLobby() {
     const g = this.g, T = g.track;
-    this.phase = 'lobby'; this.closeT = -1; this.finishCount = 0; this.raceT = 0; this.readyT = null;
+    this.phase = 'lobby'; this.closeT = -1; this.finishCount = 0; this.raceT = 0; this.readyT = null; this.lobbyT = 0; this.tomtSagt = false;
     g.weapons?.reset();
     this.t = g.isPublic ? CONF.LOBBY_AUTOSTART : -1;
     this.results = [];
@@ -116,6 +116,12 @@ export class Race {
         this.readyT = (this.readyT ?? 3) - dt;
         if (this.readyT <= 0) { this.startFromLobby(); return; }
       } else this.readyT = null;
+      // ingen annan online (rapporten 19 dec, m14): efter 3 s startar loppet mot bottar om 5 s i stället för 30
+      this.lobbyT = (this.lobbyT || 0) + dt;
+      if (g.isPublic && g.mode === 'host' && humans.length === 1 && this.lobbyT >= 3 && this.t > 5 && !this.tomtSagt) {
+        this.tomtSagt = true; this.t = 5;
+        g.hud?.toast(t('Ingen online just nu – du kör mot bottar. Start om 5 sekunder!'), 'good');
+      }
       if (this.t > 0) { this.t -= dt; if (this.t <= 0) { this.startFromLobby(); return; } }
     } else if (this.phase === 'grid') {
       this.t -= dt;
@@ -126,6 +132,7 @@ export class Race {
       g.world3d.gantry.setLights(n, false);
       if (this.t <= 0) {
         this.phase = 'race'; this.raceT = 0;
+        g.onRaceStart?.();
         for (const c of cars) c.veh.hold = false;
         g.world3d.gantry.setLights(5, true);
         g.flashAll('KÖR!');

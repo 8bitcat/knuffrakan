@@ -429,6 +429,12 @@ async function boot() {
     $('menu').classList.remove('hidden', 'dim');
     uppdateraBadge();
   };
+  // snällare första lopp (rapporten 19 dec, m6): 5 sekunders sköld från start, och bottarnas vapen siktar inte på dig
+  game.onRaceStart = () => {
+    const me = game.me; if (!me) return;
+    me.fredad = (prog().stat.race || 0) === 0;
+    if (me.fredad && game.mode === 'host') { me.shieldT = 5; hud.toast('🛡️ Fredad start: 5 sekunder utan skador – kör!', 'good'); }
+  };
   // resultatets knappar (js/hud.js showResults)
   hud.onResKnapp = (k) => {
     if (k === 'meny') tillMenyn();

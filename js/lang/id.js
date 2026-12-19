@@ -838,4 +838,6 @@ export const T = {
   "Streaken håller på att brytas": "Streak hampir putus",
   "Påminnelse när du varit borta": "Pengingat saat kamu pergi",
   "Vänner som kör": "Teman yang balapan",
+  "Ingen online just nu – du kör mot bottar. Start om 5 sekunder!": "Tidak ada yang online sekarang – kamu balapan melawan bot. Mulai dalam 5 detik!",
+  "🛡️ Fredad start: 5 sekunder utan skador – kör!": "🛡️ Start aman: 5 detik tanpa kerusakan – gas!",
 };

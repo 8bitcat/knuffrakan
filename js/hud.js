@@ -340,7 +340,8 @@ export class HUD {
   }
 
   hideResultsGP() { this.lastRes = null; }
-  hideResults() { this.el.results.classList.add('hidden'); this.lastRes = null; this.payout = ''; this.tavla(); }
+  hideResults() { this.el.results.classList.add('hidden'); this.lastRes = null; this.payout = ''; this.karriarHtml = '';   // raden (karriär, dagens, liga) sätts om efter varje lopp
+    this.tavla(); }
   // s2: karriärens rad (stjärnor, cup) överst i resultatet
   setKarriar(html) {
     this.karriarHtml = html;

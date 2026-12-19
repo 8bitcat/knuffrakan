@@ -81,6 +81,9 @@ export async function brevlada() { const j = await api('/brevlada'); if (j?.sake
 export const taBrev = () => V.brev.splice(0);
 // spelarens första vunna race (värvningsbelöningen); servern bryr sig bara om första gången
 export const forstaVinst = () => api('/forsta-vinst');
+// s5: veckoligan (server/API.md)
+export const liga = () => api('/liga');
+export const ligaLopp = (poang) => api('/liga/lopp', { poang });
 // telefonens APNs-token; tom token = stäng av notiserna (servern glömmer alla telefoner för spelaren)
 export const pushToken = (token, lang = 'sv') => api('/token', { token: token || '', lang });
 export const vanMed = (kod) => V.vanner.find((v) => v.kod === kod);

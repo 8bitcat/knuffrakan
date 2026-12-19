@@ -35,6 +35,14 @@ const kodRen = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const fmtDag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' });
 const fmtTim = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', hour: '2-digit', hourCycle: 'h23' });
 const dagSv = (t = Date.now()) => fmtDag.format(new Date(t));
+// veckoligan (s5): ISO-vecka i svensk tid, «2026-V51»; veckan slutar söndag 24:00 svensk tid
+const veckaSv = (t = Date.now()) => {
+  const d = new Date(dagSv(t) + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7;
+  const tor = new Date(+d - dow * 864e5 + 3 * 864e5), y = tor.getUTCFullYear(), jan4 = new Date(Date.UTC(y, 0, 4));
+  const w = 1 + Math.round(((tor - jan4) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+  return { vecka: `${y}-V${String(w).padStart(2, '0')}`, dagarKvar: 7 - dow };
+};
+const DIVISIONER = 4, LIGA_MAX_POANG = 60, LIGA_VISA = 10;
 const igar = (dag) => new Date(Date.parse(dag + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
 const natt = (t = Date.now()) => { const h = +fmtTim.format(new Date(t)); return h >= 21 || h < 8; };   // ingen push 21–08 (utom bjud/vän)
 
@@ -110,7 +118,10 @@ export default {
       return svar({ ok: true, ...(await hub.stada((Array.isArray(d.koder) ? d.koder : []).map(kodRen).filter((k) => KOD_RE.test(k)))) });
     }
     if (!VAGAR.has(url.pathname)) return svar({ ok: false, fel: 'okänd adress' }, 404);
-    const r = await hub.anrop(url.pathname, d, Date.now());
+    // testklocka (bara med TEST_NYCKEL): veckoligans skifte går att prova utan att vänta en vecka
+    const testNu = env.TEST_NYCKEL && String(d.nyckel || '') === env.TEST_NYCKEL && Number.isFinite(+d.testNu) ? +d.testNu : 0;
+    d.testKlocka = !!testNu;   // ligan räknar då i egna veckor («T2027-V09») och rör aldrig de riktiga
+    const r = await hub.anrop(url.pathname, d, testNu || Date.now());
     const push = r.push || [];
     if (push.length && d.vanta === true) r.body.push = await skickaAlla(env, hub, push);
     else if (push.length) ctx.waitUntil(skickaAlla(env, hub, push));
@@ -118,7 +129,7 @@ export default {
   },
 };
 const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort', '/van/lista', '/inne', '/bjud', '/lopp', '/present',
-  '/brevlada', '/forsta-vinst']);
+  '/brevlada', '/forsta-vinst', '/liga', '/liga/lopp']);
 
 // ---------- Hubben: allt som sparas, i SQLite ----------
 // spelare  kod (vänkod), h = sha256(hemlig), namn, vervad_av, belonade (värvningar som gett KR), vinst (första vunna
@@ -128,6 +139,8 @@ const VAGAR = new Set(['/registrera', '/token', '/van/lagg-till', '/van/ta-bort'
 // sparr    (typ, fran, till) → v: present = dagen, inne = senaste pushen (ms)
 // brevlada id, kod, typ ('kr'), belopp, fran, namn, varfor ('present'|'vervning')
 // bjudlogg (kod, t, n)
+// liga     kod → div (0 brons … 3 diamant), senast (veckan som sist räknades ihop), utfall (-1 ner, 0, 1 upp), plats, kr
+// ligapoang (vecka, kod) → div, poang, lopp, namn       meta  k → v (ligavecka = veckan som pågår)
 const fel = (text, status = 400) => ({ status, body: { ok: false, fel: text } });
 const ok = (data = {}, push = []) => ({ status: 200, body: { ok: true, ...data }, push });
 
@@ -148,7 +161,47 @@ export class Hub extends DurableObject {
       CREATE INDEX IF NOT EXISTS brevlada_kod ON brevlada (kod);
       CREATE TABLE IF NOT EXISTS bjudlogg (kod TEXT NOT NULL, t INTEGER NOT NULL, n INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS bjudlogg_kod ON bjudlogg (kod, t);
+      CREATE TABLE IF NOT EXISTS liga (kod TEXT PRIMARY KEY, div INTEGER NOT NULL DEFAULT 0, senast TEXT, utfall INTEGER, plats INTEGER, kr INTEGER);
+      CREATE TABLE IF NOT EXISTS ligapoang (vecka TEXT NOT NULL, kod TEXT NOT NULL, div INTEGER NOT NULL, poang INTEGER NOT NULL, lopp INTEGER NOT NULL, namn TEXT, PRIMARY KEY (vecka, kod));
+      CREATE INDEX IF NOT EXISTS ligapoang_div ON ligapoang (vecka, div, poang);
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
     `);
+  }
+
+  // veckoligan: första anropet en ny vecka räknar ihop den förra. Per division: översta 20 % (minst 1) går upp,
+  // nedersta 20 % (minst 5 i divisionen) går ner. KR i brevlådan: 1:a 1000 × (div+1), 2–3: 500 × (div+1), övriga uppflyttade 250 × (div+1).
+  ligaSkifte(nu, pre = '') {
+    const vecka = pre + veckaSv(nu).vecka, mk = 'ligavecka' + pre, m = this.rad('SELECT v FROM meta WHERE k = ?', mk);
+    if (m?.v === vecka) return;
+    if (m && m.v > vecka) return;   // klockan gick bakåt: räkna aldrig ihop en vecka två gånger
+    this.sql.exec('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', mk, vecka);
+    if (!m) return;
+    const forra = m.v;
+    for (let div = 0; div < DIVISIONER; div++) {
+      const r = this.rader('SELECT kod FROM ligapoang WHERE vecka = ? AND div = ? AND poang > 0 ORDER BY poang DESC, lopp ASC', forra, div);
+      const n = r.length; if (!n) continue;
+      const upp = div < DIVISIONER - 1 ? Math.max(1, Math.floor(n * 0.2)) : 0, ner = div > 0 && n >= 5 ? Math.floor(n * 0.2) : 0;
+      r.forEach((x, i) => {
+        const utfall = i < upp ? 1 : i >= n - ner ? -1 : 0;
+        const kr = i === 0 ? 1000 * (div + 1) : i < 3 ? 500 * (div + 1) : utfall === 1 ? 250 * (div + 1) : 0;
+        this.sql.exec('INSERT INTO liga (kod, div, senast, utfall, plats, kr) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(kod) DO UPDATE SET div = excluded.div, senast = excluded.senast, utfall = excluded.utfall, plats = excluded.plats, kr = excluded.kr',
+          x.kod, Math.max(0, Math.min(DIVISIONER - 1, div + utfall)), forra, utfall, i + 1, kr);
+        if (kr) this.sql.exec("INSERT INTO brevlada (kod, typ, belopp, fran, namn, varfor, t) VALUES (?, 'kr', ?, NULL, 'Veckoligan', 'liga', ?)", x.kod, kr, nu);
+      });
+    }
+    this.sql.exec('DELETE FROM ligapoang WHERE vecka < ? AND substr(vecka, 1, 1) = substr(?, 1, 1)', forra, forra);   // bara förra och denna veckan sparas
+  }
+  ligaLage(mig, nu, pre = '') {
+    const v = veckaSv(nu), vecka = pre + v.vecka, dagarKvar = v.dagarKvar;
+    const l = this.rad('SELECT * FROM liga WHERE kod = ?', mig), div = l?.div ?? 0;
+    const jag = this.rad('SELECT poang, lopp FROM ligapoang WHERE vecka = ? AND kod = ?', vecka, mig);
+    const antal = this.rad('SELECT COUNT(*) AS n FROM ligapoang WHERE vecka = ? AND div = ?', vecka, div).n;
+    const plats = jag ? this.rad('SELECT COUNT(*) AS n FROM ligapoang WHERE vecka = ? AND div = ? AND poang > ?', vecka, div, jag.poang).n + 1 : null;
+    const lista = this.rader('SELECT kod, namn, poang FROM ligapoang WHERE vecka = ? AND div = ? ORDER BY poang DESC, lopp ASC LIMIT ?', vecka, div, LIGA_VISA)
+      .map((r) => ({ namn: r.namn || '?', poang: r.poang, jag: r.kod === mig }));
+    return { vecka, dagarKvar, div, poang: jag?.poang || 0, lopp: jag?.lopp || 0, plats, antal,
+      upp: div < DIVISIONER - 1 ? Math.max(1, Math.floor(antal * 0.2)) : 0, ner: div > 0 && antal >= 5 ? Math.floor(antal * 0.2) : 0, lista,
+      forra: l?.senast ? { vecka: l.senast, utfall: l.utfall, plats: l.plats, kr: l.kr } : null };
   }
 
   rader(q, ...b) { return this.sql.exec(q, ...b).toArray(); }
@@ -300,6 +353,21 @@ export class Hub extends DurableObject {
         return ok({ saker });
       }
 
+      case '/liga': {
+        const pre = d.testKlocka ? 'T' : '';
+        this.ligaSkifte(nu, pre);
+        return ok({ liga: this.ligaLage(mig, nu, pre) });
+      }
+      case '/liga/lopp': {
+        // ett onlinelopp: poängen räknas av spelet (placering + vrak), servern klämmer till 0–60 per lopp
+        const p = Math.max(0, Math.min(LIGA_MAX_POANG, Math.round(+d.poang || 0)));
+        const pre = d.testKlocka ? 'T' : '';
+        this.ligaSkifte(nu, pre);
+        const vecka = pre + veckaSv(nu).vecka, div = this.rad('SELECT div FROM liga WHERE kod = ?', mig)?.div ?? 0;
+        this.sql.exec('INSERT INTO ligapoang (vecka, kod, div, poang, lopp, namn) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(vecka, kod) DO UPDATE SET poang = poang + excluded.poang, lopp = lopp + 1, namn = excluded.namn',
+          vecka, mig, div, p, jag.namn);
+        return ok({ liga: this.ligaLage(mig, nu, pre), fick: p });
+      }
       case '/forsta-vinst': {
         // första vunna racet: är spelaren värvad får både värvaren och spelaren KR (en gång, högst 10 per värvare)
         if (jag.vinst) return ok();
@@ -325,11 +393,12 @@ export class Hub extends DurableObject {
     if (!koder.length) return { borttagna: 0 };
     const q = koder.map(() => '?').join(', ');
     const n = this.rad(`SELECT COUNT(*) AS n FROM spelare WHERE kod IN (${q})`, ...koder).n;
-    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
+    for (const tab of ['tokens', 'brevlada', 'bjudlogg', 'liga', 'ligapoang', 'spelare']) this.sql.exec(`DELETE FROM ${tab} WHERE kod IN (${q})`, ...koder);
     this.sql.exec(`DELETE FROM brevlada WHERE fran IN (${q})`, ...koder);
     for (const tab of ['vanner', 'par']) this.sql.exec(`DELETE FROM ${tab} WHERE a IN (${q}) OR b IN (${q})`, ...koder, ...koder);
     this.sql.exec(`DELETE FROM sparr WHERE fran IN (${q}) OR till IN (${q})`, ...koder, ...koder);
     this.sql.exec(`UPDATE spelare SET vervad_av = NULL WHERE vervad_av IN (${q})`, ...koder);
+    this.sql.exec("DELETE FROM meta WHERE k = 'ligaveckaT'");   // testklockans vecka, så att nästa test får ett skifte igen
     return { borttagna: n };
   }
 }

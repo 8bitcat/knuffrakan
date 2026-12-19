@@ -88,7 +88,7 @@ export function utmaningRad(r) {
 // något att hämta eller göra i dag (pricken på knappen)
 export const dagensPrick = () => { const d = st(); return !d.utm.lopp || d.u.some((u) => !u.klar); };
 
-export function visaDagens({ starta, topplista }) {
+export function visaDagens({ starta, topplista, liga }) {
   const el = panel('dagpop', '📅 DAGENS');
   const d = st(), { regel, bana } = dagensUtmaning();
   const tr = TRACKS.find((x) => x.id === bana);
@@ -101,11 +101,13 @@ export function visaDagens({ starta, topplista }) {
       <div class="dknappar"><button class="big" id="dkor">${t('KÖR UTMANINGEN')}</button>${topplista ? `<button class="small" id="dtopp">🏆 ${t('Topplistan')}</button>` : ''}</div></div>
     <div class="dupph"><b>📋 ${t('DAGENS UPPDRAG')}</b><span>${d.alla ? '✓ ' + t('Alla klara!') : t('Alla tre: +{kr} KR', { kr: fmtKr(ALLA_KR) })}</span></div>
     ${d.u.map(rad).join('')}
+    ${liga ? `<button class="dliga" id="dliga">🏆 ${t('VECKOLIGAN')}<small>${t('Onlinelopp ger poäng · nya divisioner varje måndag')}</small></button>` : ''}
     <p class="lsub">${t('Nya uppdrag och en ny utmaning varje dag vid midnatt.')}</p>`;
   el.querySelector('.abody').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'dkor') { stang('dagpop'); starta(dagensUtmaning()); }
     if (b.id === 'dtopp') topplista();
+    if (b.id === 'dliga') liga();
   };
   oppna('dagpop');
 }

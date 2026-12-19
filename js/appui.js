@@ -201,7 +201,7 @@ function tomBrevlada() {
   for (const b of VN.taBrev()) {
     if (b.typ !== 'kr') continue;
     geKr(b.belopp);
-    H.hud.toast(b.varfor === 'present' ? t('🎁 {n} skickade {kr} KR', { n: b.namn, kr: fmtKr(b.belopp) }) : t('🎉 +{kr} KR från {n}', { n: b.namn, kr: fmtKr(b.belopp) }), 'good');
+    H.hud.toast(b.varfor === 'liga' ? t('🏆 Veckoligan: +{kr} KR', { kr: fmtKr(b.belopp) }) : b.varfor === 'present' ? t('🎁 {n} skickade {kr} KR', { n: b.namn, kr: fmtKr(b.belopp) }) : t('🎉 +{kr} KR från {n}', { n: b.namn, kr: fmtKr(b.belopp) }), 'good');
   }
   uppdateraBadge();
 }

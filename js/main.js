@@ -28,6 +28,7 @@ import { visaDagens, dagensEfterRace, utmaningResultat, utmaningRad, dagensPrick
 import { extraSponsorer, visaHandelse } from './handelse.js?v=47';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
 import { P as prog, LACKER, agdaLacker, fmtKr } from './prog.js?v=47';
 import { TRIM, TRIM_PRIS, TRIM_MAX, minTrim, kopTrim } from './trim.js?v=47';
+import { ligaEfterLopp, ligaRad, raknas as ligaRaknas, visaLiga } from './liga.js?v=47';
 import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=47';
 import { startaSkroll } from './skroll.js?v=47';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
@@ -183,6 +184,10 @@ async function boot() {
     } catch (e) { console.warn('uppdrag', e); }
     // s2: karriären – stjärnor, KR och nästa lopp i cupen
     const k = game.karriar;
+    // s5: veckoligan – onlinelopp med minst en annan människa ger poäng (svaret kommer efter en stund)
+    if (ligaRaknas(game)) {
+      ligaEfterLopp(me.place, me.kos || 0).then((r) => { if (r && game.net) hud.setKarriar(ligaRad(r)); }).catch((e) => console.warn('liga', e));
+    }
     if (k && !game.net) {
       try { const r = karriarResultat(k, me.place); if (r.cupKlar) try { window.stats8?.h('karriar_cup_klar', { plats: CUPER[k.cup].id }); } catch { /* ok */ } hud.igenTxt = r.sista ? t('TILL KARRIÄREN') : t('NÄSTA LOPP'); hud.setKarriar(karriarRad(k)); uppdateraBadge(); } catch (e) { console.warn('karriär', e); }
     }
@@ -305,7 +310,7 @@ async function boot() {
   };
   bind('play', 'onclick', () => { slutaKarriar(); startOnline(PUBLIC); });
   bind('karrbtn', 'onclick', () => visaKarriar(startaKarriar));
-  bind('dagbtn', 'onclick', () => visaDagens({ starta: startaDagens, topplista: gcState().available ? () => gcShow('dagens') : null }));
+  bind('dagbtn', 'onclick', () => visaDagens({ starta: startaDagens, topplista: gcState().available ? () => gcShow('dagens') : null, liga: visaLiga }));
   dagPrick();
   window.__solo = startSolo;                                     // testverktygen (ingen knapp längre)
   // GÅ MED I RUM: en skylt med koden. Finns rummet går man med, annars skapas det (Grand Prix väljs i lobbyn).

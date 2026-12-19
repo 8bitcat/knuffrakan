@@ -24,6 +24,8 @@ styrtecken och `<>`).
 | `/present` | `{hemlig, till}` | `{}` – 300 KR, högst en per vänpar och dag; push «X skickade 300 KR. Skicka tillbaka och få 300 själv.» |
 | `/brevlada` | `{hemlig}` | `{saker:[{id, typ:'kr', belopp, fran, namn, varfor:'present'\|'vervning'}]}` – och tömmer lådan |
 | `/forsta-vinst` | `{hemlig}` | `{}` – spelaren vann sitt första race. Är spelaren värvad (`vervadAv`) och värvaren har < 10 belönade: 1000 KR i båda brevlådorna (`varfor:'vervning'`), en gång |
+| `/liga` | `{hemlig}` | `{liga:{vecka, dagarKvar, div, poang, lopp, plats, antal, upp, ner, lista:[{namn, poang, jag}], forra}}` – veckoligan (s5): `div` 0 Brons … 3 Diamant, `lista` = de 10 bästa i spelarens division, `upp`/`ner` = hur många som flyttas, `forra` = `{vecka, utfall (-1/0/1), plats, kr}` från senaste veckan spelaren var med |
+| `/liga/lopp` | `{hemlig, poang}` | `{liga, fick}` – ett onlinelopp: poängen (spelet räknar: 21 − placering + 2 per vrak + 5 för vinst) kläms till 0–60. Veckan är ISO-vecka i svensk tid och slutar söndag 24:00. Första anropet en ny vecka räknar ihop den förra: översta 20 % (minst 1) upp, nedersta 20 % ner (bara med minst 5 i divisionen), KR i brevlådan (`varfor:'liga'`, `namn:'Veckoligan'`): 1:a 1000 × (div+1), 2–3: 500 × (div+1), övriga uppflyttade 250 × (div+1) |
 
 Gränser: högst 100 vänner, högst 20 inbjudningar per timme, push aldrig 21–08 svensk tid utom `bjud` och
 vänförfrågan. Token som Apple svarar 410/`BadDeviceToken`/`Unregistered` på tas bort. Högst 5 telefoner per spelare.
@@ -35,6 +37,7 @@ Förtydliganden:
 - `/van/lista`: `rum` och `titel` är det vännen skickade i sitt senaste `/inne`; `rum` är `null` när vännen inte är inne.
   `vanstreak` är 0 om paret inte kört i dag eller i går.
 - `/bjud`: `skickade` = antal vänner i `till` som fick inbjudan (koder som inte är vänner hoppas över).
+- Alla anrop tar också `nyckel` + `testNu` (ms, bara med TEST_NYCKEL): ligan räknar då med den tiden i egna veckor (`T2027-V09`) som aldrig blandas med de riktiga.
 - Alla anrop tar också `vanta: true` (bara för test): svaret får `push:[{till, typ, status, reason}]` med Apples svar.
 - Finns inte (fanns i Kurvkungen): `/rekord`, `/topplista`, `/veckotid`, `/forsta-gp` → 404.
 

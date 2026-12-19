@@ -5,15 +5,15 @@
 // «Fler spel» visar alla våra andra spel som är ute i App Store (js/flerspel8.js oförändrad, listan från
 // appar.8bitcat.io), med ikon och namn. Utan nät: reservlistan js/flerspel-lista.js och ikonerna i img/flerspel/.
 // Ett tryck öppnar App Store. Ingen belöning för att installera ett annat spel – rutan är en ren länk.
-import { panel, oppna, stang } from './appui.js?v=46';
-import { t, LANGS, LANG, bytSprak, IS_APP } from './i18n.js?v=46';
-import { gcShow, gcState } from './gamecenter.js?v=46';
-import { betygsatt } from './betyg.js?v=46';
-import { startaGuide } from './guide.js?v=46';
-import { FLERSPEL_RESERV } from './flerspel-lista.js?v=46';
-import { P, spara } from './prog.js?v=46';
-import { kanKopa, aterstall } from './butik.js?v=46';
-import { notisApp, vanPush } from './notiser.js?v=46';   // notisernas val läses när appen läggs undan
+import { panel, oppna, stang } from './appui.js?v=47';
+import { t, LANGS, LANG, bytSprak, IS_APP } from './i18n.js?v=47';
+import { gcShow, gcState } from './gamecenter.js?v=47';
+import { betygsatt } from './betyg.js?v=47';
+import { startaGuide } from './guide.js?v=47';
+import { FLERSPEL_RESERV } from './flerspel-lista.js?v=47';
+import { P, spara } from './prog.js?v=47';
+import { kanKopa, aterstall } from './butik.js?v=47';
+import { notisApp, vanPush } from './notiser.js?v=47';   // notisernas val läses när appen läggs undan
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

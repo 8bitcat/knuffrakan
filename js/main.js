@@ -1,33 +1,33 @@
 // Uppstart: laddning, meny, garage, spelloop.
 import * as THREE from 'three';
-import { CONF, VERSION, PROTO, TITLES } from './config.js?v=46';
-import { Game } from './game.js?v=46';
-import { Music, SPELETS } from './music.js?v=46';
-import { HUD } from './hud.js?v=46';
-import { GameAudio } from './audio.js?v=46';
-import { Input } from './input.js?v=46';
-import { SHAPES } from './carmodel.js?v=46';
-import { makeCarView } from './vehicles3d.js?v=46';
-import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=46';
-import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=46';
-import { logoCanvas } from './world.js?v=46';
-import { BotBrain } from './ai.js?v=46';
-import { connectRoom, NetHost, NetClient } from './net.js?v=46';
-import { TRACKS } from './track.js?v=46';
-import { SOUND_OPTS } from './sounds.js?v=46';
-import { newGP } from './gp.js?v=46';
-import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=46';
-import { MOBILE, TOUCH, Q } from './mobile.js?v=46';
-import { startaAppuppdatering } from './appuppdatering.js?v=46';
-import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge, visaButik } from './appui.js?v=46';
-import { t, satPek, satAppVersion, brand } from './i18n.js?v=46';   // 15 språk (laddas tidigt: översätter index.html direkt)
-import { initMer, visaInstallningar } from './mer.js?v=46';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
-import { startaGuide } from './guide.js?v=46';   // 📖 guiden första gången (1.1)
-import { gcLogin } from './gamecenter.js?v=46';
-import { extraSponsorer, visaHandelse } from './handelse.js?v=46';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
-import { P as prog, LACKER, agdaLacker } from './prog.js?v=46';
-import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=46';
-import { startaSkroll } from './skroll.js?v=46';
+import { CONF, VERSION, PROTO, TITLES } from './config.js?v=47';
+import { Game } from './game.js?v=47';
+import { Music, SPELETS } from './music.js?v=47';
+import { HUD } from './hud.js?v=47';
+import { GameAudio } from './audio.js?v=47';
+import { Input } from './input.js?v=47';
+import { SHAPES } from './carmodel.js?v=47';
+import { makeCarView } from './vehicles3d.js?v=47';
+import { VTYPES, KINDS, typeOf, SPECIALS } from './vtypes.js?v=47';
+import { makeLivery, PALETTES, PATTERNS, SPONSORS, randomSpec } from './livery.js?v=47';
+import { logoCanvas } from './world.js?v=47';
+import { BotBrain } from './ai.js?v=47';
+import { connectRoom, NetHost, NetClient } from './net.js?v=47';
+import { TRACKS } from './track.js?v=47';
+import { SOUND_OPTS } from './sounds.js?v=47';
+import { newGP } from './gp.js?v=47';
+import { GEAR, GEAR_IDS, SLOTS, BUDGET, cleanGear, gearCost, toggleGear, randomGear, blockedSlot } from './gear.js?v=47';
+import { MOBILE, TOUCH, Q } from './mobile.js?v=47';
+import { startaAppuppdatering } from './appuppdatering.js?v=47';
+import { initAppUI, kindKnapp, kindValt, agdKind, efterRace, panel, oppna, stang, uppdateraBadge, visaButik } from './appui.js?v=47';
+import { t, satPek, satAppVersion, brand } from './i18n.js?v=47';   // 15 språk (laddas tidigt: översätter index.html direkt)
+import { initMer, visaInstallningar } from './mer.js?v=47';   // ⚙️ inställningar, språklistan, Fler spel (1.1)
+import { startaGuide } from './guide.js?v=47';   // 📖 guiden första gången (1.1)
+import { gcLogin } from './gamecenter.js?v=47';
+import { extraSponsorer, visaHandelse } from './handelse.js?v=47';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
+import { P as prog, LACKER, agdaLacker } from './prog.js?v=47';
+import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=47';
+import { startaSkroll } from './skroll.js?v=47';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
 
 // anonym statistik till stats.8bitcat.io (js/stats8.js): slumpat id, vilka dagar och stegen i js/appui.js efterRace.

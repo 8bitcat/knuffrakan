@@ -13,8 +13,8 @@
 // Språket väljs en gång när sidan laddas: ?lang=<id> (test, sparas inte) → localStorage knuff_lang → telefonens/
 // webbläsarens språk → engelska. Språkknappen i menyn öppnar listan; ett val sparas och sidan laddas om
 // (då byggs bottarnas namn, skyltarna ute på banan och loggan om på rätt språk).
-import { EN } from './lang_en.js?v=46';
-import { EN_SPEL } from './lang_en_spel.js?v=46';
+import { EN } from './lang_en.js?v=47';
+import { EN_SPEL } from './lang_en_spel.js?v=47';
 
 export const LANGS = [
   ['en', 'English'], ['sv', 'Svenska'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['it', 'Italiano'],
@@ -44,7 +44,7 @@ export const EN_LANG = LANG !== 'sv';
 // språkets ordlista: engelskan som grund, språkets egen fil ovanpå (top-level await: laddas innan något ritas)
 let DICT = ENG;
 if (LANG !== 'sv' && LANG !== 'en') {
-  try { const m = await import(`./lang/${LANG}.js?v=46`); DICT = Object.assign({}, ENG, m.T || {}); }
+  try { const m = await import(`./lang/${LANG}.js?v=47`); DICT = Object.assign({}, ENG, m.T || {}); }
   catch (e) { console.warn('språket saknas:', LANG, e && e.message); }
 }
 

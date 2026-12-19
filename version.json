@@ -1,7 +1,7 @@
 {
-  "version": "0.31.0",
-  "proto": 46,
-  "title": "Målfirande, synlig återkomst, kamera vid krasch, resultatanimation, nytt fordon firas, kameraåkning in i loppet",
-  "zip": "app-paket/knuffrakan-0.31.0.zip",
-  "sha256": "f3f4566323bebe41ec78088257eb2d2f1bd6fb4a89dbd73a96d3d435923617a5"
+  "version": "0.32.0",
+  "proto": 47,
+  "title": "Snabblopp med 1 varv och Karriären med fem cuper",
+  "zip": "app-paket/knuffrakan-0.32.0.zip",
+  "sha256": "ffe853e23df7d1bfc5a4fd1902341ad6a7eb692f7a3bd0c52e618fde7f0ac1ff"
 }

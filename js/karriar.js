@@ -2,9 +2,9 @@
 // Upp till 3 stjärnor per lopp (1:a = 3, topp 3 = 2, topp 10 = 1). Bästa resultatet per lopp sparas.
 // Nästa cup låses upp med 6 stjärnor i cupen före. Varje ny stjärna ger 250 KR, en hel cup första gången ger cupens pris.
 // main.js startar loppen (startaKarriar) och går vidare (nastaKarriar); här finns data, poäng och panelen.
-import { P, spara, geKr, fmtKr } from './prog.js?v=46';
-import { panel, oppna, stang } from './appui.js?v=46';
-import { t } from './i18n.js?v=46';
+import { P, spara, geKr, fmtKr } from './prog.js?v=47';
+import { panel, oppna, stang } from './appui.js?v=47';
+import { t } from './i18n.js?v=47';
 
 export const CUPER = [
   { id: 'bakgard', namn: 'BAKGÅRDSCUPEN', ikon: '🛢️', banor: ['hoppbacken', 'host', 'strand', 'snoberget'], bottar: 0.45, kr: 1500 },

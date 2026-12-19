@@ -4,6 +4,7 @@
 import { CONF } from './config.js?v=47';
 import { gridSlots } from './world.js?v=47';
 import { gpLaps } from './gp.js?v=47';
+import { fartMul } from './trim.js?v=47';
 import { t } from './i18n.js?v=47';
 
 export class Race {
@@ -162,8 +163,9 @@ export class Race {
           const d = o.prog - c.prog;
           if (d > 4 && d < 42 && Math.abs(o.trk.lat - c.trk.lat) < 2.4) { kmh += CONF.DRAFT_KMH; c.drafting = true; break; }
         }
-        c.veh.vmax = kmh / 3.6;
-        c.veh.powerMul = 1 + Math.min(rank, CONF.STEP_CAP) * 0.03;
+        const fm = fartMul(c);   // s4: motorn
+        c.veh.vmax = kmh * fm / 3.6;
+        c.veh.powerMul = (1 + Math.min(rank, CONF.STEP_CAP) * 0.03) * fm;
         if (c.prog >= this.dist) {
           c.finished = true; c.finishT = this.raceT; c.finishPlace = ++this.finishCount;
           if (this.finishCount === 1) { this.closeT = CONF.CLOSE_AFTER_WIN; this.lastWinner = c.name; g.onWinner?.(c); }

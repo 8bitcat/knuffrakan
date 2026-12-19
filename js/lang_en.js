@@ -545,4 +545,17 @@ export const EN = {
   'Nya uppdrag och en ny utmaning varje dag vid midnatt.': 'New missions and a new challenge every day at midnight.',
   'Klart': 'Done',
   '📋 Alla dagens uppdrag klara! +1 000 KR': '📋 All daily missions done! +1,000 KR',
+  // ---------- s4: trimningen ----------
+  '⚙️ TRIMNING': '⚙️ TUNING',
+  'MOTOR': 'ENGINE',
+  'PANSAR': 'ARMOR',
+  'DÄCK': 'TIRES',
+  '+2 % toppfart och kraft per nivå': '+2% top speed and power per level',
+  '−5 % skada per nivå': '−5% damage per level',
+  '+3 % grepp per nivå': '+3% grip per level',
+  'Trimningen gäller {f}. Varje fordon trimmas för sig.': 'Tuning applies to the {f}. Each vehicle is tuned separately.',
+  'MAX': 'MAX',
+  'Köp fordonet först, sedan kan du trimma det.': 'Buy the vehicle first, then you can tune it.',
+  'Du har inte tillräckligt med KR. Kör lopp eller hämta dagens bonus.': 'You don\'t have enough KR. Drive races or collect the daily bonus.',
+  '⚙️ {s} nivå {n}!': '⚙️ {s} level {n}!',
 };

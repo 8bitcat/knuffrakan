@@ -394,3 +394,19 @@
 .dpoang { font: italic 900 28px "Exo 2", sans-serif; color: #fff; }
 /* s3: DAGENS tog en plats i menyraden; STYRNING finns under ⚙️ Inställningar → Styrning (knappen finns kvar dold, inställningarna klickar på den) */
 body.touchui .row2 #mtouch { display: none; }
+/* s4: trimningen i garaget */
+#gtrim { display: grid; gap: 8px; }
+#gtrim.hidden { display: none; }
+.trad { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.06); }
+.trad .tik { font-size: 28px; text-align: center; }
+.trad .tmid b { display: block; font: italic 900 17px "Exo 2", sans-serif; }
+.trad .tmid small { display: block; font: 600 12px Montserrat, sans-serif; color: var(--txt2); }
+.trad .tniv { display: flex; gap: 4px; margin-top: 5px; }
+.trad .tniv i { width: 22px; height: 7px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); transform: skewX(-20deg); }
+.trad .tniv i.pa { background: #c4ff3a; box-shadow: 0 0 6px rgba(196, 255, 58, 0.6); }
+.trad .big.kr { min-height: 48px; padding: 6px 14px; font-size: 17px; white-space: nowrap; }
+.trad .big.kr.fattig { opacity: 0.55; }
+.trad .tmax { font: italic 900 18px "Exo 2", sans-serif; color: #c4ff3a; padding: 0 12px; }
+/* s4: tre flikar i garaget på en rad */
+.gtabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gtabs button { padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(12px, 1.9vw, 15px); }

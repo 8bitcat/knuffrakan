@@ -17,6 +17,7 @@ import { FX, Trails } from './fx.js?v=47';
 import { NameTag, SpeedPlate } from './tags.js?v=47';
 import { RemoteVeh, carInfo } from './net.js?v=47';
 import { Weapons } from './weapons.js?v=47';
+import { skadaMul, greppMul } from './trim.js?v=47';
 import { TrackEvents } from './events.js?v=47';
 import { newGP, shuffledTracks, award, Podium } from './gp.js?v=47';
 import { Q, carLod, BlobShadows } from './mobile.js?v=47';
@@ -593,6 +594,7 @@ export class Game {
     for (const car of this.cars) {
       if (car.brain) car.brain.update(dt, car, this);
       else Object.assign(car.veh.input, car.remote ? car.remoteInput : inp);
+      car.veh.gripMul = greppMul(car);   // s4: däcken
       if (car.malSkydd) car.health = 100;   // i mål: ingen skada (a1)
     }
     // specialförmågorna vilar under starten (ingen kanonsalva in i ryggarna på griden)
@@ -621,9 +623,10 @@ export class Game {
     this.weapons.step(dt);
     this.events?.step(dt);
     this.race.update(dt);
-    // s3 dagens utmaning «Dubbel skada»: varje skada räknas en gång till (alla vägar: smällar, vapen, lava …)
-    if (this.dagSkada > 1 && this.mode !== 'client') for (const car of this.cars) {
-      if (car._hp != null && car.health < car._hp && !car.wrecked) { car.health -= (car._hp - car.health) * (this.dagSkada - 1); if (car.health <= 0) this.wreck(car); }
+    // skadan skalas efter steget (alla vägar: smällar, vapen, lava …): s3 dagens «Dubbel skada» och s4 trimningens pansar
+    if (this.mode !== 'client') for (const car of this.cars) {
+      const mul = (this.dagSkada || 1) * skadaMul(car);
+      if (mul !== 1 && car._hp != null && car.health < car._hp && !car.wrecked) { car.health = car._hp - (car._hp - car.health) * mul; if (car.health <= 0) this.wreck(car); }
       car._hp = car.health;
     }
     for (const car of this.cars) this.carState(car, dt);

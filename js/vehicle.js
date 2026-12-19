@@ -210,7 +210,7 @@ export class Vehicle {
     }
 
     let grounded = 0;
-    const gripK = this.sim.track?.def?.grip ?? 1;          // banans grepp (isbanan < 1)
+    const gripK = (this.sim.track?.def?.grip ?? 1) * (this.gripMul ?? 1);   // banans grepp (isbanan < 1) × däcken (s4)
     for (const w of this.wheels) {
       _a.set(w.x, 0, w.z).applyQuaternion(this.quat).add(pos);
       this.ray.origin = { x: _a.x, y: _a.y, z: _a.z };

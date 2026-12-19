@@ -26,7 +26,8 @@ import { startaGuide } from './guide.js?v=47';   // 📖 guiden första gången 
 import { gcLogin, gcShow, gcState } from './gamecenter.js?v=47';
 import { visaDagens, dagensEfterRace, utmaningResultat, utmaningRad, dagensPrick } from './dagens.js?v=47';
 import { extraSponsorer, visaHandelse } from './handelse.js?v=47';   // 🎆 händelsen: vunna sponsorer + djuplänken   // Game Center (1.1, bara i appen)
-import { P as prog, LACKER, agdaLacker } from './prog.js?v=47';
+import { P as prog, LACKER, agdaLacker, fmtKr } from './prog.js?v=47';
+import { TRIM, TRIM_PRIS, TRIM_MAX, minTrim, kopTrim } from './trim.js?v=47';
 import { CUPER, karriarResultat, karriarRad, visaKarriar, stallBottar, aterstallBottar } from './karriar.js?v=47';
 import { startaSkroll } from './skroll.js?v=47';
 satPek(TOUCH);   // pekskärm: tipsen säger «vapenknappen»/knappens namn i stället för tangenterna E och F
@@ -205,6 +206,7 @@ async function boot() {
     name = ($('namein').value || '').trim().slice(0, 16) || t('Spelare');
     try { localStorage.setItem('knuff_namn', name); } catch { /* ok */ }
     spec.driver = name;
+    spec.trim = minTrim(agdKind(spec.kind));   // s4: trimningen följer med bilen
     // titel efter hur många race man vunnit/kört
     let st = { races: 0, wins: 0 };
     try { st = JSON.parse(localStorage.getItem('knuff_stats') || '{}'); } catch { /* ok */ }
@@ -355,9 +357,30 @@ async function boot() {
     gtab = tab;
     $('glook').classList.toggle('hidden', tab !== 'look');
     $('ggear').classList.toggle('hidden', tab !== 'gear');
+    $('gtrim').classList.toggle('hidden', tab !== 'trim');
+    $('grand').classList.toggle('hidden', tab === 'trim');
     for (const b of document.querySelectorAll('.gtabs button')) b.classList.toggle('on', b.dataset.tab === tab);
     $('grand').textContent = t(tab === 'gear' ? '🎲 Slumpa grejer' : '🎲 Slumpa');
     if (tab === 'gear') renderGear();
+    if (tab === 'trim') renderTrim();
+  };
+  // s4: trimningen av det valda fordonet (js/trim.js); köps för KR, gäller bara det fordonet
+  const renderTrim = () => {
+    const el = $('gtrim'), kind = spec.kind, ar = agdKind(kind) === kind, tr = minTrim(kind), kr = prog().kr;
+    const fnamn = t(VTYPES[kind].namn);
+    el.innerHTML = `<p class="lsub">${t('Trimningen gäller {f}. Varje fordon trimmas för sig.', { f: `<b>${fnamn.replace(/[&<>"]/g, '')}</b>` })}</p>` + (ar ? TRIM.map((x) => {
+      const lv = tr[x.id], max = lv >= TRIM_MAX, pris = TRIM_PRIS[lv];
+      return `<div class="trad"><span class="tik">${x.ikon}</span><div class="tmid"><b>${t(x.namn)}</b><small>${t(x.text)}</small>
+        <span class="tniv">${Array.from({ length: TRIM_MAX }, (_, i) => `<i class="${i < lv ? 'pa' : ''}"></i>`).join('')}</span></div>
+        ${max ? `<span class="tmax">${t('MAX')}</span>` : `<button class="big kr${kr < pris ? ' fattig' : ''}" data-trim="${x.id}"><i class="mynt"></i>${fmtKr(pris)}</button>`}</div>`;
+    }).join('') : `<div class="gfull">🔒 ${t('Köp fordonet först, sedan kan du trimma det.')}</div>`) + '<p class="lsub" id="gtrimmsg"></p>';
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-trim]'); if (!b) return;
+      const r = kopTrim(kind, b.dataset.trim);
+      if (r === 'kr') { $('gtrimmsg').textContent = t('Du har inte tillräckligt med KR. Kör lopp eller hämta dagens bonus.'); return; }
+      if (r === 'ok') { spec.trim = minTrim(kind); audio.beep?.(true); uppdateraBadge(); hud.toast(t('⚙️ {s} nivå {n}!', { s: t(TRIM.find((x) => x.id === b.dataset.trim).namn), n: minTrim(kind)[b.dataset.trim] }), 'good'); }
+      renderTrim();
+    };
   };
   const renderGear = () => {
     const mine = cleanGear(spec.gear, spec.kind), used = gearCost(mine, spec.kind);
@@ -443,6 +466,7 @@ async function boot() {
     renderShowcase(); markGarage();
   };
   function closeGarage() {
+    spec.trim = minTrim(agdKind(spec.kind));   // s4: trimningen följer med bilen (värden räknar den online)
     if (agdKind(spec.kind) !== spec.kind) { hud.toast(t('🔒 {a} är inte köpt än — du kör {b}', { a: t(VTYPES[spec.kind].namn), b: t(VTYPES[garageKind].namn) }), 'bad'); spec.kind = garageKind; saveSpec(spec); }
     $('garage').classList.add('hidden');
     $('menu').classList.remove('dim');

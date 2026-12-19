@@ -2,10 +2,10 @@
 // Poängen räknas här och skickas till servern (/liga/lopp, kläms där till 0–60). Söndag 24:00 flyttas översta 20 % upp och
 // nedersta 20 % ner, och belöningen kommer i brevlådan. Bara lopp med minst en annan människa räknas, så att man inte kan
 // fylla på mot bottar i ett eget rum.
-import { t } from './i18n.js?v=48';
-import { fmtKr } from './prog.js?v=48';
-import { panel, oppna } from './appui.js?v=48';
-import * as VN from './vanner.js?v=48';
+import { t } from './i18n.js?v=49';
+import { fmtKr } from './prog.js?v=49';
+import { panel, oppna } from './appui.js?v=49';
+import * as VN from './vanner.js?v=49';
 
 export const DIV = ['Brons', 'Silver', 'Guld', 'Diamant'];
 const DIVIKON = ['🥉', '🥈', '🥇', '💎'];

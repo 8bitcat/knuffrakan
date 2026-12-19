@@ -7,7 +7,7 @@
 // Ordning (6 steg): välkommen + GARAGE → ett fordon → KLAR → SPELA → STARTA RACE (lobbyn) → (ute på banan) GAS + styra + vapen/special/R.
 // På datorn (ingen pekskärm) förklaras tangenterna i stället för GAS och styrningen.
 // Statistik (js/stats8.js): guide_start, guide_klar, guide_hoppad.
-import { t, brand } from './i18n.js?v=48';
+import { t, brand } from './i18n.js?v=49';
 
 const NYCKEL = 'knuff_guide';
 const $ = (s) => document.querySelector(s);

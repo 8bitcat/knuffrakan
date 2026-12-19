@@ -3,10 +3,10 @@
 // Märket väljs helst bland dem man saknar, så att en samling går att fylla på ett par veckor. En dubblett blir 100 KR.
 // En hel samling ger samlingens egen lack (prog.js LACKER). Det valda märket sitter på bilens sidor (spec.dekal,
 // ritas i livery.js) och syns för alla i loppet.
-import { P, spara, geKr, geLack, LACKER, fmtKr } from './prog.js?v=48';
-import { panel, oppna } from './appui.js?v=48';
-import { t } from './i18n.js?v=48';
-import { SAMLINGAR, DEKAL } from './dekaltab.js?v=48';
+import { P, spara, geKr, geLack, LACKER, fmtKr } from './prog.js?v=49';
+import { panel, oppna } from './appui.js?v=49';
+import { t } from './i18n.js?v=49';
+import { SAMLINGAR, DEKAL } from './dekaltab.js?v=49';
 
 export const DUBBLETT_KR = 100;
 const st = () => { const s = P(); s.dekaler ||= {}; return s; };

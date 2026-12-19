@@ -2,10 +2,10 @@
 // Målas på en 1024×1024-canvas. Vänster sida = nedre halvan, höger = övre (vänd 180°),
 // taket i mitten. u = längs bilen (0 = nosen), v = runt tvärsnittet.
 import * as THREE from 'three';
-import { V } from './carmodel.js?v=48';
-import { Q } from './mobile.js?v=48';
-import { brand } from './i18n.js?v=48';
-import { DEKAL, EMOJI_FONT } from './dekaltab.js?v=48';
+import { V } from './carmodel.js?v=49';
+import { Q } from './mobile.js?v=49';
+import { brand } from './i18n.js?v=49';
+import { DEKAL, EMOJI_FONT } from './dekaltab.js?v=49';
 
 export const SPONSORS = [
   'SKRUTTKOLA', 'TURBOFIL', 'KANELBULLEN', 'PLÅTIS', 'RAKETOST', 'SNÖKRUT', 'BRUMBRUM', 'KROCKCOLA',

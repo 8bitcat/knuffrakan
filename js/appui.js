@@ -8,16 +8,16 @@
 //   RIKTIGA PENGAR (App Store): ljusa knappar med priset och etiketten «Riktiga pengar» (.rpris)
 // Saldot (#kbadge) syns i menyn, garaget och butiken, räknas upp/ner när det ändras och visar «+450 KR» som flygtext.
 // Ekonomin (js/prog.js) är orörd – här ändras bara hur den visas.
-import { VTYPES } from './vtypes.js?v=48';
-import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla, nyborjareKvar, erbjudandeEfterLopp, erbjudandeAktivt } from './prog.js?v=48';
-import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=48';
-import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=48';
-import * as VN from './vanner.js?v=48';
-import { t, brand, fmtDec } from './i18n.js?v=48';
-import { gcScore, gcAchieve } from './gamecenter.js?v=48';   // Game Center (1.1): topplistor och prestationer
-import { betygOgonblick } from './betyg.js?v=48';             // betygsfrågan i glada ögonblick (1.1)
-import { guideAktiv } from './guide.js?v=48';
-import { handelseEfterRace, initHandelse, cupSynlig, passUtdelning } from './handelse.js?v=48';   // 🎆 händelsen i spelet (1.1)
+import { VTYPES } from './vtypes.js?v=49';
+import { P, spara, harFordon, prisFor, kopFordon, geKr, raceKlart, bonusIdag, taBonus, streakNu, oppnad, fmtKr, PRODUKTER, PRIS, DAILY, dubbla, nyborjareKvar, erbjudandeEfterLopp, erbjudandeAktivt } from './prog.js?v=49';
+import { kop, aterstall, kanKopa, prisText, startaButik } from './butik.js?v=49';
+import { startaNotiser, fragaEnGang, notisApp, vanPush } from './notiser.js?v=49';
+import * as VN from './vanner.js?v=49';
+import { t, brand, fmtDec } from './i18n.js?v=49';
+import { gcScore, gcAchieve } from './gamecenter.js?v=49';   // Game Center (1.1): topplistor och prestationer
+import { betygOgonblick } from './betyg.js?v=49';             // betygsfrågan i glada ögonblick (1.1)
+import { guideAktiv } from './guide.js?v=49';
+import { handelseEfterRace, initHandelse, cupSynlig, passUtdelning } from './handelse.js?v=49';   // 🎆 händelsen i spelet (1.1)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

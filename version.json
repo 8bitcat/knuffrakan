@@ -1,7 +1,7 @@
 {
-  "version": "0.33.0",
-  "proto": 48,
-  "title": "Dagens uppdrag och utmaning, trimning i garaget och Veckoligan",
-  "zip": "app-paket/knuffrakan-0.33.0.zip",
-  "sha256": "ea88eda59937a083c667df2e50f4f81bd8ed957694cfda6470c07d4c1555b7f9"
+  "version": "0.34.0",
+  "proto": 49,
+  "title": "Två nya banor, Bakgatan och Skrotgården, och klistermärken i samlingar",
+  "zip": "app-paket/knuffrakan-0.34.0.zip",
+  "sha256": "29e13cc30d8122c400d130c46c8057870c14b17b740466d95e539ad9e20f3deb"
 }

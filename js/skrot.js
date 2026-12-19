@@ -4,7 +4,7 @@
 // självt, och varje spelare ser sitt eget (det påverkar inte loppet). Skräp som legat still en stund och inte syns
 // ställs tillbaka på sin plats, så att nästa varv också har något att knuffa.
 import * as THREE from 'three';
-import { F_GAP, F_TUNNEL, F_BRIDGE, F_RAMP, F_LAND, F_RAIL, F_KLAFF } from './track.js?v=48';
+import { F_GAP, F_TUNNEL, F_BRIDGE, F_RAMP, F_LAND, F_RAIL, F_KLAFF } from './track.js?v=49';
 
 const G = 26, RADIE = 2.4, VILA_T = 18;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1);

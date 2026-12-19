@@ -1,11 +1,11 @@
 // Racet: (lobby →) startgrid → nedräkning → race (ett varv) → resultat → lobby/ny grid.
 // Online samlas man i lobbyn (kör runt fritt) tills värden startar eller alla är redo.
 // Packracing: toppfarten styrs av placeringen (sist går fortast) + suget bakom bilar.
-import { CONF } from './config.js?v=48';
-import { gridSlots } from './world.js?v=48';
-import { gpLaps } from './gp.js?v=48';
-import { fartMul } from './trim.js?v=48';
-import { t } from './i18n.js?v=48';
+import { CONF } from './config.js?v=49';
+import { gridSlots } from './world.js?v=49';
+import { gpLaps } from './gp.js?v=49';
+import { fartMul } from './trim.js?v=49';
+import { t } from './i18n.js?v=49';
 
 export class Race {
   constructor(game) {

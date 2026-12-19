@@ -1,7 +1,7 @@
 {
-  "version": "0.32.0",
-  "proto": 47,
-  "title": "Snabblopp med 1 varv och Karriären med fem cuper",
-  "zip": "app-paket/knuffrakan-0.32.0.zip",
-  "sha256": "ffe853e23df7d1bfc5a4fd1902341ad6a7eb692f7a3bd0c52e618fde7f0ac1ff"
+  "version": "0.33.0",
+  "proto": 48,
+  "title": "Dagens uppdrag och utmaning, trimning i garaget och Veckoligan",
+  "zip": "app-paket/knuffrakan-0.33.0.zip",
+  "sha256": "ea88eda59937a083c667df2e50f4f81bd8ed957694cfda6470c07d4c1555b7f9"
 }

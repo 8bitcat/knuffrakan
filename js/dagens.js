@@ -3,12 +3,12 @@
 // Utmaningen är ett lopp mot bottarna på dagens bana med dagens regel. Poängen = placering + vrak (+ regelns bonus),
 // bästa resultatet för dagen skickas till Game Center-topplistan «dagens» (återkommande, nollas vid midnatt).
 // Första utmaningen varje dag ger 500 KR. main.js startar loppet (startaDagens) och skickar resultaten hit.
-import { P, spara, geKr, fmtKr } from './prog.js?v=47';
-import { panel, oppna, stang } from './appui.js?v=47';
-import { t } from './i18n.js?v=47';
-import { idag } from './handelse.js?v=47';
-import { TRACKS } from './track.js?v=47';
-import { gcScore } from './gamecenter.js?v=47';
+import { P, spara, geKr, fmtKr } from './prog.js?v=48';
+import { panel, oppna, stang } from './appui.js?v=48';
+import { t } from './i18n.js?v=48';
+import { idag } from './handelse.js?v=48';
+import { TRACKS } from './track.js?v=48';
+import { gcScore } from './gamecenter.js?v=48';
 
 const POOL = [
   { id: 'lopp3', text: 'Kör {n} lopp', n: 3, kr: 300 },

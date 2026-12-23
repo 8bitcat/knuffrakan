@@ -21,3 +21,56 @@
 - 2026-12-19 Bygge 1.1 (5): byggt hemma med xtool (spelversion 0.35.0, med köpen nyborjare/mastare/cuppass), VALID, IN_BETA_TESTING, Carl INSTALLED. Inskickskoll 0 fel (varningen om iPad: 7 iPad-bilder finns). Likhetskoll 2–3 % mot Kurvkungen, 0–2 % mot övriga. App Privacy: statistik, diagnos och Purchase History (ANALYTICS) tillagda. Rekommenderat val: bygget ligger klart och kopplas till 1.1 så fort 1.0 är godkänd (1.0 står fortfarande WAITING_FOR_REVIEW); bygge 4 skickas aldrig in.
 - 2026-12-19 p7 Produktsidetest förberett: testet «Krasch och klunga» (app/tools/asc-ppo.mjs) med två varianter mot dagens sida. A = krasch-ikonen (bil nummer 8 välter i luften över en annan bil, med gnistor; app/tools/ikon.mjs --krasch, AppIcon-Krasch). B = första bilden med 18–19 av 20 bilar i en krock i klungan (tools/storebilder.mjs PPO=1, en + sv). Bygge 1.1 (6) har krasch-ikonen som alternativ ikon (paketera.sh --include-all-app-icons; kollat i ipa:n), VALID, Carl INSTALLED; 6 ersätter 5 i inskicket av 1.1. Rekommenderade val: en tredjedel av trafiken per variant (66 % i test), båda varianterna i samma test, bilderna bara på en-US och sv (övriga språk visar originalet), testet skapas när 1.1 är ute (Apple kräver en version ute, och ikonen finns först i 1.1). Ingen ny kostnad.
 - 2026-12-19 23:55 p7 avbockad i tornet (30/30): allt som går att bygga är klart (krasch-ikonen i bygge 1.1 (6), klungbilden, asc-ppo.mjs). 1.0 står fortfarande WAITING_FOR_REVIEW, så testet kan inte skapas än. Rekommenderat val: bocka av nu i stället för att hålla jobbet öppet. Tornet väcker appen när Apples läge ändras, och HANDOVER.md säger att testet skapas direkt när 1.1 är ute.
+
+## 2026-12-23 · App Review avvisade 1.0 (2) enligt 4.3(a) Spam. PLAN, väntar på Carl
+
+**Inget skickas in och Apple får inget svar förrän Carl har valt väg** (regeln om 4.3 i APPLE-FEL.md). Den går före
+tornets uppdrag «hela vägen till inskick», eftersom Apple varnar för att konton som upprepar felet stängs av.
+
+### Avslaget (Resolution Center, inskick 9c0f64a0, tråd 1e78f481, 23 dec 05:08 UTC)
+- Granskat på iPad Air 11" (M3) och iPhone 17 Pro Max.
+- «shares a similar binary, metadata, and/or concept as apps submitted to the App Store by **other developers**, with only
+  minor differences». Burger Tycoon fick «other apps **you** already submitted». Här pekar Apple alltså på andras appar.
+- Apple namnger ingen app och säger inte om det är koden, texten eller idén. Orsaken nedan är min bedömning, inte Apples ord.
+- Extended Review-varningen är med.
+
+### Vad jag har kontrollerat
+| Fråga | Resultat |
+|---|---|
+| Kopierad kod från mina egna spel? | Nej. likhetskoll: Kurvkungen 2 %, Skrotderby 1 %, Santa Surfer 0 %, Beacon Beat 0 % |
+| Köpt mall eller köpta modeller? | Inga spår av det. Bilar och banor byggs i koden. Motorerna är three.js och Rapier, ljuden är CC0 från Freesound |
+| Liknar idén ett annat spel? | **Ja.** README och första commiten säger «i stil med Roblox-spelet Backstretch Battles» (stockcars, suget bakom bilar, krascher) |
+| Liknar namnet? | **Ja.** «Backstreet Racing» ligger nära «Backstretch Battles Racing» |
+| Finns det spelet som egen app i App Store? | Hittade ingen i en sökning. Det spelas i Roblox-appen. Vilken app Apple jämfört med är okänt |
+| Texten i butiken | Undertiteln, reklamtexten och första stycket säljer packracing med stockcars, alltså det som är likt. Det egna (19 galna fordon med egna specialare) kommer först i tredje stycket |
+| Andras varumärken i spelet | Bilvalet i Ljudlabbet heter «NASCAR» (js/main.js:662, js/lang_en_spel.js:62 och 258), ett fordon heter «Bigfoot» och en sponsor «KROCKCOLA» (syns på första skärmbilden) |
+
+**Trolig orsak:** namn, text och första bilden ser ut som ännu ett stockcar-spel, och idén kommer från ett känt spel.
+Namnet för 1.1, «Crash Racing: Online Cars», är ännu mer allmänt och gör risken större, inte mindre.
+
+### Tre vägar (Carl väljer)
+**A. Gör det egna till huvudsaken och skicka in 1.0 på nytt (rekommenderas)**
+- Nytt eget namn i butiken, på telefonen och i spelet, byggt på de galna fordonen. Inte Backstreet, Backstretch eller
+  «Crash Racing: Online Cars» (NAMNVAL.md ändras). Förslag att välja bland, lediga namn kollas först: «Hearse vs Helicopter»,
+  «Grandma's Jet Wheelchair», «Bus Tank UFO».
+- Spelet öppnar med det egna: första loppet blandar buss, stridsvagn, ufo och rullstol i stället för stockcars, varje fordon
+  har sin specialare i centrum, och stockcaren är inte längre standardbilen. Snöberget i rosa är inte första banan.
+- Nya skärmbilder, ny ikon och ny butikstext från början, med fordonen först och utan packracing i undertiteln.
+- NASCAR, Bigfoot och KROCKCOLA byts mot egna namn på alla 15 språk.
+- Bygget 0.35.0 har dessutom Karriären, Veckoligan, spöklopp, klistermärken och två banor som Apple aldrig har sett i 1.0.
+- Ett kort och ärligt svar till Apple med det nya inskicket: koden är egen, ingen mall är köpt, och det här skiljer spelet
+  från andra. Svaret säger inte att idén är helt ny.
+- Risk: medel. Ett andra avslag på samma app väger tyngre, så Carl ser före och efter innan inskick.
+
+**B. Fråga Apple först**
+- Skicka ett svar i tråden: koden är egen, ingen mall är köpt, vilken app eller del är för lik? Inget nytt inskick.
+- Risk: låg. Apple brukar svara allmänt, och namnet och varumärkena behöver ändras ändå. Går att göra före A.
+
+**C. Låt spelet bara finnas på webben**
+- Inget mer inskick. Webben fungerar som i dag. Köpen och Game Center blir aldrig av på iPhone. Ingen risk för kontot.
+
+**Inte rekommenderat:** att skicka in samma bygge igen, eller 1.1 (6) som det är. Namn, text och första intryck är desamma.
+
+### Tills Carl har valt
+- Bygge 1.1 (6) ligger kvar i TestFlight men kopplas inte och skickas inte.
+- Produktsidetestet (p7) och In-App Event «Nyårscupen» kräver en app som är ute och blir inte av nu. Cupen går som vanligt på webben.

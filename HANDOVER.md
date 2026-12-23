@@ -1,5 +1,9 @@
 # HANDOVER – Backstreet Racing / Crash Racing (knuffrakan) – 2026-12-20
 
+> **STOPP 2026-12-23: Apple avvisade 1.0 (2) enligt 4.3(a) Spam. Skicka inte in något, svara inte Apple och kör inte
+> `app/NASTA-INSKICK.md` förrän Carl har valt väg A, B eller C.** Planen står sist i BESLUT.md. Allt nedan om 1.0, 1.1 och
+> «Carls ja finns» skrevs före avslaget och gäller inte längre.
+
 > **När 1.1 är READY_FOR_SALE: kör `node app/tools/asc-ppo.mjs skapa`, sedan `skicka` och `starta`, med krasch-ikonen och
 > klungbilden (produktsidetestet p7, «Krasch och klunga»). Glöm inte bort det.**
 

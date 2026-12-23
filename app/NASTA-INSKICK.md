@@ -1,5 +1,7 @@
 # Nästa inskick: Crash Racing 1.1 (skrivet 2026-12-18)
 
+> **STOPP 2026-12-23:** 1.0 avvisades enligt 4.3(a). Följ inte listan nedan förrän Carl har valt väg (BESLUT.md, 23 dec).
+
 1.0 (bygge 2) ligger hos Apple (WAITING_FOR_REVIEW, AFTER_APPROVAL) och dras inte tillbaka. 1.1 kan skapas
 först när 1.0 är godkänd. Allt annat är klart:
 
